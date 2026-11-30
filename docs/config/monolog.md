@@ -33,6 +33,8 @@ logging stack.
 To read logs as one stream with search, a per-minute chart and all lines of one request, open the
 [Logs screen](./logs.md).
 
+To keep an important log line in sight while the stream goes on, make it [sticky](./sticky-events.md).
+
 ## Configuration
 
 Buggregator receives logs via Monolog's `SocketHandler` on port **9913**. The formatter **must** be `JsonFormatter`.

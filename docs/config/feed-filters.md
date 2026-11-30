@@ -124,3 +124,4 @@ Example prompt: «Show the last errors from web-1 in staging».
   fine, for example `tag=url:https://shop.test/a`.
 - After an upgrade, events stored before it are indexed in the background, about 1,400 events per second. They join
   the filters as they are indexed.
+- [Sticky events](./sticky-events.md) stay above the feed whatever the filters: they are kept in sight on purpose.
