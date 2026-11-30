@@ -1,5 +1,5 @@
 ---
-llms_description: "Sticky events, since server [version: to fill] / frontend [frontend version: to fill]: keep chosen events in a block above the event feed while new events arrive. Card header button (arrow to a bar, title «Keep on top of the list (also pins it)») or key t on the selected card; j/k walk the sticky block first. Making an event sticky also pins it (Clear keeps it); releasing keeps the pin; unpinning a sticky event keeps it on top but Clear then removes it. Block: sticky events of the current page's type, in the order they were made sticky, not repeated in the feed, not hidden by search, pause or feed filters, at most half of the list height, own scroll. Limit: Settings › Appearance › «Events kept on top», 1-20, default 3; past it the button/key is refused with a notice. Stored in the browser's local storage only (key sticky_events), per browser, no API. From the sender: top-level \"is_sticky\": true in the event JSON (checked: Monolog TCP record, Ray payload, Sentry event; not context/extra/tags; not HTTP dumps, HTML pages, Inspector) - a new event arrives sticky and pinned; past the limit the oldest sticky event is released; an event the person released is not made sticky again by a list reload. The live WebSocket preview carries is_sticky for every type."
+llms_description: "Sticky events, since server 2.17.0 / frontend 1.45.0: keep chosen events in a block above the event feed while new events arrive. Card header button (arrow to a bar, title «Keep on top of the list (also pins it)») or key t on the selected card; j/k walk the sticky block first. Making an event sticky also pins it (Clear keeps it); releasing keeps the pin; unpinning a sticky event keeps it on top but Clear then removes it. Block: sticky events of the current page's type, in the order they were made sticky, not repeated in the feed, not hidden by search, pause or feed filters, at most half of the list height, own scroll. Limit: Settings › Appearance › «Events kept on top», 1-20, default 3; past it the button/key is refused with a notice. Stored in the browser's local storage only (key sticky_events), per browser, no API. From the sender: top-level \"is_sticky\": true in the event JSON (checked: Monolog TCP record, Ray payload, Sentry event; not context/extra/tags; not HTTP dumps, HTML pages, Inspector) - a new event arrives sticky and pinned; past the limit the oldest sticky event is released; an event the person released is not made sticky again by a list reload. The live WebSocket preview carries is_sticky for every type."
 ---
 
 # Sticky Events
@@ -7,7 +7,7 @@ llms_description: "Sticky events, since server [version: to fill] / frontend [fr
 Keep a few important events on top of the list while new ones keep coming. Example: you watch a long Monolog
 stream, and the one error you are working on stays in view.
 
-Since server `[version: to fill]` (frontend `[frontend version: to fill]`).
+Since server `2.17.0` (frontend `1.45.0`).
 
 ## Make an event sticky
 
