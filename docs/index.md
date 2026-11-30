@@ -237,7 +237,8 @@ Enterprise features when you need them:
 
 ## Also included
 
-- **Event pinning** — pin important events so they don't get lost.
+- **Event pinning** — pin important events so they don't get lost. [Sticky events](/config/sticky-events) also stay
+  on top of the list while new events arrive, and a [replace key](/config/replace-key) updates one event in place.
 - **Event screenshots** — export any event as an image to share with your team.
 - **Keyboard shortcuts** — press `?` to see all shortcuts. Navigate with `j`/`k`, switch modules with `1`-`8`, `0` for all events. Single-key shortcuts can be turned off in Settings.
 - **IDE integration** — click file paths to open them in VS Code, PhpStorm, or [14 other IDEs](/config/var-dumper). Custom path mappings for Docker.
