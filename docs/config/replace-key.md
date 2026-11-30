@@ -1,5 +1,5 @@
 ---
-llms_description: "Replace key, since server 2.17.0: an event with a replace key replaces the stored event of the same project + type + key instead of adding a new entry; same uuid, pin kept, payload and time updated. Key sources: HTTP header X-Buggregator-Replace-Key (any HTTP event except Sentry: Ray, Inspector, HTTP dumps, SMS, Xdebug traces…; for Sentry only the tag works), top-level string replace_key in the JSON payload, Monolog context.replace_key or extra.replace_key, Sentry tag replace_key (set it in withScope, not on the global scope), SMTP mail header X-Buggregator-Replace-Key. The header wins over the payload. Key trimmed, cut to 200 bytes. Attachments (SMTP, HTTP dumps), Sentry error rows and Xdebug trace files are replaced with the event. Webhooks fire on every replace; WebSocket event.received with the same uuid. Not supported: VarDumper. Events without a key unchanged."
+llms_description: "Replace key, since server 2.17.0: an event with a replace key replaces the stored event of the same project + type + key instead of adding a new entry; same uuid, pin kept, payload and time updated. Key sources: HTTP header X-Buggregator-Replace-Key (any HTTP event: Sentry, Ray, Inspector, HTTP dumps, SMS, Xdebug traces…; for Sentry the order is tag, then header, then payload root), top-level string replace_key in the JSON payload, Monolog context.replace_key or extra.replace_key, Sentry tag replace_key (set it in withScope, not on the global scope), SMTP mail header X-Buggregator-Replace-Key. The header wins over the payload. Key trimmed, cut to 200 bytes. Attachments (SMTP, HTTP dumps), Sentry error rows and Xdebug trace files are replaced with the event. Webhooks fire on every replace; WebSocket event.received with the same uuid. Not supported: VarDumper. Events without a key unchanged."
 ---
 
 # Replace Key — Update an Event in Place
@@ -34,10 +34,10 @@ project `default`.
 
 | Sender | Where to put the key |
 |--------|----------------------|
-| Any HTTP event except Sentry (Ray, Inspector, HTTP dumps, SMS, Xdebug traces, …) | header `X-Buggregator-Replace-Key` |
+| Any HTTP event (Sentry, Ray, Inspector, HTTP dumps, SMS, Xdebug traces, …) | header `X-Buggregator-Replace-Key` |
 | Any JSON payload | top-level string field `replace_key` |
 | Monolog | `context.replace_key` or `extra.replace_key` |
-| Sentry | tag `replace_key` (the header does not work for Sentry) |
+| Sentry | tag `replace_key` (also the header; the tag wins over it) |
 | SMTP | mail header `X-Buggregator-Replace-Key` |
 
 When the header and the payload both have a key, the header wins.
