@@ -1,5 +1,5 @@
 ---
-llms_description: "Sticky events, since server 2.17.0 / frontend 1.45.0: keep chosen events in a block above the event feed while new events arrive. Card header button (arrow to a bar, title «Keep on top of the list (also pins it)») or key t on the selected card; j/k walk the sticky block first. Making an event sticky also pins it (Clear keeps it); releasing keeps the pin; unpinning a sticky event keeps it on top but Clear then removes it. Block: sticky events of the current page's type, in the order they were made sticky, not repeated in the feed, not hidden by search, pause or feed filters, at most half of the list height, own scroll. Limit: Settings › Appearance › «Events kept on top», 1-20, default 3; past it the button/key is refused with a notice. Stored in the browser's local storage only (key sticky_events), per browser, no API. From the sender: top-level \"is_sticky\": true in the event JSON (checked: Monolog TCP record, Ray payload, Sentry event; not context/extra/tags; not HTTP dumps, HTML pages, Inspector) - a new event arrives sticky and pinned; past the limit the oldest sticky event is released; an event the person released is not made sticky again by a list reload. The live WebSocket preview carries is_sticky for every type."
+llms_description: "Sticky events, since server 2.17.0 / frontend 1.45.0: keep chosen events in a block above the event feed while new events arrive. Card header button (arrow to a bar, title «Keep on top of the list (also pins it)») or key t on the selected card; j/k walk the sticky block first. Making an event sticky also pins it (Clear keeps it); releasing keeps the pin; unpinning a sticky event keeps it on top but Clear then removes it. Block: sticky events of the current page's type, in the order they were made sticky, not repeated in the feed, not hidden by search, pause or feed filters, at most half of the list height, own scroll. Limit: Settings › Appearance › «Events kept on top», 1-20, default 3; past it the button/key is refused with a notice. Which events are sticky: browser local storage only (key sticky_events), per browser, no API; the pins are server state; the limit syncs to a signed-in person's account (settings sync). Lowering the limit releases the oldest sticky events at once. Ray: only the first request of a uuid can make the event sticky (later ones only add payloads). From the sender: top-level \"is_sticky\": true in the event JSON (checked: Monolog TCP record, Ray payload, Sentry event; not context/extra/tags; not HTTP dumps, HTML pages, Inspector) - a new event arrives sticky and pinned; past the limit the oldest sticky event is released; an event the person released is not made sticky again by a list reload. The live WebSocket preview carries is_sticky for every type."
 ---
 
 # Sticky Events
@@ -31,10 +31,11 @@ yourself when you no longer need it. If you unpin an event that is still on top,
 ## How many events
 
 **Settings → Appearance → Events kept on top** sets the limit: from 1 to 20, 3 by default. Past the limit the button and the
-<kbd>t</kbd> key do nothing and show a notice. Release one event first.
+<kbd>t</kbd> key do nothing and show a notice. Release one event first. If you lower the limit, the oldest sticky
+events are released at once.
 
-Sticky events live in your browser only (local storage). Another browser or another person sees its own list. Nothing
-is saved on the server.
+Which events are sticky is kept in this browser only (local storage): another browser or another person has its own
+list. The pins are on the server. With [sign-in](./sso.md) on, the limit follows your account.
 
 ## Send an event that is already sticky
 
@@ -63,6 +64,7 @@ curl -X POST http://127.0.0.1:8000/api/1/store/ -H 'X-Sentry-Auth: Sentry sentry
 - Only `true` counts: `"is_sticky": "yes"` does nothing.
 - HTTP dumps, HTML pages and Inspector events cannot arrive sticky: their stored JSON is not your raw body.
   Make them sticky by hand.
+- Ray joins requests with the same `uuid` into one event, so only the first request of a `uuid` can make it sticky.
 - If you released an event yourself, reloading the page does not make it sticky again.
 
 ## Limits
