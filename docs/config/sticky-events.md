@@ -67,6 +67,9 @@ curl -X POST http://127.0.0.1:8000/api/1/store/ -H 'X-Sentry-Auth: Sentry sentry
 - Ray joins requests with the same `uuid` into one event, so only the first request of a `uuid` can make it sticky.
 - If you released an event yourself, reloading the page does not make it sticky again.
 
+A status event that is both sticky and updated with a [replace key](./replace-key.md) stays on top and shows its
+latest state.
+
 ## Limits
 
 - Up to 20 sticky events, 3 by default.

@@ -220,6 +220,7 @@ export default defineConfig({
                     {text: 'Projects', link: '/config/projects'},
                     {text: 'Feed Filters', link: '/config/feed-filters'},
                     {text: 'Sticky Events', link: '/config/sticky-events'},
+                    {text: 'Replace Key', link: '/config/replace-key'},
                     {text: 'API Reference', link: '/api'},
                     {text: 'Webhooks', link: '/config/webhooks'},
                     {text: 'Security and Data', link: '/security'},

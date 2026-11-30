@@ -33,7 +33,8 @@ logging stack.
 To read logs as one stream with search, a per-minute chart and all lines of one request, open the
 [Logs screen](./logs.md).
 
-To keep an important log line in sight while the stream goes on, make it [sticky](./sticky-events.md).
+To keep an important log line in sight while the stream goes on, make it [sticky](./sticky-events.md). To update one log line in place instead of adding new ones (an import at
+10 %, 50 %, 100 %), give the records a [replace key](./replace-key.md) in `context.replace_key`.
 
 ## Configuration
 
