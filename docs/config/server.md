@@ -1,5 +1,5 @@
 ---
-llms_description: "Server configuration via buggregator.yaml, environment variables, and CLI flags. Covers HTTP address, CORS, database (SQLite), storage modes, TCP ports (SMTP, Monolog, VarDumper, HTTP proxy), module enable/disable, metrics, auth, MCP, webhooks, projects, memory limits (90% of the container limit, GOMEMLIMIT override), new-version check (update_check.enabled/interval, env UPDATE_CHECK_ENABLED default true = one GET to api.github.com releases/latest at start and every 12h, false = no network call; result in GET /api/settings update), UI list limits (UI_DEFAULT_LIMIT, UI_MAX_LIMIT, UI_DEFAULT_WINDOW), DATABASE_MAX_OPEN_CONNS, Xdebug proxy (XDEBUG_PROXY_*), mock rules (mocks:). Priority: CLI flags > env vars > config file > defaults."
+llms_description: "Server configuration via buggregator.yaml, environment variables, and CLI flags. Covers HTTP address, CORS, database (SQLite), storage modes, TCP ports (SMTP, Monolog, VarDumper, HTTP proxy), module enable/disable, metrics, auth, MCP, webhooks, projects, memory limits (90% of the container limit, GOMEMLIMIT override), new-version check (update_check.enabled/interval, env UPDATE_CHECK_ENABLED default true = one GET to api.github.com releases/latest at start and every 12h, false = no network call; result in GET /api/settings update), UI list limits (UI_DEFAULT_LIMIT, UI_MAX_LIMIT, UI_DEFAULT_WINDOW), code editor preset (since [version: to fill]; EDITOR_NAME, EDITOR_HOST, EDITOR_LOCAL or yaml editor.name/host/local, env wins, no CLI flag; written into browser Settings on every page load, see /config/var-dumper), DATABASE_MAX_OPEN_CONNS, Xdebug proxy (XDEBUG_PROXY_*), mock rules (mocks:). Priority: CLI flags > env vars > config file > defaults."
 ---
 
 # Configuration — Server
@@ -52,6 +52,13 @@ ui:
   default_limit: ${UI_DEFAULT_LIMIT:}       # Events without a limit param. Empty or 0 = unlimited
   max_limit: ${UI_MAX_LIMIT:5000}           # Ceiling for an explicit ?limit=. 0 = no ceiling
   default_window: ${UI_DEFAULT_WINDOW:}     # e.g. "1h", "24h", "7d". Empty = no window
+
+# Code editor and path mapping set in every browser (since server [version: to fill]),
+# see /config/var-dumper#set-the-editor-on-the-server. Env vars win over these keys.
+editor:
+  name: ""     # EDITOR_NAME, e.g. phpstorm, vscode, cursor
+  host: ""     # EDITOR_HOST, path as the app sees it, e.g. /var/www/html
+  local: ""    # EDITOR_LOCAL, the same folder on your machine; mapping needs host and local
 
 # TCP servers
 tcp:
@@ -184,6 +191,17 @@ Limits for `/api/events` and `/api/events/preview`, the lists the UI loads. Ther
 
 Both endpoints accept `limit`, `offset` or `page`, `from`, `to` and `window` (`15m`, `24h`, `7d`; `all` turns the
 default window off). Pinned events come first.
+
+### Code Editor
+
+Since server [version: to fill]. Sets the code editor and one path mapping in the Settings of every browser that
+opens the UI. Details and a Docker Compose example: [Set the editor on the server](/config/var-dumper#set-the-editor-on-the-server).
+
+| Variable | CLI flag | Default | Description |
+|----------|----------|---------|-------------|
+| `EDITOR_NAME` | — | (empty) | Editor key from Settings, e.g. `phpstorm`, `vscode`, `cursor`. Empty = each person picks |
+| `EDITOR_HOST` | — | (empty) | Path prefix as the app sees it, e.g. `/var/www/html` |
+| `EDITOR_LOCAL` | — | (empty) | The same folder on your machine. The mapping is set only when `EDITOR_HOST` is set too |
 
 ### Attachment Storage
 
