@@ -1,5 +1,5 @@
 ---
-llms_description: "Symfony VarDumper integration via TCP port 9912: VAR_DUMPER_FORMAT=server, VAR_DUMPER_SERVER=host:9912. UI shows dumped values as interactive tree, source location with IDE click-to-open (link order: Settings editor/path mapping if set > app's context.source.file_link if an editor scheme like phpstorm:// or vscode://, file:// and http(s) skipped > VS Code default; app link via SYMFONY_IDE, xdebug.file_link_format or framework.ide, path map suffix &/container/>/local/), variable labels. Server presets for the editor (since [version: to fill]): env EDITOR_NAME (Settings editor key, unknown = not set), EDITOR_HOST + EDITOR_LOCAL (both needed; one path mapping, turned on), yaml editor.name/host/local, env wins, no CLI flag, Unix EDITOR not read; written into browser localStorage on every page load, unset keys untouched, a set mapping replaces the whole mapping list; with SSO a person's saved settings win after sign-in. Not available on Windows (binary skips the module; use Docker or WSL). Syntax highlighting via trap() context(language:). Buggregator Trap alternative with trap()/tr()/td() helpers."
+llms_description: "Symfony VarDumper integration via TCP port 9912: VAR_DUMPER_FORMAT=server, VAR_DUMPER_SERVER=host:9912. UI shows dumped values as interactive tree, source location with IDE click-to-open (link order: Settings editor/path mapping if set > app's context.source.file_link if an editor scheme like phpstorm:// or vscode://, file:// and http(s) skipped > VS Code default; app link via SYMFONY_IDE, xdebug.file_link_format or framework.ide, path map suffix &/container/>/local/), variable labels. Server presets for the editor (since [version: to fill]): env EDITOR_NAME (Settings editor key, unknown = not set), EDITOR_HOST + EDITOR_LOCAL (both needed; one path mapping, turned on), yaml editor.name/host/local, env wins, no CLI flag, Unix EDITOR not read; written into browser localStorage on every page load, unset keys untouched, a set mapping replaces the whole mapping list. Without SSO the server's values win on every load. With SSO the first sign-in saves the server's values to the account, then the account's values win: a later EDITOR_* change does not reach people who signed in before (they change it in Settings). Not available on Windows (binary skips the module; use Docker or WSL). Syntax highlighting via trap() context(language:). Buggregator Trap alternative with trap()/tr()/td() helpers."
 ---
 
 # VarDumper — Variable Dumps
@@ -114,11 +114,13 @@ How it works:
 - The path mapping is set only when both `EDITOR_HOST` and `EDITOR_LOCAL` are set. It is turned on.
 - The values are written into the browser's Settings each time a page of the UI loads. A value you leave unset does
   not touch that setting: each person keeps their own.
-- A set mapping replaces the person's whole mapping list with this one row. A mapping someone adds in Settings is
-  gone after the next page load. Need several mappings? Leave `EDITOR_HOST` and `EDITOR_LOCAL` unset and add them in
-  Settings.
-- With [sign-in](/config/sso) on, settings follow each person. Once a person has saved an editor or a mapping, their
-  saved one wins over the server's after sign-in.
+- A set mapping replaces the person's whole mapping list with this one row. Need several mappings? Leave
+  `EDITOR_HOST` and `EDITOR_LOCAL` unset and add them in Settings.
+- Without sign-in, the server's values win on every page load. A mapping someone adds in Settings is gone after the
+  next load.
+- With [sign-in](/config/sso) on, settings follow each person. On a person's first sign-in, the server's values are
+  saved to their account. From then on, their account's values win. Example: you change `EDITOR_LOCAL` on the
+  server; people who have signed in before keep the old path until they change it in Settings.
 
 ## Setup
 
