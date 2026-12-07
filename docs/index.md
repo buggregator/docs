@@ -106,6 +106,7 @@ Microservices, monorepos, multiple teams — one dashboard.
 
 Find slow functions and memory leaks. Visualize profiling data as a **Call Graph**, **Flame Graph**,
 and **Top Functions** table. **Compare two runs** side-by-side to verify your optimizations actually helped.
+Using the Sentry PHP SDK with Excimer? Its [profiles](/config/sentry-profiles) land here too, linked from the trace.
 
 <img src="/images/xhprof.webp" alt="xhprof" width="1399" height="803" loading="lazy">
 
