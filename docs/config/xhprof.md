@@ -19,6 +19,9 @@ Watch introduction video on [YouTube](https://www.youtube.com/watch?v=2QbgjIVnz7
 - **Profile any request** — works with web requests, CLI commands, queue jobs, and any PHP code.
 - **All in one place** — profiling data next to exceptions, logs, and dumps in the same dashboard.
 
+Using the Sentry PHP SDK? With the Excimer extension, its profiles show up here too, without XHProf: see
+[Sentry Profiles](./sentry-profiles.md).
+
 ## Analysis modes
 
 ### Call Graph

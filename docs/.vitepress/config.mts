@@ -188,6 +188,7 @@ export default defineConfig({
                 items: [
                     {text: 'XHProf Profiler', link: '/config/xhprof'},
                     {text: 'Sentry', link: '/config/sentry'},
+                    {text: 'Sentry Profiles', link: '/config/sentry-profiles'},
                     {text: 'Request Timeline', link: '/config/request-timeline'},
                     {text: 'Queue Jobs', link: '/config/queues'},
                     {text: 'OpenTelemetry', link: '/config/opentelemetry'},
