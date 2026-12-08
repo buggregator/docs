@@ -234,6 +234,7 @@ Enterprise features when you need them:
 - **[Multi-project Support](/config/projects)** — separate events by project or team.
 - **[MCP Server](/config/mcp)** — let AI assistants (Claude Code, Cursor) query your debugging data.
 - **[Mock Server](/config/mock-server)** — answer API calls with fixed responses and capture every request.
+  Mock a few calls and [forward the rest](/config/mock-server#forward-to-the-real-api) to the real API.
 - **[Xdebug Proxy](/config/xdebug)** — share a paused Xdebug session with the browser and AI assistants, read-only.
 
 ## Also included

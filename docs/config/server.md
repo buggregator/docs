@@ -1,5 +1,5 @@
 ---
-llms_description: "Server configuration via buggregator.yaml, environment variables, and CLI flags. Covers HTTP address, CORS, database (SQLite), storage modes, TCP ports (SMTP, Monolog, VarDumper, HTTP proxy), module enable/disable, metrics, auth, MCP, webhooks, projects, memory limits (90% of the container limit, GOMEMLIMIT override), new-version check (update_check.enabled/interval, env UPDATE_CHECK_ENABLED default true = one GET to api.github.com releases/latest at start and every 12h, false = no network call; result in GET /api/settings update), UI list limits (UI_DEFAULT_LIMIT, UI_MAX_LIMIT, UI_DEFAULT_WINDOW), code editor preset (since 2.18.0; EDITOR_NAME, EDITOR_HOST, EDITOR_LOCAL or yaml editor.name/host/local, env wins, no CLI flag; written into browser Settings on every page load, see /config/var-dumper), DATABASE_MAX_OPEN_CONNS, Xdebug proxy (XDEBUG_PROXY_*), mock rules (mocks:). Priority: CLI flags > env vars > config file > defaults."
+llms_description: "Server configuration via buggregator.yaml, environment variables, and CLI flags. Covers HTTP address, CORS, database (SQLite), storage modes, TCP ports (SMTP, Monolog, VarDumper, HTTP proxy), module enable/disable, metrics, auth, MCP, webhooks, projects, memory limits (90% of the container limit, GOMEMLIMIT override), new-version check (update_check.enabled/interval, env UPDATE_CHECK_ENABLED default true = one GET to api.github.com releases/latest at start and every 12h, false = no network call; result in GET /api/settings update), UI list limits (UI_DEFAULT_LIMIT, UI_MAX_LIMIT, UI_DEFAULT_WINDOW), code editor preset (since 2.18.0; EDITOR_NAME, EDITOR_HOST, EDITOR_LOCAL or yaml editor.name/host/local, env wins, no CLI flag; written into browser Settings on every page load, see /config/var-dumper), DATABASE_MAX_OPEN_CONNS, Xdebug proxy (XDEBUG_PROXY_*), mock rules (mocks:; mocks_openapi_fetch / MOCKS_OPENAPI_FETCH and, since [version: to fill], mocks_proxy_to / MOCKS_PROXY_TO: any|public|off, default any). Priority: CLI flags > env vars > config file > defaults."
 ---
 
 # Configuration — Server
@@ -256,8 +256,16 @@ See [Broadcast Events](/config/broadcast).
 
 ### Mock Server
 
-Mock rules have no environment variables: define them in the `mocks` section of `buggregator.yaml`, in the UI,
-or through the API. See [Mock Server](/config/mock-server).
+Mock rules are defined in the `mocks` section of `buggregator.yaml`, in the UI, or through the API. See
+[Mock Server](/config/mock-server). Two settings decide where the mock server may connect:
+
+| Variable | CLI flag | Default | Description |
+|----------|----------|---------|-------------|
+| `MOCKS_OPENAPI_FETCH` | `--mocks-openapi-fetch` | `any` | Where an OpenAPI spec may be imported by URL from: `any`, `public` or `off` |
+| `MOCKS_PROXY_TO` | `--mocks-proxy-to` | `any` | Where rules with `proxy_to` may forward to (since [version: to fill]): `any`, `public` or `off`. See [Forward to the real API](/config/mock-server#forward-to-the-real-api) |
+
+In `buggregator.yaml`: `mocks_openapi_fetch` and `mocks_proxy_to`. An unknown value counts as `public`. Cloud
+metadata and link-local addresses are refused in every mode.
 
 ### Modules
 

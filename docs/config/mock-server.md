@@ -1,5 +1,5 @@
 ---
-llms_description: "Mock server (since v2.6.0): requests to http://host:8000/mock/<path> get the response of the first enabled matching rule (method + path -> status, headers, body, delay). Path forms: exact, {param} for one segment, trailing * for the rest. Rules from buggregator.yaml (mocks:) come first and are read-only; rules from the UI or REST API /api/mocks follow by position. Every mock request is captured as an http-dump event with a payload.mock field (matched, rule_id, status, headers, body, near). Unmatched: 404 JSON. Project via X-Buggregator-Project or Basic Auth mock:<project>. Limits: status 100-599, delay up to 30s, body up to 1 MB. Up to 500 stored rules per project. OpenAPI 3.0/3.1 import: POST /api/mocks/import/openapi {spec|url, project, group (default openapi:<info.title>), base_path} -> {group, title, rules, skipped}; one rule per operation (lowest 2xx, spec example as is or a template from the schema); re-import replaces the group; DELETE /api/mocks/groups/{group}; config mocks_openapi: (file, project, group, base_path), read-only; MCP mock_import_openapi, mock_group_delete. Dynamic responses: template: true and seed, see /config/mock-templates. Request conditions (since 2.16.0): rule field conditions [{in: header|body, name, op: equals (default)|not_equals|exists|not_exists, value}], all must hold besides method/path/project, a failing rule is skipped and the next tried (put specific rules above general ones); header names any case, values exact; body path a.b, items.0.id, items.*.id (any item), $.a.b and a[0] accepted; body value compared by type (string as is, number numerically, big ints exact, true/false, null, object/list as JSON); missing field or non-JSON body: equals/exists fail, not_equals/not_exists hold; max 20 conditions, name 512 B, value 4 KB, body first 1 MB; no regex, no form fields. PUT without conditions keeps them, [] clears; 422 errors.conditions.N. near[].reason conditions with detail (e.g. header Authorization equals, no value). Preview answers failed_condition."
+llms_description: "Forwarding (since [version: to fill]): a buggregator.yaml rule with proxy_to (http/https URL, no credentials/query/fragment) sends the request on instead of answering: path after /mock appended to proxy_to, query kept; method/path/project/conditions/delay apply, status/headers/body ignored, no template; client headers incl. Authorization passed, X-Buggregator-* and Basic Auth mock:/http-dump: removed, X-Forwarded-For/Host/Proto added; answer streamed back (SSE ok), redirects not followed, CSP sandbox + nosniff kept, Set-Cookie scoped to /mock; capture adds mock.forwarded {url,status,duration_ms,error} and response like HTTP proxy dumps. Errors: 502 unreachable/refused/30s header timeout, 508 loop, 413 body over 10 MB. mocks_proxy_to (env MOCKS_PROXY_TO, flag --mocks-proxy-to): any (default) | public | off (proxy_to rules skipped at startup); unknown = public; cloud metadata/link-local always refused, HTTP_PROXY ignored. UI/REST/MCP refuse proxy_to with 422. Captured answer first 512 KB. %2F in the path reaches the API as /. Mock server (since v2.6.0): requests to http://host:8000/mock/<path> get the response of the first enabled matching rule (method + path -> status, headers, body, delay). Path forms: exact, {param} for one segment, trailing * for the rest. Rules from buggregator.yaml (mocks:) come first and are read-only; rules from the UI or REST API /api/mocks follow by position. Every mock request is captured as an http-dump event with a payload.mock field (matched, rule_id, status, headers, body, near). Unmatched: 404 JSON. Project via X-Buggregator-Project or Basic Auth mock:<project>. Limits: status 100-599, delay up to 30s, body up to 1 MB. Up to 500 stored rules per project. OpenAPI 3.0/3.1 import: POST /api/mocks/import/openapi {spec|url, project, group (default openapi:<info.title>), base_path} -> {group, title, rules, skipped}; one rule per operation (lowest 2xx, spec example as is or a template from the schema); re-import replaces the group; DELETE /api/mocks/groups/{group}; config mocks_openapi: (file, project, group, base_path), read-only; MCP mock_import_openapi, mock_group_delete. Dynamic responses: template: true and seed, see /config/mock-templates. Request conditions (since 2.16.0): rule field conditions [{in: header|body, name, op: equals (default)|not_equals|exists|not_exists, value}], all must hold besides method/path/project, a failing rule is skipped and the next tried (put specific rules above general ones); header names any case, values exact; body path a.b, items.0.id, items.*.id (any item), $.a.b and a[0] accepted; body value compared by type (string as is, number numerically, big ints exact, true/false, null, object/list as JSON); missing field or non-JSON body: equals/exists fail, not_equals/not_exists hold; max 20 conditions, name 512 B, value 4 KB, body first 1 MB; no regex, no form fields. PUT without conditions keeps them, [] clears; 422 errors.conditions.N. near[].reason conditions with detail (e.g. header Authorization equals, no value). Preview answers failed_condition."
 ---
 
 # Mock Server — Fake API Responses
@@ -21,6 +21,8 @@ that was sent next to your logs and exceptions.
 - **CI** — put the rules in `buggregator.yaml`, so every test run gets the same answers.
 - **Realistic data** — a [template rule](/config/mock-templates) copies the id from the path and fills in fake
   names, emails and prices for each request.
+- **Mock only a few calls** — answer one or two endpoints yourself and
+  [forward the rest](#forward-to-the-real-api) to the real API.
 
 ## How it works
 
@@ -238,6 +240,83 @@ mocks:
 - A `delay` that is not a duration (e.g. `150` without a unit) is ignored, with a warning.
 
 See [Server configuration](/config/server) for where the file goes.
+
+## Forward to the real API
+
+Since server [version: to fill]. Mock a few calls and send all the others to the real API. A rule in
+`buggregator.yaml` can have `proxy_to`: instead of answering, the mock server passes the request on to that
+address and sends the API's answer back. Example: you test how your app handles a declined card, but every
+other payment call should reach the real payments API.
+
+```yaml
+mocks:
+  - method: POST
+    path: /payments/charge
+    status: 402
+    body: '{"error": "card_declined"}'
+  - method: ANY                      # after the specific rules
+    path: /payments/*
+    proxy_to: https://payments.example.com/
+```
+
+Point your app at `http://127.0.0.1:8000/mock/` instead of `https://payments.example.com/`. Then:
+
+- `POST /mock/payments/charge` gets the mocked `402`.
+- `GET /mock/payments/refunds?id=7` goes to `https://payments.example.com/payments/refunds?id=7`.
+
+Rules are tried in order, so put the forwarding rule after the specific ones.
+
+### What is sent and what comes back
+
+- **The address.** The path after `/mock` is added to `proxy_to`, and the query string is kept. With
+  `proxy_to: https://api.example.com/v1`, `/mock/users/1` goes to `https://api.example.com/v1/users/1`.
+- **The rule.** `method`, `path`, `project`, `conditions` and `delay` work as for other rules. `status`,
+  `headers` and `body` are not used. A forwarding rule cannot be a [template](/config/mock-templates).
+- **Request headers.** The client's headers go on, its own `Authorization` included. Buggregator removes its
+  own: `X-Buggregator-*` headers and the Basic Auth user `mock` or `http-dump` that picks a
+  [project](#projects). It adds `X-Forwarded-For`, `X-Forwarded-Host` and `X-Forwarded-Proto`.
+- **The answer.** Status, headers and body come back as the API sent them, streamed as they arrive. Server-sent
+  events work. A redirect is passed back to the client, not followed. The mock server still adds its
+  [security headers](#what-every-response-carries), and a `Set-Cookie` stays under `/mock`.
+- **The feed.** The call shows up like any mock request, with the API's answer next to the request, as in
+  [HTTP Proxy](/config/http-proxy) dumps.
+
+### When forwarding fails
+
+The client gets a JSON error, e.g. `{"error": "mock proxy: …"}`, and the call is captured with that error.
+
+| Status | Why |
+|--------|-----|
+| `502` | The API cannot be reached, the address is not allowed, or headers took over 30 seconds |
+| `508` | `proxy_to` points back at this mock server |
+| `413` | The request body is over 10 MB |
+
+Connecting and the TLS handshake time out after 10 seconds each.
+
+### Where it may connect
+
+`proxy_to` must be an `http` or `https` address without a user name, password, query or fragment.
+`mocks_proxy_to` decides where forwarding may go:
+
+| Value | Allows |
+|-------|--------|
+| `any` (default) | your machine, Docker services, the local network and the internet |
+| `public` | the internet only |
+| `off` | nothing: rules with `proxy_to` are skipped at startup |
+
+```yaml
+mocks_proxy_to: public   # or env MOCKS_PROXY_TO, or the flag --mocks-proxy-to
+```
+
+Cloud metadata (`169.254.169.254`) and other link-local and special addresses are refused in every mode.
+System proxy settings (`HTTP_PROXY`) are not used. An unknown value counts as `public`.
+
+### Limits
+
+- `proxy_to` is set in `buggregator.yaml` only. The UI, the REST API and MCP refuse it with `422`.
+- The request body is read whole before it is sent on: at most 10 MB.
+- The captured answer keeps the first 512 KB. The client still gets the whole answer.
+- An encoded slash (`%2F`) in the path reaches the API as `/`.
 
 ::: v-pre
 
@@ -475,4 +554,8 @@ A mock request is a normal `http-dump` event. Its payload has an extra `mock` fi
   5 rules that missed by one condition: `[{"rule_id", "rule_name", "reason", "detail"}]`. `detail` is there only
   for the reason `conditions`: the first condition that failed, e.g. `header Authorization equals`.
 - A [template](/config/mock-templates) that failed adds `template_error` with the error text; `status` is then `500`.
+- A call sent on by a [forwarding rule](#forward-to-the-real-api) adds `forwarded`:
+  `{"url", "status", "duration_ms"}`, or `"error"` instead of `status` when it failed. The API's answer is
+  also under `response` (`status_code`, `headers`, `body`), the same shape as [HTTP Proxy](/config/http-proxy)
+  dumps.
 - Ordinary HTTP dumps have no `mock` field.
