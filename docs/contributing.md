@@ -40,6 +40,21 @@ Contributing to open source projects offers a wealth of benefits, particularly f
 
 **We appreciate any contributions to help make Buggregator better!**
 
+## Report a bug
+
+Open an issue in [buggregator/server](https://github.com/buggregator/server/issues). Three things help us find the
+cause fast:
+
+1. **The version.** Open `http://127.0.0.1:8000/api/version`, or run `buggregator --version`.
+2. **The server log.** Buggregator writes its log to the terminal it runs in (standard output). Copy the lines
+   around the error.
+   - Binary: the terminal where `buggregator` runs.
+   - Docker: `docker logs <container>`, e.g. `docker logs buggregator`.
+   - Docker Compose: `docker compose logs buggregator`, where `buggregator` is the service name.
+3. **For a problem in the UI:** the errors in the browser console (developer tools, tab **Console**).
+
+Add what you sent (SDK and its version) and what you expected to see.
+
 ## Repositories
 
 There are the following repositories in the Buggregator project:

@@ -134,6 +134,19 @@ Sentry.init({
 });
 ```
 
+Without a bundler, load the SDK from Sentry's CDN:
+
+```html
+<script src="https://browser.sentry-cdn.com/11.11.0/bundle.tracing.min.js" crossorigin="anonymous"></script>
+<script>
+  Sentry.init({
+    dsn: "http://sentry@127.0.0.1:8000/1",
+    integrations: [Sentry.browserTracingIntegration()],
+    tracesSampleRate: 1.0,
+  });
+</script>
+```
+
 No CORS setup is needed: Buggregator accepts requests from any origin by default.
 
 #### Node.js
