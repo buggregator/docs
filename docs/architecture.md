@@ -103,11 +103,13 @@ Ports `1025`, `9912`, `9913` and `8080` each take one kind of data, so the port 
 HTTP port `8000` takes many kinds of data. Buggregator checks each request in this order and stops at the first
 match:
 
-1. **The address.** The type is the user name in the URL, e.g. `http://sentry@127.0.0.1:8000/1` or
-   `http://ray@127.0.0.1:8000`. A password there names the project: `http://inspector:shop@127.0.0.1:8000`.
+1. **A user name in the address.** The type is the user name in the URL, e.g. `http://ray@127.0.0.1:8000`.
+   A password there names the project: `http://inspector:shop@127.0.0.1:8000`. Most HTTP clients send this as
+   Basic Auth, which step 4 reads.
 2. **A header.** `X-Buggregator-Event: profiler`, with `X-Buggregator-Project: shop` for the project.
-3. **What the SDK sends anyway.** A Sentry header or a Sentry path (`/envelope`, `/store`) means Sentry. Inspector
-   headers mean Inspector. A Twilio-style send call means SMS.
+3. **What the SDK sends anyway.** A Sentry header or a Sentry path (`/envelope`, `/store`) means Sentry; the key in
+   your Sentry DSN can name the project, see [Sentry projects](/config/sentry#projects). Inspector headers mean
+   Inspector. A Twilio-style send call means SMS.
 4. **Basic Auth.** `Authorization: Basic` with `type:project`, e.g. `http-dump:shop`.
 
 Then the modules look at the request one after another. The first module that takes it parses it. The
