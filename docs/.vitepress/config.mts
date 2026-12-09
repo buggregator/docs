@@ -159,6 +159,9 @@ export default defineConfig({
                     {text: 'Spring Boot', link: '/guides/spring-boot'},
                     {text: 'Windows and WSL', link: '/guides/windows'},
                     {text: 'Use in CI', link: '/guides/ci'},
+                    {text: 'Reverse proxy (nginx, Traefik)', link: '/guides/reverse-proxy'},
+                    {text: 'Keycloak SSO in Compose', link: '/guides/keycloak-sso'},
+                    {text: 'n8n and webhooks', link: '/guides/n8n'},
                 ]
             },
             {
