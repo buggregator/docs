@@ -266,6 +266,12 @@ Point your app at `http://127.0.0.1:8000/mock/` instead of `https://payments.exa
 
 Rules are tried in order, so put the forwarding rule after the specific ones.
 
+`proxy_to` exists only in `buggregator.yaml`, and rules from the file are tried before the ones made in the UI,
+REST API or MCP. So a broad forwarding rule in the file answers first, and a mock you add in the UI for the same
+path is never reached. Example: with `path: /payments/*` forwarding in the file, a UI rule for
+`POST /payments/charge` never answers. Keep such mocks in the file above the forwarding rule, or give the
+forwarding rule a narrower path.
+
 ### What is sent and what comes back
 
 - **The address.** The path after `/mock` is added to `proxy_to`, and the query string is kept. With
