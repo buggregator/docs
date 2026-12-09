@@ -209,6 +209,7 @@ export default defineConfig({
                     {text: 'HTTP Proxy', link: '/config/http-proxy'},
                     {text: 'Mock Server', link: '/config/mock-server'},
                     {text: 'Mock Templates', link: '/config/mock-templates'},
+                    {text: 'SMTP Mock Rules', link: '/config/smtp-mock-rules'},
                     {text: 'Monolog', link: '/config/monolog'},
                     {text: 'Logs Screen', link: '/config/logs'},
                     {text: 'VarDumper', link: '/config/var-dumper'},
