@@ -235,6 +235,7 @@ Enterprise features when you need them:
 - **[MCP Server](/config/mcp)** — let AI assistants (Claude Code, Cursor) query your debugging data.
 - **[Mock Server](/config/mock-server)** — answer API calls with fixed responses and capture every request.
   Mock a few calls and [forward the rest](/config/mock-server#forward-to-the-real-api) to the real API.
+- **[SMTP Mock Rules](/config/smtp-mock-rules)** — make the SMTP server refuse, slow down or drop mails by rule.
 - **[Xdebug Proxy](/config/xdebug)** — share a paused Xdebug session with the browser and AI assistants, read-only.
 
 ## Also included
