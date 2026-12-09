@@ -19,6 +19,8 @@ Two ways to run it. Both give the same Buggregator.
 
 Setting it up with an AI agent? Give it [the agent setup page](/agent-setup).
 
+Want to know what happens to the data you send? See [How Buggregator Works](/architecture).
+
 ### Binary
 
 Buggregator is a single binary with no dependencies. One command installs it (from v2.6.0).

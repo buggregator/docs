@@ -136,6 +136,10 @@ export default defineConfig({
                 link: '/getting-started',
             },
             {
+                text: 'How It Works',
+                link: '/architecture',
+            },
+            {
                 text: 'Install the Binary',
                 link: '/install',
             },
