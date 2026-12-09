@@ -56,7 +56,7 @@ Any rule can have a **delay** (a pause before the answer, up to 60 seconds) and 
 
 1. Rules are tried in order: rules from `buggregator.yaml` first, then the ones from the UI, REST API or MCP, in
    their order on the **Rules** tab.
-2. A rule whose stage, project and all conditions match rolls its probability, once per step: each sender, each
+2. An enabled rule whose stage, project and all conditions match rolls its probability, once per step: each sender, each
    recipient, each message.
 3. The first rule that matches and wins its roll answers. A rule that loses its roll is skipped, and the next one is
    tried. If none answers, the step goes on as usual.
