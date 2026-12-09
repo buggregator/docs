@@ -1,5 +1,5 @@
 ---
-llms_description: "Webhook configuration in buggregator.yaml. Fields: event (type filter or '*' for all), url, headers, verify_ssl, retry. Supported event types: sentry, ray, var-dump, inspector, monolog, smtp, sms, http-dump, profiler, or '*' for all. Retry up to 3 times with exponential backoff. Delivery tracking via API."
+llms_description: "Webhook configuration in buggregator.yaml. Fields: event (type filter or '*' for all), url, headers, verify_ssl, retry. Supported event types: sentry, ray, var-dump, inspector, monolog, smtp, sms, http-dump, profiler, or '*' for all. retry (default true): 3 tries in all, 5 s then 10 s apart, only on network errors and 5xx; 4xx counts as delivered, not logged. verify_ssl default false; one webhook with false turns off certificate checks for all (shared client). 10 s timeout. Read at start (restart after change). No delivery history: log lines «webhook delivery failed» / «webhook delivery exhausted all retries»; with metrics on GET /api/metrics → webhooks.sent/failed. n8n example: /guides/n8n."
 ---
 
 # Configuration — Webhooks
@@ -39,8 +39,8 @@ webhooks:
 | `event` | Yes | — | Event type to trigger on, or `"*"` for all events |
 | `url` | Yes | — | URL to send the POST request to |
 | `headers` | No | — | Additional HTTP headers to include |
-| `verify_ssl` | No | `false` | Whether to verify SSL certificates |
-| `retry` | No | `true` | Retry up to 3 times with exponential backoff on failure |
+| `verify_ssl` | No | `false` | Whether to verify SSL certificates. If any webhook leaves it `false`, certificates are not checked for any webhook |
+| `retry` | No | `true` | On a network error or a `5xx` answer, try again: 3 tries in all, 5 s and then 10 s apart. A `4xx` answer counts as delivered |
 
 ### Supported Event Types
 
@@ -104,8 +104,12 @@ docker run --pull always \
 
 > **Tip:** You can test webhooks using tools like https://webhook.site.
 
-## Delivery Tracking
+## Delivery
 
-Buggregator tracks every webhook delivery attempt. You can view the delivery history for each webhook via the API,
-including the response status code and payload. This helps you diagnose issues when webhooks fail to reach their
-destination.
+- Each call has a 10-second timeout.
+- Buggregator reads webhooks at start: restart it after you change them.
+- There is no delivery history. Failed calls are in the log as `webhook delivery failed` (each try) and
+  `webhook delivery exhausted all retries` (the last one). Calls answered with `4xx` are not logged.
+- With [metrics](/config/metrics) on, `GET /api/metrics` counts sent and failed calls under `webhooks`.
+
+For a full example with n8n in Docker Compose, see [n8n and webhooks](/guides/n8n).
