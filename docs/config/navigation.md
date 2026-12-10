@@ -1,5 +1,5 @@
 ---
-llms_description: "Menu layout, since server 2.21.0: Settings › Menu › Navigation picks one of three layouts of the left menu, stored per browser in localStorage nav_variant (a|b|c, default a; follows the signed-in person with SSO). A «Observe on top»: group Observe with Errors (Sentry), Traces (Sentry), Logs (Monolog or Sentry) from every source, counts capped 999+, SDK groups below. B «By data kind»: groups Your app (Errors, Traces, Logs, Profiles, Dumps, HTTP requests, Function traces, HTML pages, Security reports, Inspector), Messages (Mail, SMS, Broadcast), Sentry extras, Tools (Mock server, Xdebug); the SDK is a source filter on the page (Dumps: Ray / VarDumper switch); /sentry/traces and /sentry/logs redirect to /traces and /logs with source=sentry. C «One Observability screen»: one menu link Observability (/traces) with tabs Errors | Traces | Logs that carry q, service and source; at 1280 px and wider a picked trace opens a side panel with its errors and logs (Esc closes, Ctrl/⌘/Shift-click opens the trace page)."
+llms_description: "Menu layout, since server 2.21.0: Settings › Menu › Navigation picks one of three layouts of the left menu, stored per browser in localStorage nav_variant (a|b|c, default a; follows the signed-in person with SSO). A «Observe on top»: group Observe with Errors (Sentry), Traces (Sentry), Logs (Monolog or Sentry) from every source, counts capped 999+, SDK groups below. B «By data kind»: groups Your app (Errors, Traces, Logs, Profiles, Dumps, HTTP requests, Function traces, HTML pages, Security reports, Inspector), Messages (Mail, SMS, Broadcast), Sentry extras, Tools (Mock server, Xdebug); the SDK is a source filter on the page (Dumps: Ray / VarDumper switch); /sentry/traces and /sentry/logs redirect to /traces and /logs with source=sentry. C «One Observability screen»: one menu link Observability (/traces) with tabs Errors | Traces | Logs (Traces and Logs share q, service and source; Errors keeps its own filters); at 1280 px and wider a picked trace opens a side panel with its errors and logs (Esc closes, Ctrl/⌘/Shift-click opens the trace page)."
 ---
 
 # Menu Layout
@@ -48,7 +48,7 @@ Pick B when you think in kinds of data: «show me the logs», whatever wrote the
 One **Observability** link in the menu opens a screen with three tabs: **Errors | Traces | Logs**. The rest of the
 menu stays by SDK.
 
-- Switching tabs keeps the search, the service and the source. Example: search `checkout` on **Traces**, switch to
+- **Traces** and **Logs** share the search, the service and the source. Example: search `checkout` on **Traces**, switch to
   **Logs**, and the logs are filtered by `checkout` too. A source the other tab does not have is dropped: Monolog
   has no traces.
 - On a wide screen (1280 px and more), a click on a trace opens a **panel** on the right instead of a new page. The

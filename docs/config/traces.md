@@ -1,5 +1,5 @@
 ---
-llms_description: "Traces section (/traces, menu «Traces»), since server 2.21.0: one list of traces from the Sentry SDK and OpenTelemetry (OTLP); trace page stays /sentry/traces/<id>. Filters in the URL: source=sentry|otel, q (route or transaction name), slower=100|500|1000|2000 ms, errors=1, sort=duration, service, period, pause. Columns: Status, Request, Service, Source (Sentry SDK / OTel), Spans, Errors, Duration, When. One summary everywhere (list, trace page, exception header, MCP): span_count = spans + the root transaction; error_count = failed spans/transactions + exceptions + error/fatal logs of the trace; status error when error_count > 0. Waterfall axis runs to the latest span end, dashed mark «request ended at N ms», header «request 3009 ms · trace 5.9 s». Call graph: click a node → «Selected span» panel (Overview, Attributes; OTel: Events, Links, Resource; self_time) with Related: the span's errors, «N logs in this span» inline, Profile on the root. API: GET /api/traces (= /api/sentry/traces; + has_errors=1, sort=recent|duration, page, limit 50 max 500; row status is now the summary status, the root's own status is root_status), GET /api/traces/{id} (+ summary), GET /api/traces/{id}/related (exceptions + logs of all sources, at most 200, logs_total; project, span_id), GET /api/traces/known?ids= (max 200). MCP traces_list / trace_get (aliases of sentry_traces_list / sentry_trace_get)."
+llms_description: "Traces section (/traces, menu «Traces»), since server 2.21.0: one list of traces from the Sentry SDK and OpenTelemetry (OTLP); trace page stays /sentry/traces/<id>. Filters in the URL: source=sentry|otel, q (route or transaction name), slower=100|500|1000|2000 ms, errors=1, sort=duration, service, period, pause. Columns: Status, Request, Service, Source (Sentry SDK / OTel), Spans, Errors, Duration, When. One summary everywhere (list, trace page, exception header, MCP): span_count = spans + the root transaction; error_count = failed spans/transactions + exceptions + error/fatal logs of the trace; status error when error_count > 0. Waterfall axis runs to the latest span end, dashed mark «request ended at N ms», header «request 3009 ms · trace 5.9 s». Call graph: click a node → «Selected span» panel (Overview, Attributes; OTel: Events, Links, Resource; self_time) with Related: the span's errors, «N logs in this span» inline, Profile on the root. API: GET /api/traces (= /api/sentry/traces; + has_errors=1, sort=recent|duration, page, limit 50 max 500; row status is now the summary status, the root's own status is root_status), GET /api/traces/{id} (+ summary), GET /api/traces/{id}/related (exceptions + logs of all sources, at most 200, logs_total; project; span_id narrows only the logs). List Duration = root transaction duration (same as min_duration, sort=duration), GET /api/traces/known?ids= (max 200). MCP traces_list / trace_get (aliases of sentry_traces_list / sentry_trace_get)."
 ---
 
 # Traces
@@ -50,7 +50,7 @@ One row per trace:
 | **Source** | **Sentry SDK** or **OTel** |
 | **Spans** | how many spans the trace has |
 | **Errors** | how many errors it has, or `—` |
-| **Duration** | the whole trace, from the first span's start to the last span's end |
+| **Duration** | the request: how long the root transaction took. Work after the response is on the [trace page](#work-after-the-response) |
 | **When** | how long ago it arrived |
 
 Filters on top:
@@ -128,7 +128,7 @@ curl 'http://127.0.0.1:8000/api/traces/5b8efff798038103d269b633813fc60c/related'
 |---|---|
 | `GET /api/traces` | Traces, one row per trace. Filters: `project`, `environment`, `release`, `source` (`sentry` or `otel`), `service` (any span of the trace), `name` (the root transaction name contains it, any case), `min_duration` (ms), `has_errors=1`, `sort` (`recent` or `duration`), `from`, `to`, `window`, `page`, `limit` (50, at most 500) |
 | `GET /api/traces/{id}` | One trace: its root transaction, spans, errors, N+1 findings and `summary` |
-| `GET /api/traces/{id}/related` | `exceptions` and `logs` of the trace; logs from Monolog, Sentry and OpenTelemetry, newest first, at most 200; `logs_total` counts them all. Filters: `project`, `span_id` |
+| `GET /api/traces/{id}/related` | `exceptions` and `logs` of the trace; logs from Monolog, Sentry and OpenTelemetry, newest first, at most 200; `logs_total` counts them all. Filters: `project`; `span_id` keeps only the logs of one span (exceptions stay those of the whole trace) |
 | `GET /api/traces/known?ids=a,b` | Which of the given trace ids have a stored trace, at most 200 ids: `{"known": ["a"]}` |
 
 Each row and each `summary` has `span_count`, `error_count`, `failed_spans`, `exceptions`, `error_logs` and `status`.

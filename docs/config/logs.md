@@ -26,8 +26,8 @@ From any of these, or all of them:
 
 ## What is on the screen
 
-- **Search.** Type a phrase, and only lines whose message contains it stay. Upper or lower case does not matter.
-  Example: `card declined` finds `Card declined by bank`, but not `declined card`.
+- **Search.** Type a phrase, and only lines whose message contains it stay. Upper or lower case does not matter for
+  Latin letters: `Error` finds `error`, but `Ошибка` does not find `ошибка`. Example: `card declined` finds `Card declined by bank`, but not `declined card`.
 - **Source.** **All**, **Monolog**, **Sentry** or **OpenTelemetry**, each with its number of lines.
 - **Levels.** One chip per level with the number of lines, for example `Error 12`. Levels are the same for all
   sources: Trace, Debug, Info, Warn, Error, Fatal. Monolog's `WARNING` is Warn, `NOTICE` is Info, and `CRITICAL`,
