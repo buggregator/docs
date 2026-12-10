@@ -31,7 +31,7 @@ From any of these, or all of them:
   `extra` for Monolog, attributes for Sentry and OpenTelemetry. It does not look in the keys. Examples:
   - `card declined` finds `Declined: card 4242` and `Card declined by bank`.
   - `"card declined"` finds `Card declined by bank`, but not `Declined: card 4242`.
-  - `order 1042` finds `Payment failed` when its context is `{"order_id": 1042}`.
+  - `failed 1042` finds `Payment failed` when its context is `{"order_id": 1042}`: the key `order_id` is not searched, its value is.
 
   Upper or lower case does not matter for Latin letters: `Error` finds `error`, but `Ошибка` does not find `ошибка`.
 - **Source.** **All**, **Monolog**, **Sentry** or **OpenTelemetry**, each with its number of lines.
