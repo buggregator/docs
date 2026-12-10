@@ -1,0 +1,153 @@
+---
+llms_description: "Traces section (/traces, menu «Traces»), since server 2.21.0: one list of traces from the Sentry SDK and OpenTelemetry (OTLP); trace page stays /sentry/traces/<id>. Filters in the URL: source=sentry|otel, q (route or transaction name), slower=100|500|1000|2000 ms, errors=1, sort=duration, service, period, pause. Columns: Status, Request, Service, Source (Sentry SDK / OTel), Spans, Errors, Duration, When. One summary everywhere (list, trace page, exception header, MCP): span_count = spans + the root transaction; error_count = failed spans/transactions + exceptions + error/fatal logs of the trace; status error when error_count > 0. Waterfall axis runs to the latest span end, dashed mark «request ended at N ms», header «request 3009 ms · trace 5.9 s». Call graph: click a node → «Selected span» panel (Overview, Attributes; OTel: Events, Links, Resource; self_time) with Related: the span's errors, «N logs in this span» inline, Profile on the root. API: GET /api/traces (= /api/sentry/traces; + has_errors=1, sort=recent|duration, page, limit 50 max 500; row status is now the summary status, the root's own status is root_status), GET /api/traces/{id} (+ summary), GET /api/traces/{id}/related (exceptions + logs of all sources, at most 200, logs_total; project; span_id narrows only the logs). List Duration = root transaction duration (same as min_duration, sort=duration), GET /api/traces/known?ids= (max 200). MCP traces_list / trace_get (aliases of sentry_traces_list / sentry_trace_get)."
+---
+
+# Traces
+
+A trace is the story of one request: which parts of your app it went through and how long each part took. Each part
+is a **span**. Example: `POST /checkout` took 420 ms; 300 ms of it was one SQL query.
+
+The **Traces** section shows the traces from the Sentry SDK and from OpenTelemetry in one list. Find the slow request
+or the one that failed, and open it.
+
+> Available since server `2.21.0`. Before, traces were a tab on the [Sentry](./sentry.md) page.
+
+## Send traces
+
+From either source, or both:
+
+- **Sentry SDK.** Set the trace sample rate to `1.0`, or traces are sampled away. Laravel, `.env`:
+
+  ```dotenv
+  SENTRY_LARAVEL_DSN=http://sentry@127.0.0.1:8000/1
+  SENTRY_TRACES_SAMPLE_RATE=1.0
+  ```
+
+  Other frameworks and languages: [Sentry](./sentry.md#configuration).
+
+- **OpenTelemetry.** Point the OTLP exporter at Buggregator, over HTTP:
+
+  ```dotenv
+  OTEL_SERVICE_NAME=checkout
+  OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:8000
+  OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+  ```
+
+  The Collector and projects: [OpenTelemetry](./opentelemetry.md).
+
+Open **Traces** in the menu, or go to `http://127.0.0.1:8000/traces`. While the list is empty, it shows the guide **Send your first
+trace** with the setup for the OTel SDK, the OTel Collector and the Sentry SDKs, filled in with your host and port. Where the menu item sits depends on the
+[menu layout](./navigation.md).
+
+## The list
+
+One row per trace:
+
+| Column | What it shows |
+|---|---|
+| **Status** | `✓` ok, `⊗` error, `·` no status |
+| **Request** | the operation, the method and the route, for example `http.server POST /checkout` |
+| **Service** | the services the trace went through: `checkout → payments` |
+| **Source** | **Sentry SDK** or **OTel** |
+| **Spans** | how many spans the trace has |
+| **Errors** | how many errors it has, or `—` |
+| **Duration** | the request: how long the root transaction took. Work after the response is on the [trace page](#work-after-the-response) |
+| **When** | how long ago it arrived |
+
+Filters on top:
+
+- **Source**: All, Sentry or OTel.
+- **Search**: a part of the route or the transaction name.
+- **Slower than**: 100 ms, 500 ms, 1 s or 2 s.
+- **With errors**: only traces with a failed span, an exception or an error log.
+- **Sort**: **Newest first** or **Slowest first**.
+- **Period**: the last hour, the last 24 hours, … all time.
+- **Pause**: new traces stop moving the list. The button counts what came in.
+
+To keep only the traces one service took part in, add `service` to the address: `/traces?service=checkout`. A
+**Service** chip then shows the filter; its cross removes it.
+
+The page address keeps the filters, for example `/traces?source=otel&slower=500&errors=1&sort=duration`. Send it to a
+colleague, and they see the same list.
+
+## One summary everywhere
+
+The span and error counts are the same in the list, on the trace page, in the trace link on an exception
+(`Trace · 4 spans · 2.4 s →`) and in [MCP](#for-ai-assistants):
+
+- **Spans**: every span of the trace, the root transaction included.
+- **Errors**: failed spans and transactions, plus exceptions with this trace id, plus logs of level `error` or
+  `fatal` with this trace id.
+- **Status**: `error` when there is at least one error. Otherwise the status of the root transaction.
+
+Example: a request with 12 spans, one failed SQL span and one exception shows `12 spans` and `2 errors`.
+
+## The trace page
+
+Click a row. The trace opens on the [Request timeline](./request-timeline.md): everything the request did on one time
+scale. The other views are **Waterfall**, **Flame graph**, **Call graph** and **Sequence**.
+
+### Work after the response
+
+Some spans end after the response went out: a queued job, a mail sent at shutdown. The waterfall then runs to the
+end of the last span. A dashed line marks where the request ended, with the note `request ended at 3009 ms`. The
+header shows both times: `request 3009 ms · trace 5.9 s`.
+
+### Span details in the call graph
+
+In the **Call graph**, click a node. The **Selected span** panel opens on the right:
+
+- **Overview**: ids, kind, status, start, duration and **self time** (the span's own time, without its children).
+- **Attributes**: everything the SDK sent with the span. OpenTelemetry spans also have **Events**, **Links** and
+  **Resource**.
+- **Related**: the span's own errors, and its own logs: **N logs in this span** opens them right in the panel. The
+  root span links to its [profile](./sentry-profiles.md), if there is one.
+
+Press `Esc` to close the panel.
+
+## Logs and errors of a trace
+
+All logs of a trace, from Monolog, Sentry and OpenTelemetry, are on the [Logs](./logs.md) page:
+`/logs?trace=<trace id>&window=all`. A log line with a stored trace has a **trace →** link back.
+
+## API
+
+The same data over HTTP. `/api/traces` and `/api/sentry/traces` are the same calls.
+
+```bash
+# slowest traces with errors from OpenTelemetry, last 24 hours
+curl 'http://127.0.0.1:8000/api/traces?source=otel&has_errors=1&sort=duration&window=24h'
+
+# one trace with its spans and its summary
+curl 'http://127.0.0.1:8000/api/traces/5b8efff798038103d269b633813fc60c'
+
+# the trace's exceptions and its logs from every source
+curl 'http://127.0.0.1:8000/api/traces/5b8efff798038103d269b633813fc60c/related'
+```
+
+| Endpoint | What it does |
+|---|---|
+| `GET /api/traces` | Traces, one row per trace. Filters: `project`, `environment`, `release`, `source` (`sentry` or `otel`), `service` (any span of the trace), `name` (the root transaction name contains it, any case), `min_duration` (ms), `has_errors=1`, `sort` (`recent` or `duration`), `from`, `to`, `window`, `page`, `limit` (50, at most 500) |
+| `GET /api/traces/{id}` | One trace: its root transaction, spans, errors, N+1 findings and `summary` |
+| `GET /api/traces/{id}/related` | `exceptions` and `logs` of the trace; logs from Monolog, Sentry and OpenTelemetry, newest first, at most 200; `logs_total` counts them all. Filters: `project`; `span_id` keeps only the logs of one span (exceptions stay those of the whole trace) |
+| `GET /api/traces/known?ids=a,b` | Which of the given trace ids have a stored trace, at most 200 ids: `{"known": ["a"]}` |
+
+Each row and each `summary` has `span_count`, `error_count`, `failed_spans`, `exceptions`, `error_logs` and `status`.
+
+::: warning Changed in 2.21.0
+In a list row, `status` is now the summary status (`error` when the trace has errors). The root transaction's own
+status moved to `root_status`.
+:::
+
+## For AI assistants
+
+The [MCP](./mcp.md) tools `traces_list` and `trace_get` read traces from both sources. They are the same tools as
+`sentry_traces_list` and `sentry_trace_get`, under shorter names. Their span and error counts follow the
+[summary](#one-summary-everywhere) above. To read the logs of a trace, call `logs_list` with its `trace_id`: see
+[Logs › For AI assistants](./logs.md#for-ai-assistants).
+
+## Limits
+
+- Trace links in the feed and on log lines show only when the trace is stored. An error arrives before its
+  transaction; the link shows up once the transaction is in.
+- OTLP over gRPC is not accepted; use OTLP over HTTP.

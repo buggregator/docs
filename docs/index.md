@@ -1,5 +1,5 @@
 ---
-llms_description: "Buggregator overview: self-hosted debugging server via Docker or standalone ~40 MB binary, supports XHProf profiling, Sentry exceptions (with user feedback and cron monitors), OpenTelemetry traces and logs (OTLP/HTTP), fake SMTP email capture (with send to a real inbox), Pusher/Laravel Reverb broadcast capture, CSP reports, your own HTML pages, SMS gateway, HTTP request dumps, Monolog logs, Symfony VarDumper, Spatie Ray, Inspector APM. Includes feed filters (machine, environment, user, Monolog channel, tag), event pinning, screenshots, keyboard shortcuts, IDE integration, multi-project support, webhooks, Prometheus metrics, SSO auth, MCP for AI assistants. Built with Go, Vue 3, SQLite. Free forever, MIT licensed."
+llms_description: "Buggregator overview: self-hosted debugging server via Docker or standalone ~40 MB binary, supports XHProf profiling, Sentry exceptions (with user feedback and cron monitors), OpenTelemetry traces and logs (OTLP/HTTP), a Traces section and one Logs stream for Sentry, OpenTelemetry and Monolog, three menu layouts, fake SMTP email capture (with send to a real inbox), Pusher/Laravel Reverb broadcast capture, CSP reports, your own HTML pages, SMS gateway, HTTP request dumps, Monolog logs, Symfony VarDumper, Spatie Ray, Inspector APM. Includes feed filters (machine, environment, user, Monolog channel, tag), event pinning, screenshots, keyboard shortcuts, IDE integration, multi-project support, webhooks, Prometheus metrics, SSO auth, MCP for AI assistants. Built with Go, Vue 3, SQLite. Free forever, MIT licensed."
 ---
 
 # What is Buggregator?
@@ -115,7 +115,8 @@ Using the Sentry PHP SDK with Excimer? Its [profiles](/config/sentry-profiles) l
 Catch unhandled exceptions with full **stack traces**, **breadcrumbs**, **request details**,
 **device/browser info**, tags, and context. See exactly where your code breaks.
 All Sentry SDKs are supported — PHP, JavaScript, Python, and more.
-OpenTelemetry traces and logs show up here too: see [OpenTelemetry](/config/opentelemetry).
+OpenTelemetry traces and logs show up here too: see [OpenTelemetry](/config/opentelemetry). Traces from both
+have their own [Traces](/config/traces) section; how the menu groups them is up to you: [Menu Layout](/config/navigation).
 Also user feedback, [cron monitoring](/config/crons): missed and hung scheduled jobs, and [queue jobs](/config/queues):
 failed and retried jobs with the request that queued them.
 
@@ -159,7 +160,7 @@ Capture and inspect HTTP requests: method, URI, headers, cookies, POST data, upl
 
 Aggregate application logs in real time. See log level, channel, message, context, extra fields, and source
 location. Filter by level, search by message. Supports all PSR-3 levels. The [Logs screen](/config/logs) shows them as
-one stream with full-text search, a per-minute chart and all lines of one request.
+one stream with Sentry and OpenTelemetry logs, with search, a per-minute chart and all lines of one request.
 
 <img src="/images/monolog.webp" alt="monolog" width="1399" height="803" loading="lazy">
 
