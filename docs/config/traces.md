@@ -142,7 +142,8 @@ status moved to `root_status`.
 
 The [MCP](./mcp.md) tools `traces_list` and `trace_get` read traces from both sources. They are the same tools as
 `sentry_traces_list` and `sentry_trace_get`, under shorter names. Their span and error counts follow the
-[summary](#one-summary-everywhere) above.
+[summary](#one-summary-everywhere) above. To read the logs of a trace, call `logs_list` with its `trace_id`: see
+[Logs › For AI assistants](./logs.md#for-ai-assistants).
 
 ## Limits
 

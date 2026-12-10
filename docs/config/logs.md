@@ -1,5 +1,5 @@
 ---
-llms_description: "Logs screen (/logs, menu «Logs»), since server 2.14.0 for Monolog; since 2.21.0 one stream of Monolog records, Sentry logs and OpenTelemetry (OTLP) logs. Screen: search (the message contains the phrase, any case), Source filter (Monolog, Sentry, OpenTelemetry, with counts), level chips trace/debug/info/warn/error/fatal with counts (Monolog WARNING→warn, NOTICE→info, CRITICAL/ALERT/EMERGENCY→fatal; old level names in links still work), one Channel / service picker, period (default 1h), chart error vs other, live with pause, row shows time, level, source, channel or service, message; «trace →» only for a stored trace; details: context/extra or attributes, «All lines of this request», Copy line. URL: ?q=&source=&level=&channel=&service=&window=&trace=. API: GET /api/logs (source, level comma lists, else 400; channel, service, trace_id, span_id — drops Monolog, search, project, from/to/window, page, limit 100 max 500) → {data:[{source,id,level,level_name,body,channel,service_name,trace_id,span_id,timestamp,project,attributes}],meta}; GET /api/logs/facets → {source,level,channel,service} counts, a facet ignores its own filter; GET /api/logs/histogram?bucket=60 → {bucket,data:[{t,total,error}]}, empty buckets left out, at most 1440. Live: Monolog as event.received, Sentry/OTel as sentry.stored kinds [log]. Monolog trace id from extra.trace_id or context.trace_id. Old Monolog-only API /api/events/preview?type=monolog&q= (every word, context and extra) still works; MCP events_list query + trace (Monolog only)."
+llms_description: "Logs screen (/logs, menu «Logs»), since server 2.14.0 for Monolog; since 2.21.0 one stream of Monolog records, Sentry logs and OpenTelemetry (OTLP) logs. Screen: search (every word, any order; «quoted» = one phrase; in the message and in values of context/extra/attributes, not keys; case-insensitive for Latin letters only), Source filter (Monolog, Sentry, OpenTelemetry, with counts), level chips trace/debug/info/warn/error/fatal with counts (Monolog WARNING→warn, NOTICE→info, CRITICAL/ALERT/EMERGENCY→fatal; old level names in links still work), one Channel / service picker, period (default 1h), chart error vs other, live with pause, row shows time, level, source, channel or service, message; «trace →» only for a stored trace; details: context/extra or attributes, «All lines of this request», Copy line. URL: ?q=&source=&level=&channel=&service=&window=&trace=. API: GET /api/logs (source, level comma lists, else 400; channel, service, trace_id, span_id — drops Monolog, search (same as the screen), project, from/to/window, page, limit 100 max 500) → {data:[{source,id,level,level_name,body,channel,service_name,trace_id,span_id,timestamp,project,attributes}],meta}; GET /api/logs/facets → {source,level,channel,service} counts, a facet ignores its own filter; GET /api/logs/histogram?bucket=60 → {bucket,data:[{t,total,error}]}, empty buckets left out, at most 1440. Live: Monolog as event.received, Sentry/OTel as sentry.stored kinds [log]. Monolog trace id from extra.trace_id or context.trace_id. MCP logs_list (since 2.21.0, read-only): the same stream and filters, search, window 15m/1h/24h/7d, limit 50 max 200, newest first, total. Old Monolog-only API /api/events/preview?type=monolog&q= (every word, also channel and context/extra keys, first 4 KB) still works; MCP events_list query + trace (Monolog only)."
 ---
 
 # Logs Screen
@@ -26,8 +26,14 @@ From any of these, or all of them:
 
 ## What is on the screen
 
-- **Search.** Type a phrase, and only lines whose message contains it stay. Upper or lower case does not matter for
-  Latin letters: `Error` finds `error`, but `Ошибка` does not find `ошибка`. Example: `card declined` finds `Card declined by bank`, but not `declined card`.
+- **Search.** Type words, and only lines that contain every word stay, in any order. Put words in double quotes to
+  find them as one phrase. The search looks in the message and in the values of the line's data: `context` and
+  `extra` for Monolog, attributes for Sentry and OpenTelemetry. It does not look in the keys. Examples:
+  - `card declined` finds `Declined: card 4242` and `Card declined by bank`.
+  - `"card declined"` finds `Card declined by bank`, but not `Declined: card 4242`.
+  - `order 1042` finds `Payment failed` when its context is `{"order_id": 1042}`.
+
+  Upper or lower case does not matter for Latin letters: `Error` finds `error`, but `Ошибка` does not find `ошибка`.
 - **Source.** **All**, **Monolog**, **Sentry** or **OpenTelemetry**, each with its number of lines.
 - **Levels.** One chip per level with the number of lines, for example `Error 12`. Levels are the same for all
   sources: Trace, Debug, Info, Warn, Error, Fatal. Monolog's `WARNING` is Warn, `NOTICE` is Info, and `CRITICAL`,
@@ -99,7 +105,7 @@ curl 'http://127.0.0.1:8000/api/logs/histogram?bucket=60&window=1h'
 | `service` | a service of Sentry and OpenTelemetry logs, exact |
 | `trace_id` | lines of one trace |
 | `span_id` | lines of one span. Monolog lines have no span, so they are left out |
-| `search` | the message contains it, any case |
+| `search` | words that must all occur, in the message or in a value of `context`, `extra` or the attributes; `"quoted text"` is one phrase; case-insensitive for Latin letters |
 | `project`, `from`, `to`, `window` | project and time, as elsewhere |
 | `page`, `limit` | paging; `limit` is 100 by default, at most 500 (`/api/logs` only) |
 
@@ -118,8 +124,8 @@ New lines over the WebSocket: a Monolog record comes as `event.received`; Sentry
 
 ### The Monolog-only API
 
-The feed API still serves Monolog records. Its search is different: every word anywhere in the message, the
-channel, or the keys and values of `context` and `extra`.
+The feed API still serves Monolog records. Its search also takes every word, and it looks in the channel and in
+the keys of `context` and `extra` too.
 
 ```bash
 curl 'http://127.0.0.1:8000/api/events/preview?type=monolog&q=card+declined&level=error&level=warning'
@@ -127,15 +133,21 @@ curl 'http://127.0.0.1:8000/api/events/facets?type=monolog&q=card'
 curl 'http://127.0.0.1:8000/api/events/histogram?type=monolog&bucket=60'
 ```
 
-`level`, `channel` and `trace` work like the other [feed filters](./feed-filters.md). For AI assistants, the
-[MCP](./mcp.md) tool `events_list` takes this search as `query` and the trace id as `trace`. It reads Monolog records
-only.
+`level`, `channel` and `trace` work like the other [feed filters](./feed-filters.md).
+
+## For AI assistants
+
+The [MCP](./mcp.md) tool `logs_list` reads the same stream as the screen, with the same filters and search:
+`source`, `level`, `channel`, `service`, `trace_id`, `span_id`, `search`, `project`, `window` (`15m`, `1h`, `24h`,
+`7d`) and `limit` (50, at most 200). Newest first, with `total`, the number of all matches. Since server 2.21.0.
+
+The older tool `events_list` reads Monolog records only. It takes the Monolog-only search as `query` and the trace id
+as `trace`.
 
 ## Limits
 
-- The screen's search looks only in the message, as one phrase. To search `context` and `extra` of Monolog lines,
-  use the [Monolog-only API](#the-monolog-only-api).
-- That API reads the first 4 KB of each line's text. A search word of one or two letters ignores case only for
-  Latin letters.
-- Its search index adds about 500 bytes per Monolog line to the database. Example: 100,000 lines take about 92 MB
-  instead of 42 MB.
+- The search ignores case only for Latin letters. `ä` does not find `Ä`.
+- The screen's search does not look in keys. To find lines by a key of `context` or `extra`, use the
+  [Monolog-only API](#the-monolog-only-api).
+- The Monolog-only API reads the first 4 KB of each line's text. Its search index adds about 500 bytes per Monolog
+  line to the database. Example: 100,000 lines take about 92 MB instead of 42 MB.
