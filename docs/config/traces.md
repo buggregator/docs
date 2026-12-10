@@ -35,7 +35,8 @@ From either source, or both:
 
   The Collector and projects: [OpenTelemetry](./opentelemetry.md).
 
-Open **Traces** in the menu, or go to `http://127.0.0.1:8000/traces`. Where the menu item sits depends on the
+Open **Traces** in the menu, or go to `http://127.0.0.1:8000/traces`. While the list is empty, it shows the guide **Send your first
+trace** with the setup for the OTel SDK, the OTel Collector and the Sentry SDKs, filled in with your host and port. Where the menu item sits depends on the
 [menu layout](./navigation.md).
 
 ## The list
@@ -147,8 +148,6 @@ The [MCP](./mcp.md) tools `traces_list` and `trace_get` read traces from both so
 
 ## Limits
 
-- The **Traces** list shows the Sentry setup guide when it is empty. For OpenTelemetry, see
-  [OpenTelemetry](./opentelemetry.md).
 - Trace links in the feed and on log lines show only when the trace is stored. An error arrives before its
   transaction; the link shows up once the transaction is in.
 - OTLP over gRPC is not accepted; use OTLP over HTTP.
