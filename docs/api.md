@@ -1,5 +1,5 @@
 ---
-llms_description: "HTTP API reference: full OpenAPI 3.1 spec api/openapi.yaml in buggregator/server (80 paths of v2.11.0: Server, Events, Projects, Auth, Metrics, Sentry, SMTP, Attachments, Mocks, Xdebug, Xdebug traces, Profiler, Ingestion; ingestion paths marked x-ingestion: true). Calls for tests: GET /api/version (health, no auth); DELETE /api/events (no body = all; JSON {type, project, uuids, keep_pinned} narrows; since server 2.11.0 a malformed body or wrong field type → 400, nothing deleted); DELETE /api/smtp/messages?project=; GET /api/smtp/messages/wait?subject=&to=&timeout=10s → 200 message or 408 (max 60s); GET /api/events?type=sentry → {data:[…]}. Auth only with SSO on: header X-Auth-Token."
+llms_description: "HTTP API reference: full OpenAPI 3.1 spec api/openapi.yaml in buggregator/server (80 paths of v2.11.0: Server, Events, Projects, Auth, Metrics, Sentry, Traces and Logs (since 2.21.0: /api/traces, /api/traces/{id}, /api/traces/{id}/related, /api/traces/known, /api/logs, /api/logs/facets, /api/logs/histogram), SMTP, Attachments, Mocks, Xdebug, Xdebug traces, Profiler, Ingestion; ingestion paths marked x-ingestion: true). Calls for tests: GET /api/version (health, no auth); DELETE /api/events (no body = all; JSON {type, project, uuids, keep_pinned} narrows; since server 2.11.0 a malformed body or wrong field type → 400, nothing deleted); DELETE /api/smtp/messages?project=; GET /api/smtp/messages/wait?subject=&to=&timeout=10s → 200 message or 408 (max 60s); GET /api/events?type=sentry → {data:[…]}. Auth only with SSO on: header X-Auth-Token."
 ---
 
 # API reference
@@ -21,6 +21,7 @@ It covers every route of the server, grouped by area:
 | Events | list, read, pin, delete events of every type |
 | SMTP, Attachments | email testing API, attachment download |
 | Sentry | errors, traces, logs, metrics, counts, clear |
+| Traces, Logs | traces of Sentry and OpenTelemetry; one log stream of Monolog, Sentry and OpenTelemetry (since server 2.21.0: [Traces](/config/traces#api), [Logs](/config/logs#api)) |
 | Mocks | mock server rules, OpenAPI import |
 | Profiler, Xdebug, Xdebug traces | profiles, the Xdebug proxy, traces |
 | Auth, Metrics | SSO login, Prometheus |

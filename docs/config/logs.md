@@ -1,44 +1,60 @@
 ---
-llms_description: "Logs screen (/logs, sidebar «Logs»), since server 2.14.0: all Monolog records as one stream. Search q= (every word as a substring, any case; message, channel, context and extra keys and values, first 4 KB; words of 1-2 letters: case-insensitive for ASCII only), level and channel filters with counts, time window (default last hour, window=all), per-minute chart, live stream with pause, expandable row with context/extra, «All lines of this request» by trace id (extra.trace_id or context.trace_id, set by an app processor) and «This trace in Sentry». URL keeps the view: ?q=&level=&channel=&window=&trace=. API: GET /api/events/preview?type=monolog&q=&level=&channel=&trace=&window=; GET /api/events/facets?type=monolog (level, channel, trace counts); GET /api/events/histogram?type=monolog&bucket=60 → {bucket,data:[{t,count,levels}]}, empty buckets omitted, at most 1440 buckets (bucket grows, read it from the answer). Search index ≈500 bytes per log line. MCP events_list query + trace."
+llms_description: "Logs screen (/logs, menu «Logs»), since server 2.14.0 for Monolog; since 2.21.0 one stream of Monolog records, Sentry logs and OpenTelemetry (OTLP) logs. Screen: search (the message contains the phrase, any case), Source filter (Monolog, Sentry, OpenTelemetry, with counts), level chips trace/debug/info/warn/error/fatal with counts (Monolog WARNING→warn, NOTICE→info, CRITICAL/ALERT/EMERGENCY→fatal; old level names in links still work), one Channel / service picker, period (default 1h), chart error vs other, live with pause, row shows time, level, source, channel or service, message; «trace →» only for a stored trace; details: context/extra or attributes, «All lines of this request», Copy line. URL: ?q=&source=&level=&channel=&service=&window=&trace=. API: GET /api/logs (source, level comma lists, else 400; channel, service, trace_id, span_id — drops Monolog, search, project, from/to/window, page, limit 100 max 500) → {data:[{source,id,level,level_name,body,channel,service_name,trace_id,span_id,timestamp,project,attributes}],meta}; GET /api/logs/facets → {source,level,channel,service} counts, a facet ignores its own filter; GET /api/logs/histogram?bucket=60 → {bucket,data:[{t,total,error}]}, empty buckets left out, at most 1440. Live: Monolog as event.received, Sentry/OTel as sentry.stored kinds [log]. Monolog trace id from extra.trace_id or context.trace_id. Old Monolog-only API /api/events/preview?type=monolog&q= (every word, context and extra) still works; MCP events_list query + trace (Monolog only)."
 ---
 
 # Logs Screen
 
-The Logs screen shows every Monolog record as one stream, like `tail -f` with search. Find the line you need,
-see how many errors came in the last minutes, and open all lines of the same request.
+The Logs screen shows all your logs as one stream, like `tail -f` with search. Monolog records, Sentry logs and
+OpenTelemetry logs land in the same list. Find the line you need, see how many errors came in the last minutes, and
+open all lines of the same request.
 
-> Available since server `2.14.0`. Logs come from the [Monolog](./monolog.md) integration: set it up
-> first.
+> Available since server `2.14.0` for Monolog. Since server `2.21.0` the stream also holds Sentry and
+> OpenTelemetry logs.
 
-Open **Logs** in the sidebar, or go to `http://127.0.0.1:8000/logs`.
+Open **Logs** in the menu, or go to `http://127.0.0.1:8000/logs`. Where the menu item sits depends on the
+[menu layout](./navigation.md).
+
+## Send logs
+
+From any of these, or all of them:
+
+| Source | Set up |
+|---|---|
+| **Monolog** | `SocketHandler` with the JSON formatter: [Monolog](./monolog.md) |
+| **Sentry** | logs turned on in the SDK (JS `enableLogs`, Python `enable_logs`): [Sentry](./sentry.md) |
+| **OpenTelemetry** | the OTLP/HTTP logs exporter to `http://127.0.0.1:8000/v1/logs`: [OpenTelemetry](./opentelemetry.md) |
 
 ## What is on the screen
 
-- **Search.** Type words, and only lines that contain every word stay. Upper or lower case does not matter. The
-  search looks in the message, the channel, and the keys and values of `context` and `extra`. The found words are
-  highlighted.
-- **Levels.** One chip per level with the number of lines, for example `error 12`. All are on at the start. Click a
-  chip to hide or show its level. To see only errors, turn the other levels off.
-- **Channel.** Pick one or more Monolog channels: `payments`, `db`, `cache`…
+- **Search.** Type a phrase, and only lines whose message contains it stay. Upper or lower case does not matter.
+  Example: `card declined` finds `Card declined by bank`, but not `declined card`.
+- **Source.** **All**, **Monolog**, **Sentry** or **OpenTelemetry**, each with its number of lines.
+- **Levels.** One chip per level with the number of lines, for example `Error 12`. Levels are the same for all
+  sources: Trace, Debug, Info, Warn, Error, Fatal. Monolog's `WARNING` is Warn, `NOTICE` is Info, and `CRITICAL`,
+  `ALERT` and `EMERGENCY` are Fatal; the line keeps its own level name.
+- **Channel / service.** One list with the Monolog channels (`payments`, `db`…) and the services of Sentry and
+  OpenTelemetry logs (`checkout`…).
 - **Time.** The last hour by default. Pick another period, up to **All time**.
-- **Chart.** Lines per minute, colored by level (wider bars for long periods). A spike of red bars is a burst of errors.
+- **Chart.** Lines per minute, errors apart from the rest (wider bars for long periods). A spike of error bars is a
+  burst of errors.
 - **Live stream with pause.** New lines appear as they come. Press pause to read in peace. The screen then counts
   what came in: «3 new lines while paused (1 match)». **Show them** adds them and goes on.
-- **Line details.** Click a line to open its `context` and `extra`.
+- **A line.** Its time, level, source, channel or service, and message. Click it to see its details: `context` and
+  `extra` for Monolog, attributes for Sentry and OpenTelemetry. **Copy line** copies it.
 
-The page address keeps the view, for example
-`/logs?q=order+failed&level=error&channel=payments&window=3h`. Send it to a colleague, and they see the same lines.
+The page address keeps the view, for example `/logs?q=order+failed&source=monolog&level=error&channel=payments&window=3h`.
+Send it to a colleague, and they see the same lines.
 
 ## All lines of one request
 
-When a line has a trace id, its details show two links:
+A line with a trace id has two links:
 
-- **All lines of this request** shows only the lines with the same trace id, over all time.
-- **This trace in Sentry** opens the request's trace, if your app also sent it to [Sentry](./sentry.md). There the
+- **All lines of this request** shows only the lines with the same trace id, from every source, over all time.
+- **trace →** opens the request's [trace](./traces.md). It shows only when the trace is stored. There the
   [Request timeline](./request-timeline.md) shows the log next to the queries, mails and errors of the same request.
 
-Buggregator reads the trace id from `extra.trace_id` or `context.trace_id`. Monolog does not add it by itself: add
-a processor in your app. With the Sentry PHP SDK and Monolog 3:
+Sentry and OpenTelemetry logs carry the trace id by themselves. Monolog does not: Buggregator reads it from
+`extra.trace_id` or `context.trace_id`, so add a processor in your app. With the Sentry PHP SDK and Monolog 3:
 
 ```php
 use Monolog\LogRecord;
@@ -58,35 +74,68 @@ Without a trace id, everything else on the screen works; the two links are just 
 
 ## API
 
-The screen uses the same API as the feed. Examples:
+Since server `2.21.0` the screen reads one stream API:
 
 ```bash
-# lines with both words, errors and warnings only
-curl 'http://127.0.0.1:8000/api/events/preview?type=monolog&q=card+declined&level=error&level=warning'
+# errors and warnings from Monolog and OpenTelemetry with "timeout" in the message
+curl 'http://127.0.0.1:8000/api/logs?source=monolog,otel&level=warn,error&search=timeout&window=1h'
 
-# all lines of one request
-curl 'http://127.0.0.1:8000/api/events/preview?type=monolog&trace=771a43a4192642f0b136d5159a501700&window=all'
+# all logs of one request, every source
+curl 'http://127.0.0.1:8000/api/logs?trace_id=771a43a4192642f0b136d5159a501700&window=all'
 
-# counts per level, channel and trace id under a search
-curl 'http://127.0.0.1:8000/api/events/facets?type=monolog&q=card'
+# counts per source, level, channel and service
+curl 'http://127.0.0.1:8000/api/logs/facets?window=1h'
 
 # lines per minute
-curl 'http://127.0.0.1:8000/api/events/histogram?type=monolog&bucket=60'
-# {"bucket":60,"data":[{"t":1795341600,"count":4,"levels":{"debug":1,"error":1,"info":1,"warning":1}}]}
+curl 'http://127.0.0.1:8000/api/logs/histogram?bucket=60&window=1h'
+# {"bucket":60,"data":[{"t":1795341600,"total":4,"error":1}]}
 ```
 
-- `q` works on `/api/events`, `/api/events/preview`, `/api/events/facets` and `/api/events/histogram`.
-- The chart answer leaves out empty minutes. It has at most 1,440 bars: for a long period the server makes each bar
-  wider, so read `bucket` from the answer.
-- `level`, `channel` and `trace` work like the other [feed filters](./feed-filters.md): repeat a parameter for «either
-  value», put `not.` in front to exclude.
+| Parameter | What it does |
+|---|---|
+| `source` | `monolog`, `sentry`, `otel`; several with commas. Another value → `400` |
+| `level` | `trace`, `debug`, `info`, `warn`, `error`, `fatal`; several with commas. Another value → `400` |
+| `channel` | a Monolog channel, exact |
+| `service` | a service of Sentry and OpenTelemetry logs, exact |
+| `trace_id` | lines of one trace |
+| `span_id` | lines of one span. Monolog lines have no span, so they are left out |
+| `search` | the message contains it, any case |
+| `project`, `from`, `to`, `window` | project and time, as elsewhere |
+| `page`, `limit` | paging; `limit` is 100 by default, at most 500 (`/api/logs` only) |
 
-For AI assistants, the [MCP](./mcp.md) tool `events_list` takes the search as `query` and the trace id as `trace`.
+All three endpoints take the same filters.
+
+- `/api/logs` returns `data` (newest first) and `meta` (`total`, `page`, `limit`). Each line has `source`, `level`,
+  `level_name` (as sent), `body`, `channel`, `service_name`, `trace_id`, `span_id`, `timestamp` and `attributes`.
+  A Monolog line has `{context, extra}` in `attributes`.
+- `/api/logs/facets` counts each facet without its own filter. So with `level=error`, the other levels still show
+  their counts.
+- `/api/logs/histogram` leaves out empty buckets; `error` counts `error` and `fatal`. It has at most 1,440 bars: for
+  a long period the server makes each bar wider, so read `bucket` from the answer.
+
+New lines over the WebSocket: a Monolog record comes as `event.received`; Sentry and OpenTelemetry logs come as a
+`sentry.stored` notice with `"kinds": ["log"]`. Fetch the stream again then.
+
+### The Monolog-only API
+
+The feed API still serves Monolog records. Its search is different: every word anywhere in the message, the
+channel, or the keys and values of `context` and `extra`.
+
+```bash
+curl 'http://127.0.0.1:8000/api/events/preview?type=monolog&q=card+declined&level=error&level=warning'
+curl 'http://127.0.0.1:8000/api/events/facets?type=monolog&q=card'
+curl 'http://127.0.0.1:8000/api/events/histogram?type=monolog&bucket=60'
+```
+
+`level`, `channel` and `trace` work like the other [feed filters](./feed-filters.md). For AI assistants, the
+[MCP](./mcp.md) tool `events_list` takes this search as `query` and the trace id as `trace`. It reads Monolog records
+only.
 
 ## Limits
 
-- Search reads the first 4 KB of each line's text. A word deep inside a huge `context` may not be found.
-- A search word of one or two letters ignores case only for Latin letters. `ä` does not find `Ä`; three letters
-  and more do.
-- The search index adds about 500 bytes per log line to the database. Example: 100,000 lines take about 92 MB
+- The screen's search looks only in the message, as one phrase. To search `context` and `extra` of Monolog lines,
+  use the [Monolog-only API](#the-monolog-only-api).
+- That API reads the first 4 KB of each line's text. A search word of one or two letters ignores case only for
+  Latin letters.
+- Its search index adds about 500 bytes per Monolog line to the database. Example: 100,000 lines take about 92 MB
   instead of 42 MB.

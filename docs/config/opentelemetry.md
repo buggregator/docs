@@ -1,5 +1,5 @@
 ---
-llms_description: "OpenTelemetry (OTLP/HTTP) ingestion, since server 2.12.0: POST /v1/traces and /v1/logs on the main HTTP port (8000), also /api/<project>/integration/otlp/v1/traces|logs. Protobuf (default) or JSON (Content-Type application/json), gzip ok. No gRPC (4317), no metrics. OTel SDK: OTEL_EXPORTER_OTLP_ENDPOINT=http://buggregator:8000, OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf|http/json, project via OTEL_EXPORTER_OTLP_HEADERS=X-Buggregator-Project=<key>. Collector (any version): exporter otlphttp (otlp_http in new versions) endpoint http://buggregator:8000, optional headers X-Buggregator-Project, add to traces and logs pipelines; replaces the old sentry exporter dsn config; the new sentry exporter (url/org_slug/auth_token) is not supported. Project order: path segment > X-Buggregator-Event detection > X-Buggregator-Project header > Sentry DSN key; only existing projects, else default. Shown on the Sentry page: Traces (source label OTel, the trace's services chain; Service column in the span waterfall; filters ?source=otel|sentry and ?service=) and Logs (?source=); logs link to their trace; no cards in the main event feed. Mapping: service.name -> service, service.version -> release, deployment.environment(.name) -> environment, span status ERROR -> error, severity -> log level. Needs the sentry event type enabled."
+llms_description: "OpenTelemetry (OTLP/HTTP) ingestion, since server 2.12.0: POST /v1/traces and /v1/logs on the main HTTP port (8000), also /api/<project>/integration/otlp/v1/traces|logs. Protobuf (default) or JSON (Content-Type application/json), gzip ok. No gRPC (4317), no metrics. OTel SDK: OTEL_EXPORTER_OTLP_ENDPOINT=http://buggregator:8000, OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf|http/json, project via OTEL_EXPORTER_OTLP_HEADERS=X-Buggregator-Project=<key>. Collector (any version): exporter otlphttp (otlp_http in new versions) endpoint http://buggregator:8000, optional headers X-Buggregator-Project, add to traces and logs pipelines; replaces the old sentry exporter dsn config; the new sentry exporter (url/org_slug/auth_token) is not supported. Project order: path segment > X-Buggregator-Event detection > X-Buggregator-Project header > Sentry DSN key; only existing projects, else default. Shown in Traces (/traces, since 2.21.0) and Logs (/logs, one stream with Monolog and Sentry, source=otel) and on the Sentry page: Traces (source label OTel, the trace's services chain; Service column in the span waterfall; filters ?source=otel|sentry and ?service=) and Logs (?source=); logs link to their trace; no cards in the main event feed. Mapping: service.name -> service, service.version -> release, deployment.environment(.name) -> environment, span status ERROR -> error, severity -> log level. Needs the sentry event type enabled."
 ---
 
 # OpenTelemetry — Traces and logs
@@ -86,12 +86,16 @@ created.
 
 ## Where you see it
 
-On the **Sentry** page, next to the data from Sentry SDKs:
+Next to the data from Sentry SDKs:
 
-- **Traces**: one row per trace. A label shows where the data came from (**OTel** or **Sentry SDK**), next to the
-  services the trace went through (`checkout → payments`). Open a trace to see its spans as a waterfall, with a
+- **[Traces](./traces.md)** (since server `2.21.0`): one row per trace. The **Source** column shows where the data
+  came from (**OTel** or **Sentry SDK**), next to the services the trace went through (`checkout → payments`). Pick
+  **Source: OTel** to see only OpenTelemetry traces. Open a trace to see its spans as a waterfall, with a
   **Service** column.
-- **Logs**: each log with its level, service and attributes. A log written inside a span links to its trace.
+- **[Logs](./logs.md)** (since server `2.21.0`): OTel logs in one stream with Monolog and Sentry logs, with their
+  level, service and attributes. Pick **Source: OpenTelemetry** to see only them. A log written inside a span links
+  to its trace.
+- The **Traces** and **Logs** tabs of the **Sentry** page show them too.
 
 OTel data creates no cards in the main event feed.
 
@@ -108,11 +112,13 @@ How OTel fields show up:
 The REST API filters by source and service:
 
 ```bash
-curl 'http://127.0.0.1:8000/api/sentry/traces?source=otel&service=checkout'
-curl 'http://127.0.0.1:8000/api/sentry/logs?source=otel'
+curl 'http://127.0.0.1:8000/api/traces?source=otel&service=checkout'
+curl 'http://127.0.0.1:8000/api/logs?source=otel'
 ```
 
-`source` takes `otel` or `sentry`. More filters: [Sentry › Filters](/config/sentry#filters).
+On `/api/traces`, `source` takes `otel` or `sentry`; on `/api/logs`, also `monolog`. More filters:
+[Traces › API](./traces.md#api), [Logs › API](./logs.md#api). The older `/api/sentry/traces` and `/api/sentry/logs`
+take the same `source` and still work.
 
 ## Try it with curl
 
@@ -129,7 +135,7 @@ curl -X POST http://127.0.0.1:8000/v1/traces \
 # {}
 ```
 
-Open **Sentry → Traces**: the trace `POST /checkout` from the service `checkout` is there.
+Open **Traces**: the trace `POST /checkout` from the service `checkout` is there.
 
 ::: tip
 OTLP is handled by the Sentry module. If you limit event types with `CLIENT_SUPPORTED_EVENTS`, keep `sentry` in the

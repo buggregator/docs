@@ -1,5 +1,5 @@
 ---
-llms_description: "Sentry SDK compatibility (since 2.19.0: PHP SDK profiles with Excimer become profiler events linked from the trace, see /config/sentry-profiles; since 2.13.0: user feedback — feedback/user_report envelope items stored, shown on the error page and the Feedback tab, GET /api/sentry/feedback, no feed card, screenshots not stored; desktop notifications in Settings › Notifications for new errors while the tab is hidden, https or localhost only; cron monitors — see /config/crons): DSN format http://sentry@host:8000/1. Setup for Laravel (SENTRY_LARAVEL_DSN), Spiral, Symfony, Magento 2, WordPress (WP Sentry plugin), JavaScript (browser, Node.js, Next.js), Python (Django), Go: tested since server v2.9.0 with @sentry/browser and @sentry/node 11.11, sentry-python 2.74 (Brotli bodies), sentry-go 0.50; stored: errors, messages, transactions/spans, logs (JS enableLogs, Python enable_logs; sentry-go 0.50 sends NewLogger logs with no option); not stored: sessions, client reports, continuous profiles (profile_chunk), replays, attachments/minidumps; tracesSampleRate 1.0 needed; browser needs no CORS setup. Java SDK checked with Spring Boot (guides/spring-boot); other SDKs (Ruby, .NET, …) not verified. UI shows stack traces, breadcrumbs, request/device/app info, tags, modules. Projects: non-numeric DSN path (http://sentry@host:8000/shop) or headers X-Buggregator-Event: sentry + X-Buggregator-Project (the project header alone is ignored for SDK requests); numeric DSN goes to 'default', unless (since server v2.10.0) its public key names an existing project; since 2.11.0 a key with _ also finds the project with - (http://billing@host:8000/1 → billing; key from sentry_key query or X-Sentry-Auth; key 'sentry' reserved; unknown key → default, no project created). Order: DSN path > X-Buggregator-Project / Basic Auth > public key > default. Sentry page tabs Exceptions, Traces, Logs, Metrics (Traces and Logs also hold OpenTelemetry OTLP data, see /config/opentelemetry), filtered by project and period on the server, refreshed live via the sentry.stored WebSocket notice. Clear deletes one project's Sentry data and keeps pinned errors: DELETE /api/sentry/all?project=<key>&keep_pinned=1."
+llms_description: "Sentry SDK compatibility (since 2.19.0: PHP SDK profiles with Excimer become profiler events linked from the trace, see /config/sentry-profiles; since 2.13.0: user feedback — feedback/user_report envelope items stored, shown on the error page and the Feedback tab, GET /api/sentry/feedback, no feed card, screenshots not stored; desktop notifications in Settings › Notifications for new errors while the tab is hidden, https or localhost only; cron monitors — see /config/crons): DSN format http://sentry@host:8000/1. Setup for Laravel (SENTRY_LARAVEL_DSN), Spiral, Symfony, Magento 2, WordPress (WP Sentry plugin), JavaScript (browser, Node.js, Next.js), Python (Django), Go: tested since server v2.9.0 with @sentry/browser and @sentry/node 11.11, sentry-python 2.74 (Brotli bodies), sentry-go 0.50; stored: errors, messages, transactions/spans, logs (JS enableLogs, Python enable_logs; sentry-go 0.50 sends NewLogger logs with no option); not stored: sessions, client reports, continuous profiles (profile_chunk), replays, attachments/minidumps; tracesSampleRate 1.0 needed; browser needs no CORS setup. Java SDK checked with Spring Boot (guides/spring-boot); other SDKs (Ruby, .NET, …) not verified. UI shows stack traces, breadcrumbs, request/device/app info, tags, modules. Projects: non-numeric DSN path (http://sentry@host:8000/shop) or headers X-Buggregator-Event: sentry + X-Buggregator-Project (the project header alone is ignored for SDK requests); numeric DSN goes to 'default', unless (since server v2.10.0) its public key names an existing project; since 2.11.0 a key with _ also finds the project with - (http://billing@host:8000/1 → billing; key from sentry_key query or X-Sentry-Auth; key 'sentry' reserved; unknown key → default, no project created). Order: DSN path > X-Buggregator-Project / Basic Auth > public key > default. Sentry page tabs Exceptions, Traces, Logs, Metrics (Traces and Logs also hold OpenTelemetry OTLP data, see /config/opentelemetry; since 2.21.0 also own sections /traces and /logs, see /config/traces, /config/logs, /config/navigation; /api/traces = /api/sentry/traces with has_errors, sort; trace row status = summary status, root's own status root_status; /api/sentry/logs span_id), filtered by project and period on the server, refreshed live via the sentry.stored WebSocket notice. Clear deletes one project's Sentry data and keeps pinned errors: DELETE /api/sentry/all?project=<key>&keep_pinned=1."
 ---
 
 # Sentry — Exceptions
@@ -319,6 +319,15 @@ metrics. The **Sentry** page has a tab for each:
 Traces and logs from OpenTelemetry (OTLP) land in the same **Traces** and **Logs** tabs, marked **OTel**:
 see [OpenTelemetry](/config/opentelemetry).
 
+Since server `2.21.0`, traces and logs also have sections of their own, next to **Sentry** in the menu:
+
+- **[Traces](./traces.md)** — the traces of the Sentry SDK and OpenTelemetry in one list, with filters for errors,
+  duration and source.
+- **[Logs](./logs.md)** — Sentry logs in one stream with Monolog records and OpenTelemetry logs.
+
+The [menu layout](./navigation.md) decides where they sit. With layout B, the Sentry **Traces** and **Logs** tabs
+open these sections.
+
 ### Filters
 
 Every tab shows the current project and the chosen period (last hour, last 24 hours, last 7 days, all time, …).
@@ -329,12 +338,17 @@ The REST API accepts more filters than the page shows:
 | Endpoint | Filters |
 |----------|---------|
 | `GET /api/sentry/exceptions` | `project`, `environment`, `level`, `handled`, `grouped=true`, `from`, `to`, `window` |
-| `GET /api/sentry/traces` | `project`, `environment`, `release`, `name` (the root transaction name contains it, any case), `min_duration` (ms the root transaction took at least; not a whole number → `400`), `source` (`sentry` or `otel`), `service`, `from`, `to`, `window` |
-| `GET /api/sentry/logs` | `project`, `level` (several, comma-separated), `trace_id`, `from`, `to`, `window` |
+| `GET /api/sentry/traces` | `project`, `environment`, `release`, `name` (the root transaction name contains it, any case), `min_duration` (ms the root transaction took at least; not a whole number → `400`), `source` (`sentry` or `otel`), `service`, `has_errors=1`, `sort` (`recent` or `duration`), `from`, `to`, `window` |
+| `GET /api/sentry/logs` | `project`, `level` (several, comma-separated), `trace_id`, `span_id`, `from`, `to`, `window` |
 | `GET /api/sentry/metrics` | `project`, `name`, `type`, `trace_id`, `search` (part of the name), `from`, `to`, `window` |
 | `GET /api/sentry/counts` | `project`, `from`, `to`, `window` |
 
 `window` is a period like `15m`, `24h` or `7d`. `from` and `to` take unix seconds or ISO 8601.
+
+Since server `2.21.0`, `/api/traces` is the same call as `/api/sentry/traces`, and `has_errors`, `sort` and
+`span_id` are new. In a trace row, `status` is now the trace's summary status (`error` when it has errors); the root
+transaction's own status is `root_status`. See [Traces › API](./traces.md#api). `/api/logs` lists Sentry logs together
+with Monolog and OpenTelemetry logs: see [Logs › API](./logs.md#api).
 
 ### Live updates
 

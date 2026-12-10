@@ -1,5 +1,5 @@
 ---
-llms_description: "Request timeline, since server 2.14.0: the Request tab of a Sentry trace (/sentry/traces/<id>, default view; others Waterfall, Flame graph, Call graph, Sequence) shows everything one request did on one time scale, in lanes: request, SQL queries, cache, logs, errors, HTTP dumps, outgoing calls, mail, jobs, views, other. Summary on top (e.g. 23 queries · 41 ms, 2 logs · 1 error). 5+ identical spans of a lane collapse into one block. N+1 hint: server finds 5+ identical normalized SQL queries in one transaction, trace API field n_plus_one [{transaction_id, query, count, total_ms, origin, span_ids}]; origin (file:line) only when the SDK sends it (sentry-laravel: queries over SENTRY_TRACE_SQL_ORIGIN_THRESHOLD_MS, default 100; set 0 on dev; lazy relations still have none). Linked by trace id (GET /api/events?trace=<id>&window=all): Monolog extra.trace_id/context.trace_id, mails with X-Trace-Id/sentry-trace/traceparent header (app adds it), HTTP dumps with sentry-trace/traceparent (Laravel Http:: adds it); plus the trace's Sentry errors and logs. Ray and VarDumper are not linked. Needs tracing on (SENTRY_TRACES_SAMPLE_RATE=1.0)."
+llms_description: "Request timeline, since server 2.14.0: the Request tab of a Sentry trace (/sentry/traces/<id>, default view; others Waterfall, Flame graph, Call graph, Sequence) shows everything one request did on one time scale, in lanes: request, SQL queries, cache, logs, errors, HTTP dumps, outgoing calls, mail, jobs, views, other. Summary on top (e.g. 23 queries · 41 ms, 2 logs · 1 error). 5+ identical spans of a lane collapse into one block. N+1 hint: server finds 5+ identical normalized SQL queries in one transaction, trace API field n_plus_one [{transaction_id, query, count, total_ms, origin, span_ids}]; origin (file:line) only when the SDK sends it (sentry-laravel: queries over SENTRY_TRACE_SQL_ORIGIN_THRESHOLD_MS, default 100; set 0 on dev; lazy relations still have none). Linked by trace id (GET /api/events?trace=<id>&window=all): Monolog extra.trace_id/context.trace_id, mails with X-Trace-Id/sentry-trace/traceparent header (app adds it), HTTP dumps with sentry-trace/traceparent (Laravel Http:: adds it); plus the trace's Sentry errors and logs. Ray and VarDumper are not linked. Needs tracing on (SENTRY_TRACES_SAMPLE_RATE=1.0). Since 2.21.0 traces are listed at /traces (see /config/traces)."
 ---
 
 # Request Timeline
@@ -24,7 +24,8 @@ Example: `GET /posts` is slow. Open its trace and see 23 queries, 20 of them the
    SENTRY_TRACE_SQL_ORIGIN_THRESHOLD_MS=0
    ```
 
-2. Open **Sentry → Traces** and click a trace. The **Request** tab opens first.
+2. Open **[Traces](./traces.md)** (before server 2.21.0: **Sentry → Traces**) and click a trace. The **Request**
+   tab opens first.
 
 That is enough for queries, cache, outgoing calls and jobs. To see logs and mails on the same scale, add the trace
 id to them, as shown [below](#logs-mails-and-http-dumps).
@@ -41,7 +42,9 @@ id to them, as shown [below](#logs-mails-and-http-dumps).
 - **List** under the lanes: every item by time. Click one to see its details on the right; a log, mail or HTTP dump
   links to its own page. On a phone, only the list is shown.
 
-The other tabs (**Waterfall**, **Flame graph**, **Call graph**, **Sequence**) are still there.
+The other tabs (**Waterfall**, **Flame graph**, **Call graph**, **Sequence**) are still there. Since server 2.21.0 the waterfall also
+shows work done after the response, and the call graph opens the details of a span: see
+[Traces › The trace page](./traces.md#the-trace-page).
 
 ## N+1 hint
 
@@ -99,7 +102,8 @@ curl 'http://127.0.0.1:8000/api/events?trace=9a015591dbdd4332bede451901fb0040&wi
 parameter works like the other [feed filters](./feed-filters.md).
 
 AI agents read the same through [MCP](./mcp.md): `sentry_traces_list` finds slow traces or traces with N+1
-queries, `sentry_trace_get` returns one trace with its span tree and N+1 groups. Since server 2.17.0.
+queries, `sentry_trace_get` returns one trace with its span tree and N+1 groups. Since server 2.17.0. Since server
+2.21.0 they are also named `traces_list` and `trace_get`.
 
 ## Limits
 
