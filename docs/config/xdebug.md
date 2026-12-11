@@ -372,8 +372,20 @@ control, settings or a breakpoint without JSON), `422 xdebug_error`
 ```
 
 A session's `state` is one of `starting`, `break`, `running`, `stopping`, `stopped`, `detached`. A closed session
-also has `closed_reason`: `ide_unreachable`, `ide_closed`, `engine_closed`, `stopped`, `detached` (released from
-the page or by an agent) or `idle_detached` (released by the idle guard).
+also has `closed_reason`:
+
+| `closed_reason` | Why the session ended |
+|---|---|
+| `finished` | the script ran to its end. Since server 2.22.0; before, such a session closed as `stopped` |
+| `stopped` | stopped before the end: **Stop** on the page, from an agent or from the IDE |
+| `engine_closed` | Xdebug closed the connection before the script reached its end |
+| `ide_unreachable` | the IDE did not answer; the script ran on without debugging |
+| `ide_closed` | the IDE closed the connection; the script ran on without debugging |
+| `detached` | released from the page or by an agent; the script ran on |
+| `idle_detached` | released by the idle guard |
+
+Example: a request you stepped through to the last line closes with `state` `stopped` and `closed_reason`
+`finished`. The same request stopped halfway with **Stop** closes with `closed_reason` `stopped`.
 
 Session fields for driving: `driver` (`ide` or `here`), `last_continuation_by` (`ui`, `agent` or `null`), and
 `idle_deadline` (when the idle guard releases a paused session; `null` otherwise).
