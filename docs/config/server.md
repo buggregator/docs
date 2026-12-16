@@ -1,5 +1,5 @@
 ---
-llms_description: "Server configuration via buggregator.yaml, environment variables, and CLI flags. Covers HTTP address, CORS and browser access (since 2.22.0: cors_origins/CORS_ORIGINS default * = event ingestion only; /api, WebSocket, /auth answer browser pages only from the UI, localhost pages while Buggregator is on localhost, and origins listed by name, else 403 cross_origin; allowed_hosts/ALLOWED_HOSTS: host names a browser may use besides IPs, localhost, host.docker.internal and cors_origins hosts, else 403 host_not_allowed on /api and WebSocket, * = off; non-browser clients unaffected), database (SQLite), storage modes, TCP ports (SMTP, Monolog, VarDumper, HTTP proxy), module enable/disable, metrics, auth, MCP, webhooks, projects, memory limits (90% of the container limit, GOMEMLIMIT override), new-version check (update_check.enabled/interval, env UPDATE_CHECK_ENABLED default true = one GET to api.github.com releases/latest at start and every 12h, false = no network call; result in GET /api/settings update), UI list limits (UI_DEFAULT_LIMIT, UI_MAX_LIMIT, UI_DEFAULT_WINDOW), code editor preset (since 2.18.0; EDITOR_NAME, EDITOR_HOST, EDITOR_LOCAL or yaml editor.name/host/local, env wins, no CLI flag; written into browser Settings on every page load, see /config/var-dumper), DATABASE_MAX_OPEN_CONNS, Xdebug proxy (XDEBUG_PROXY_*), mock rules (mocks:; mocks_openapi_fetch / MOCKS_OPENAPI_FETCH and, since 2.20.0, mocks_proxy_to / MOCKS_PROXY_TO: any|public|off, default any). Priority: CLI flags > env vars > config file > defaults."
+llms_description: "Server configuration via buggregator.yaml, environment variables, and CLI flags. Covers HTTP address, CORS and browser access (since 2.22.0: cors_origins/CORS_ORIGINS default * = event ingestion only; /api, WebSocket, /auth answer browser pages only from the UI, localhost pages while Buggregator is on localhost, and origins listed by name, else 403 cross_origin; allowed_hosts/ALLOWED_HOSTS: host names a browser may use besides IPs, localhost, *.localhost, host.docker.internal and cors_origins hosts, else 403 host_not_allowed on /api and WebSocket, * = off; non-browser clients unaffected), database (SQLite), storage modes, TCP ports (SMTP, Monolog, VarDumper, HTTP proxy), module enable/disable, metrics, auth, MCP, webhooks, projects, memory limits (90% of the container limit, GOMEMLIMIT override), new-version check (update_check.enabled/interval, env UPDATE_CHECK_ENABLED default true = one GET to api.github.com releases/latest at start and every 12h, false = no network call; result in GET /api/settings update), UI list limits (UI_DEFAULT_LIMIT, UI_MAX_LIMIT, UI_DEFAULT_WINDOW), code editor preset (since 2.18.0; EDITOR_NAME, EDITOR_HOST, EDITOR_LOCAL or yaml editor.name/host/local, env wins, no CLI flag; written into browser Settings on every page load, see /config/var-dumper), DATABASE_MAX_OPEN_CONNS, Xdebug proxy (XDEBUG_PROXY_*), mock rules (mocks:; mocks_openapi_fetch / MOCKS_OPENAPI_FETCH and, since 2.20.0, mocks_proxy_to / MOCKS_PROXY_TO: any|public|off, default any). Priority: CLI flags > env vars > config file > defaults."
 ---
 
 # Configuration — Server
@@ -199,7 +199,7 @@ Or `CORS_ORIGINS=*,https://tools.example.com`. Case, a trailing slash and the de
 A browser may open Buggregator only by a known host name. These always work:
 
 - an IP address: `http://192.168.1.20:8000`;
-- `localhost` and `host.docker.internal`;
+- `localhost`, names ending in `.localhost` (`buggregator.localhost`) and `host.docker.internal`;
 - the host of an origin listed in `cors_origins`.
 
 Any other name must be in `server.allowed_hosts` (env `ALLOWED_HOSTS`, comma-separated). Examples: a local name such
@@ -212,7 +212,8 @@ server:
     - buggregator.test
 ```
 
-Or `ALLOWED_HOSTS=buggregator.test,bugs.example.com`. Without it, the page opens by that name, but it cannot load
+Or `ALLOWED_HOSTS=buggregator.test,bugs.example.com`. An entry may also be a URL: `https://bugs.example.com` counts
+as `bugs.example.com`. Without it, the page opens by that name, but it cannot load
 events: the API and the WebSocket answer `403` with `{"code": "host_not_allowed"}`. `"*"` turns the check off.
 
 ---
@@ -225,7 +226,7 @@ events: the API and the WebSocket answer `403` with `{"code": "host_not_allowed"
 |----------|---------|-------------|
 | `HTTP_ADDR` | `:8000` | HTTP server listen address |
 | `CORS_ORIGINS` | `*` | Comma-separated origins that may call Buggregator from a browser. `*` covers sending events only; the UI API takes listed origins. See [Browser Access](#browser-access) |
-| `ALLOWED_HOSTS` | — | Comma-separated host names a browser may open the UI by, besides IP addresses, `localhost`, `host.docker.internal` and the hosts of `CORS_ORIGINS`; `*` = any. Since server 2.22.0. See [Browser Access](#browser-access) |
+| `ALLOWED_HOSTS` | — | Comma-separated host names a browser may open the UI by, besides IP addresses, `localhost`, `*.localhost`, `host.docker.internal` and the hosts of `CORS_ORIGINS`; `*` = any. Since server 2.22.0. See [Browser Access](#browser-access) |
 | `GOMEMLIMIT` | 90% of the container's memory limit | Go soft memory limit, e.g. `400MiB`. See [Memory Limits](#memory-limits) |
 
 ### Database

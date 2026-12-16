@@ -1,5 +1,5 @@
 ---
-llms_description: "Reverse proxy guide (nginx or Traefik in docker compose, HTTPS in front of Buggregator). Proxy only HTTP port 8000 (UI, API, Sentry/Ray/Inspector ingestion, WebSocket /connection/websocket); TCP ports 1025 SMTP, 9912 VarDumper, 9913 Monolog are published directly, the proxy does not carry them. nginx: location / proxy_pass http://buggregator:8000 + client_max_body_size 50m (Sentry envelopes, profiles, attachments); separate location /connection/websocket with proxy_http_version 1.1, Upgrade/Connection headers, proxy_read_timeout/proxy_send_timeout 3600s; port 80 → 301 to 443. Traefik v3: docker provider, labels traefik.enable, router Host rule, entrypoint websecure, tls=true, loadbalancer.server.port=8000; WebSocket works with no extra config; web entrypoint redirects to websecure. Since server 2.22.0 set ALLOWED_HOSTS=<proxy domain> (or CORS_ORIGINS=*,https://<domain>), else the UI loads but /api and the WebSocket answer 403 host_not_allowed; the WebSocket and API answer only the UI, localhost pages and listed origins (see /config/server#browser-access). On a public address turn on SSO (/config/sso). Behind a proxy the audit log IP is the proxy's. Checked with server 2.19.0, nginx 1.31 (alpine), Traefik 3.6."
+llms_description: "Reverse proxy guide (nginx or Traefik in docker compose, HTTPS in front of Buggregator). Proxy only HTTP port 8000 (UI, API, Sentry/Ray/Inspector ingestion, WebSocket /connection/websocket); TCP ports 1025 SMTP, 9912 VarDumper, 9913 Monolog are published directly, the proxy does not carry them. nginx: location / proxy_pass http://buggregator:8000 + client_max_body_size 50m (Sentry envelopes, profiles, attachments); separate location /connection/websocket with proxy_http_version 1.1, Upgrade/Connection headers, proxy_read_timeout/proxy_send_timeout 3600s; port 80 → 301 to 443. Traefik v3: docker provider, labels traefik.enable, router Host rule, entrypoint websecure, tls=true, loadbalancer.server.port=8000; WebSocket works with no extra config; web entrypoint redirects to websecure. Since server 2.22.0 set ALLOWED_HOSTS=<proxy domain> (*.localhost works without it) (or CORS_ORIGINS=*,https://<domain>), else the UI loads but /api and the WebSocket answer 403 host_not_allowed; the WebSocket and API answer only the UI, localhost pages and listed origins (see /config/server#browser-access). On a public address turn on SSO (/config/sso). Behind a proxy the audit log IP is the proxy's. Checked with server 2.19.0, nginx 1.31 (alpine), Traefik 3.6."
 ---
 
 # Reverse proxy (nginx, Traefik)
@@ -55,7 +55,7 @@ services:
   buggregator:
     image: ghcr.io/buggregator/server:2.19.0
     environment:
-      ALLOWED_HOSTS: buggregator.localhost   # the name you open the UI by (server 2.22.0+)
+      ALLOWED_HOSTS: buggregator.localhost   # your domain here (server 2.22.0+); *.localhost works anyway
     ports:
       - "1025:1025"   # SMTP
       - "9912:9912"   # VarDumper
@@ -76,8 +76,9 @@ services:
 Port `8000` is not published: nginx reaches Buggregator inside the compose network.
 
 `ALLOWED_HOSTS` names the domain of the proxy. Since server 2.22.0, a browser may open Buggregator only by an IP
-address, `localhost` or a name listed there. Without it, the page opens at `https://buggregator.localhost`, but the
-event list stays empty: the API and the WebSocket answer `403` with `{"code": "host_not_allowed"}`. The other way is
+address, `localhost`, a `*.localhost` name or a name listed there. `buggregator.localhost` works without it; your own
+domain needs it. Without it, the page opens at your domain, but the event list stays empty: the API and the
+WebSocket answer `403` with `{"code": "host_not_allowed"}`. The other way is
 to list the public origin in `CORS_ORIGINS`: `CORS_ORIGINS=*,https://buggregator.localhost`. Details:
 [Server › Browser Access](/config/server#browser-access).
 
@@ -156,7 +157,7 @@ services:
   buggregator:
     image: ghcr.io/buggregator/server:2.19.0
     environment:
-      ALLOWED_HOSTS: buggregator.localhost   # the name you open the UI by (server 2.22.0+)
+      ALLOWED_HOSTS: buggregator.localhost   # your domain here (server 2.22.0+); *.localhost works anyway
     ports:
       - "1025:1025"   # SMTP
       - "9912:9912"   # VarDumper
