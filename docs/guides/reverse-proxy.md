@@ -197,6 +197,9 @@ services:
 
 ## Good to know
 
+- Keep the `Host` header: `proxy_set_header Host $host` in nginx; Traefik keeps it by itself. A proxy that sends its
+  own `Host` (for example `buggregator:8000`) makes the browser's requests arrive under that name. Then list both:
+  `ALLOWED_HOSTS=buggregator` and `CORS_ORIGINS=*,https://bugs.example.com` (your public address), since server 2.22.0.
 - The [audit log](/config/sso#audit-log) records the IP that connects to Buggregator. Behind a proxy, that is the proxy's IP.
 - Plain TCP ports (`1025`, `9912`, `9913`) have no sign-in. Open them only to the machines that send events, for
   example with a firewall or by binding them to a private address (`"10.0.0.5:1025:1025"`).
