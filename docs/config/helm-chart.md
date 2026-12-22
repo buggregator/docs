@@ -1,5 +1,5 @@
 ---
-llms_description: "Helm chart 3.x (3.10.0: server 2.21.0) for Kubernetes: helm install oci://ghcr.io/buggregator/helm-chart/buggregator. One replica only (SQLite, ReadWriteOnce; other replicaCount fails to render), Recreate strategy. PVC 5Gi at /data (DB /data/buggregator.db, attachments /data/storage); storage.enabled=false = in memory. Non-root 65532, read-only root FS, /tmp emptyDir. Upgrade with --reset-then-reuse-values (Helm 3.14+; older: helm get values -o yaml > f, upgrade -f f); --reuse-values keeps old chart defaults. From 2.x: volumePermissions.enabled=true where fsGroup is ignored; Helm 4 first upgrade --server-side=false; clear database.dsn/attachmentStorage.mode/supportedEvents. config: becomes buggregator.yaml (projects, webhooks, mocks incl. proxy_to + mocks_proxy_to, smtp_mocks; chart 3.9.0+ values.yaml has commented examples). Ingress = HTTP only; tcpService.enabled=true adds a LoadBalancer for SMTP 1025, VarDumper 9912, Monolog 9913, Xdebug 9003 (no auth: loadBalancerSourceRanges); HTTP proxy 8080 only with tcpService.proxy=true. ingress-nginx timeouts 3600 for WebSocket. SSO auth.* (auth.allowedEmails/allowedDomains lists since chart 3.3.0, server 2.14.0; older chart: extraEnv AUTH_ALLOWED_*); auth.adminEmails → AUTH_ADMIN_EMAILS (audit log readers, empty = every signed-in user) since chart 3.3.0, jwtSecret generated and kept (lookup; set it for Argo CD; Flux keeps it). Values: retention, ui, sentry.sourceFetch, update, xdebug, xdebugTrace, mcp, metrics. Uninstall: chart 3.0.1+ keeps the PVC (helm.sh/resource-policy: keep; storage.keepOnUninstall=false deletes it; PVC <release>-buggregator-data, buggregator-data for release buggregator; reinstall same name+namespace reuses events); chart 3.0.0 deletes it."
+llms_description: "Helm chart 3.x (3.10.0: server 2.21.0) for Kubernetes: helm install oci://ghcr.io/buggregator/helm-chart/buggregator. One replica only (SQLite, ReadWriteOnce; other replicaCount fails to render), Recreate strategy. PVC 5Gi at /data (DB /data/buggregator.db, attachments /data/storage); storage.enabled=false = in memory. Non-root 65532, read-only root FS, /tmp emptyDir. Upgrade with --reset-then-reuse-values (Helm 3.14+; older: helm get values -o yaml > f, upgrade -f f); --reuse-values keeps old chart defaults. From 2.x: volumePermissions.enabled=true where fsGroup is ignored; Helm 4 first upgrade --server-side=false; clear database.dsn/attachmentStorage.mode/supportedEvents. config: becomes buggregator.yaml (projects, webhooks, mocks incl. proxy_to + mocks_proxy_to, smtp_mocks; chart 3.9.0+ values.yaml has commented examples). Ingress = HTTP only; tcpService.enabled=true adds a LoadBalancer for SMTP 1025, VarDumper 9912, Monolog 9913, Xdebug 9003 (no auth: loadBalancerSourceRanges); HTTP proxy 8080 only with tcpService.proxy=true. ingress-nginx timeouts 3600 for WebSocket. SSO auth.* (auth.allowedEmails/allowedDomains lists since chart 3.3.0, server 2.14.0; older chart: extraEnv AUTH_ALLOWED_*); auth.adminEmails → AUTH_ADMIN_EMAILS (audit log readers, empty = every signed-in user) since chart 3.3.0, jwtSecret generated and kept (lookup; set it for Argo CD; Flux keeps it). Values: retention, ui, sentry.sourceFetch, update, xdebug, xdebugTrace, mcp, metrics. Uninstall: chart 3.0.1+ keeps the PVC (helm.sh/resource-policy: keep; storage.keepOnUninstall=false deletes it; PVC <release>-buggregator-data, buggregator-data for release buggregator; reinstall same name+namespace reuses events); chart 3.0.0 deletes it. Server 2.22.0+: browser access only by allowed host names; the chart sets ALLOWED_HOSTS from ingress.hosts + ingress.tls hosts + value allowedHosts (list or comma string); never ALLOWED_HOSTS in extraEnv (replaces the Ingress hosts); else UI loads but /api and WebSocket give 403 host_not_allowed; IPs, localhost (port-forward) and *.localhost always work; cors.origins * = ingestion only."
 ---
 
 # Configuration — Helm Chart
@@ -147,6 +147,22 @@ ingress:
 ```
 
 Without the two timeout annotations, ingress-nginx closes the live event stream (`/connection/websocket`) after 60 seconds without traffic.
+
+Since server 2.22.0, a browser may open the UI only by an allowed host name (see
+[Server › Browser Access](./server.md#browser-access)). The chart passes the hosts of `ingress.hosts` and `ingress.tls` to the
+server by itself, so `buggregator.example.com` above works. Do you reach the UI by another name, e.g. through your
+own proxy? Add it with `allowedHosts`; the chart joins it with the Ingress hosts:
+
+```yaml
+allowedHosts:
+  - bugs.internal.example.com
+```
+
+Do not set `ALLOWED_HOSTS` in `extraEnv`: it would replace the Ingress hosts, and the UI would break on its own
+domain.
+
+Without it, the page opens by that name, but the event list stays empty: the API and the WebSocket answer `403`
+with `{"code": "host_not_allowed"}`. An IP address, `localhost` (as with `kubectl port-forward`) and `*.localhost` names always work.
 
 ### SMTP, VarDumper, Monolog, Xdebug: TCP Service
 
@@ -320,7 +336,8 @@ stored in memory by the 2.x release are not carried over.
 | `retention.maxEvents` | Keep at most this many events | no cap |
 | `config` | Contents of `buggregator.yaml` (projects, webhooks, mocks, smtp_mocks) | `{}` |
 | `extraEnv`, `envFrom` | More environment for the container | `[]` |
-| `cors.origins` | Allowed CORS origins | `*` |
+| `allowedHosts` | More host names a browser may open the UI by, besides the Ingress hosts (server 2.22.0+); a list or a comma-separated string; `["*"]` turns the check off | `[]` |
+| `cors.origins` | Origins that may call Buggregator from a browser; `*` covers sending events only (server 2.22.0+), see [Browser Access](./server.md#browser-access) | `*` |
 | `supportedEvents` | Enabled event types (comma-separated) | all |
 | `ui.defaultLimit`, `ui.maxLimit`, `ui.defaultWindow` | Event list limits | server defaults |
 | `sentry.sourceFetch` | Fetch JS sources for stack frames: `private`, `any`, `off` | `private` |

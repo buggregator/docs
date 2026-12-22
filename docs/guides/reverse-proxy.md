@@ -1,5 +1,5 @@
 ---
-llms_description: "Reverse proxy guide (nginx or Traefik in docker compose, HTTPS in front of Buggregator). Proxy only HTTP port 8000 (UI, API, Sentry/Ray/Inspector ingestion, WebSocket /connection/websocket); TCP ports 1025 SMTP, 9912 VarDumper, 9913 Monolog are published directly, the proxy does not carry them. nginx: location / proxy_pass http://buggregator:8000 + client_max_body_size 50m (Sentry envelopes, profiles, attachments); separate location /connection/websocket with proxy_http_version 1.1, Upgrade/Connection headers, proxy_read_timeout/proxy_send_timeout 3600s; port 80 → 301 to 443. Traefik v3: docker provider, labels traefik.enable, router Host rule, entrypoint websecure, tls=true, loadbalancer.server.port=8000; WebSocket works with no extra config; web entrypoint redirects to websecure. The hub accepts any Origin. On a public address turn on SSO (/config/sso). Behind a proxy the audit log IP is the proxy's. Checked with server 2.19.0, nginx 1.31 (alpine), Traefik 3.6."
+llms_description: "Reverse proxy guide (nginx or Traefik in docker compose, HTTPS in front of Buggregator). Proxy only HTTP port 8000 (UI, API, Sentry/Ray/Inspector ingestion, WebSocket /connection/websocket); TCP ports 1025 SMTP, 9912 VarDumper, 9913 Monolog are published directly, the proxy does not carry them. nginx: location / proxy_pass http://buggregator:8000 + client_max_body_size 50m (Sentry envelopes, profiles, attachments); separate location /connection/websocket with proxy_http_version 1.1, Upgrade/Connection headers, proxy_read_timeout/proxy_send_timeout 3600s; port 80 → 301 to 443. Traefik v3: docker provider, labels traefik.enable, router Host rule, entrypoint websecure, tls=true, loadbalancer.server.port=8000; WebSocket works with no extra config; web entrypoint redirects to websecure. Since server 2.22.0 set ALLOWED_HOSTS=<proxy domain> (*.localhost works without it) (or CORS_ORIGINS=*,https://<domain>), else the UI loads but /api and the WebSocket answer 403 host_not_allowed; the WebSocket and API answer only the UI, localhost pages and listed origins (see /config/server#browser-access). On a public address turn on SSO (/config/sso). Behind a proxy the audit log IP is the proxy's. Checked with server 2.19.0, nginx 1.31 (alpine), Traefik 3.6."
 ---
 
 # Reverse proxy (nginx, Traefik)
@@ -54,6 +54,8 @@ Browsers warn about a self-signed certificate. That is expected.
 services:
   buggregator:
     image: ghcr.io/buggregator/server:2.19.0
+    environment:
+      ALLOWED_HOSTS: buggregator.localhost   # your domain here (server 2.22.0+); *.localhost works anyway
     ports:
       - "1025:1025"   # SMTP
       - "9912:9912"   # VarDumper
@@ -72,6 +74,13 @@ services:
 ```
 
 Port `8000` is not published: nginx reaches Buggregator inside the compose network.
+
+`ALLOWED_HOSTS` names the domain of the proxy. Since server 2.22.0, a browser may open Buggregator only by an IP
+address, `localhost`, a `*.localhost` name or a name listed there. `buggregator.localhost` works without it; your own
+domain needs it. Without it, the page opens at your domain, but the event list stays empty: the API and the
+WebSocket answer `403` with `{"code": "host_not_allowed"}`. The other way is
+to list the public origin in `CORS_ORIGINS`: `CORS_ORIGINS=*,https://buggregator.localhost`. Details:
+[Server › Browser Access](/config/server#browser-access).
 
 ### 3. nginx/buggregator.conf
 
@@ -113,7 +122,7 @@ server {
 }
 ```
 
-Replace `buggregator.localhost` with your domain.
+Replace `buggregator.localhost` with your domain, here and in `ALLOWED_HOSTS`.
 
 Two parts matter most:
 
@@ -147,6 +156,8 @@ services:
 
   buggregator:
     image: ghcr.io/buggregator/server:2.19.0
+    environment:
+      ALLOWED_HOSTS: buggregator.localhost   # your domain here (server 2.22.0+); *.localhost works anyway
     ports:
       - "1025:1025"   # SMTP
       - "9912:9912"   # VarDumper
@@ -159,6 +170,8 @@ services:
       - traefik.http.services.buggregator.loadbalancer.server.port=8000
 ```
 
+- `ALLOWED_HOSTS` and the `Host(…)` rule name the same domain, as in the [nginx](#nginx) example.
+
 - With `tls=true` and no certificate set, Traefik serves its own self-signed one. For a real domain, add a
   certificate resolver (Let's Encrypt), as in the
   [Traefik docs](https://doc.traefik.io/traefik/https/acme/).
@@ -168,7 +181,8 @@ services:
 
 ## Check it
 
-1. Open the UI over HTTPS. You should see the event list.
+1. Open the UI over HTTPS. You should see the event list. Empty, with `403 host_not_allowed` in the browser's
+   network tab? Set `ALLOWED_HOSTS` to your domain, see above.
 2. Send a test Sentry event through the proxy:
 
    ```bash
@@ -183,6 +197,9 @@ services:
 
 ## Good to know
 
+- Keep the `Host` header: `proxy_set_header Host $host` in nginx; Traefik keeps it by itself. A proxy that sends its
+  own `Host` (for example `buggregator:8000`) makes the browser's requests arrive under that name. Then list both:
+  `ALLOWED_HOSTS=buggregator` and `CORS_ORIGINS=*,https://bugs.example.com` (your public address), since server 2.22.0.
 - The [audit log](/config/sso#audit-log) records the IP that connects to Buggregator. Behind a proxy, that is the proxy's IP.
 - Plain TCP ports (`1025`, `9912`, `9913`) have no sign-in. Open them only to the machines that send events, for
   example with a firewall or by binding them to a private address (`"10.0.0.5:1025:1025"`).
