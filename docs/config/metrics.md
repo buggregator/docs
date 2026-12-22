@@ -1,5 +1,5 @@
 ---
-llms_description: "Prometheus metrics: enable via METRICS_ENABLED=true. Serve on main HTTP server at /metrics or on a separate address via METRICS_ADDR. Event counters by type (sentry, monolog, var-dumper, ray, inspector, http-dump, profiler, smtp). HTTP request metrics, WebSocket connection gauges, TCP server status. Grafana integration."
+llms_description: "Prometheus metrics: enable via METRICS_ENABLED=true. Serve on main HTTP server at /metrics or on a separate address via METRICS_ADDR. Event counters by type (sentry, monolog, var-dumper, ray, inspector, http-dump, profiler, smtp). HTTP request metrics, WebSocket connection gauges, TCP server status, webhooks (since 2.23.0 buggregator_webhooks_dropped_total{event,url}: events dropped because the webhook's queue was full; not in GET /api/metrics). Grafana integration."
 ---
 
 # Configuration — Metrics
@@ -88,6 +88,20 @@ events{type="smtp"} 1
 ```
 
 Each line shows how many events of a specific type have been received.
+
+### Dropped Webhook Events
+
+Since v2.23.0, `buggregator_webhooks_dropped_total` counts events that a [webhook](/config/webhooks#queue) did not get
+because its queue was full. Labels: `event` (the event type) and `url` (the webhook's address). Example:
+
+```plaintext
+buggregator_webhooks_dropped_total{event="sentry",url="https://slack.example.com/webhook"} 12
+```
+
+The counter is only on the Prometheus endpoint, not in the JSON of `GET /api/metrics`. A webhook that dropped nothing
+has no line.
+
+The `url` label shows the full address. If an address has a secret in it, keep `/metrics` private.
 
 ## Grafana Integration
 

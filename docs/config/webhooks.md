@@ -1,5 +1,5 @@
 ---
-llms_description: "Webhook configuration in buggregator.yaml. Fields: event (type filter or '*' for all), url, headers, verify_ssl, retry. Supported event types: sentry, ray, var-dump, inspector, monolog, smtp, sms, http-dump, profiler, or '*' for all. retry (default true): 3 tries in all, 5 s then 10 s apart, only on network errors and 5xx; 4xx counts as delivered, not logged. verify_ssl default false; applies to its own webhook only (since 2.23.0; before, one webhook with false turned off certificate checks for all). verify_ssl true + untrusted certificate (e.g. self-signed): not delivered, set false on that webhook. 10 s timeout. Read at start (restart after change). No delivery history: log lines «webhook delivery failed» / «webhook delivery exhausted all retries»; with metrics on GET /api/metrics → webhooks.sent/failed. n8n example: /guides/n8n."
+llms_description: "Webhook configuration in buggregator.yaml. Fields: event (type filter or '*' for all), url, headers, verify_ssl, retry. Supported event types: sentry, ray, var-dump, inspector, monolog, smtp, sms, http-dump, profiler, or '*' for all. retry (default true): 3 tries in all, 5 s then 10 s apart, only on network errors and 5xx; 4xx counts as delivered, not logged. verify_ssl default false; applies to its own webhook only (since 2.23.0; before, one webhook with false turned off certificate checks for all). verify_ssl true + untrusted certificate (e.g. self-signed): not delivered, set false on that webhook. 10 s timeout. Read at start (restart after change). No delivery history: log lines «webhook delivery failed» / «webhook delivery exhausted all retries»; with metrics on GET /api/metrics → webhooks.sent/failed. Since 2.23.0 each webhook has its own queue: 1024 waiting events, 8 deliveries at once (a retry wait holds a place); full queue = new events dropped for that webhook only (log «webhook queue is full, dropping events» once per overflow; Prometheus counter buggregator_webhooks_dropped_total{event,url}, not in GET /api/metrics); on shutdown running calls are cancelled, queued events not sent. n8n example: /guides/n8n."
 ---
 
 # Configuration — Webhooks
@@ -134,5 +134,22 @@ docker run --pull always \
 - There is no delivery history. Failed calls are in the log as `webhook delivery failed` (each try) and
   `webhook delivery exhausted all retries` (the last one). Calls answered with `4xx` are not logged.
 - With [metrics](/config/metrics) on, `GET /api/metrics` counts sent and failed calls under `webhooks`.
+
+### Queue
+
+Since v2.23.0, each webhook has its own queue, so a slow or dead address does not hold back the others:
+
+- Buggregator works on at most 8 events of one webhook at once. An event that waits for its next try takes one of
+  these 8 places.
+- Up to 1024 more events wait in the queue.
+- When the queue is full, new events are dropped for that webhook only. They stay in Buggregator, but this webhook never
+  gets them. The log shows `webhook queue is full, dropping events` once per overflow, not for every event.
+- When Buggregator stops, running calls are cancelled and queued events are not sent, also not after the next start.
+
+Example: `https://slack.example.com` is down and events keep coming. Its queue fills up and it starts to lose events.
+The webhook to `https://pagerduty.example.com` still gets all of its own.
+
+To see how many events were dropped, use the Prometheus counter
+[`buggregator_webhooks_dropped_total`](/config/metrics#dropped-webhook-events).
 
 For a full example with n8n in Docker Compose, see [n8n and webhooks](/guides/n8n).
