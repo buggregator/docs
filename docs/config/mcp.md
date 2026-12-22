@@ -282,7 +282,7 @@ Requests Buggregator captured: [HTTP dumps](./http-dumps.md), calls your app mad
 
 | Tool | Description |
 |------|-------------|
-| `http_list` | Requests, newest first, without headers and bodies: `method`, `host`, `path`, and when known `status`, `duration_ms`, `error`, `trace_id`. Filters: `method`, `host` and `path_contains` (contain the text, any case), `status`, `min_status` (`400` = every failed call), `is_proxy` (`true` = only proxied calls, `false` = the rest), `project`, `since`, `limit` (20, max 100). |
+| `http_list` | Requests, newest first, without headers and bodies: `method`, `host`, `path`, and when known `status`, `duration_ms`, `error`, `trace_id`. Filters: `method`, `host` and `path_contains` (contain the text, any case), `status`, `min_status` (`400` = every call answered with an error; a call that got no answer has `error` and no `status`, so this filter skips it: find it with `is_proxy: true`), `is_proxy` (`true` = only proxied calls, `false` = the rest), `project`, `since`, `limit` (20, max 100). |
 | `http_get` | One request by `uuid`: headers, query, body and files. A proxied call also has its `response`; the mock server's answer is under `mock`. `max_body_chars` cuts each body to this many bytes (8000, max 200000); `body_total_bytes` then gives the full size. |
 
 ### Ray and SMS
@@ -320,7 +320,7 @@ These inputs are optional:
 | Input | Default | Meaning |
 |-------|---------|---------|
 | `window_sec` | `5`, max `300` | Also take what happened this many seconds before and after. `0` = only what is tied by an id |
-| `project` | — | Only this project. Without it: the projects the trace touches plus `default` |
+| `project` | — | Only this project. Without it, items tied by an id come from every project. Items matched by time come from the projects of the tied ones plus `default`; when you start from `at`, or all tied items are in `default`, from every project |
 | `limit` | `100`, max `300` | Timeline items to return. `omitted` says how many were left out |
 
 Each item of the `timeline` has `matched_by`, which says how sure the link is:
@@ -335,9 +335,9 @@ Each item of the `timeline` has `matched_by`, which says how sure the link is:
 When a trace is known, items of other traces are left out; `other_traces` counts them. `likely_cause` is the earliest
 failure among the best matches. It is a starting point, not a verdict.
 
-When too much happened, the answer has `truncated: true`. One read takes at most 300 events of the feed and, per trace,
-200 each of exceptions, requests, failed spans and logs. Failures are kept first. `counts` are then too low: narrow
-`window_sec` or `project`.
+When too much happened, the answer has `truncated: true`. One read takes at most 300 events of the feed. It also takes,
+per trace, 200 each of exceptions, requests, failed spans and logs, and from the time window 200 requests and 200 logs.
+Failures are kept first. `counts` are then too low: narrow `window_sec` or `project`.
 
 In a long trace, over 10 minutes, `window_sec` does not cover the whole trace. It is counted from the event you started
 from (`uuid`). With `trace_id` or `request_id` it is counted from the likely cause, or from the start of the trace when
@@ -359,7 +359,8 @@ Sentry SDK or OpenTelemetry have it when tracing is on. For the rest your app mu
 
 `X-Trace-Id` holds the trace id alone, 32 hex digits. Example: `X-Trace-Id: 771a43a4192642f0b136d5159a501700`.
 
-Without the id, a mail or a log can still appear on the timeline, but only with `matched_by: time`.
+Without the id, a mail or a log can still appear on the timeline, but only with `matched_by: time`. The exceptions: you
+start from it, or from a `request_id` it carries.
 
 ### VarDumper
 

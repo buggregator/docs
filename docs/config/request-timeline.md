@@ -68,7 +68,7 @@ Buggregator puts other events on the timeline when they carry the same trace id:
 |-------|-------------------------------|
 | [Monolog](./monolog.md) log | `extra.trace_id` or `context.trace_id`: add a processor, see [Logs screen](./logs.md#all-lines-of-one-request) |
 | [Email](./smtp.md) | A `X-Trace-Id`, `sentry-trace` or `traceparent` header. Mailers send none: your app adds it |
-| [HTTP dump](./http-dumps.md) | A `sentry-trace` or `traceparent` header. Laravel's `Http::` client adds it by itself when Sentry tracing is on |
+| [HTTP dump](./http-dumps.md) | A `X-Trace-Id`, `sentry-trace` or `traceparent` header. Laravel's `Http::` client adds it by itself when Sentry tracing is on |
 
 Sentry errors and Sentry logs of the trace are shown too. Ray and VarDumper events are not linked.
 
