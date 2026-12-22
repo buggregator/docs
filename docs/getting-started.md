@@ -171,8 +171,8 @@ Each port serves a specific module. You only need to expose the ports for the fe
 
 Port 8000 also serves the [mock server](./config/mock-server.md) under `/mock/`.
 
-`docker run` fails when a published port is already taken, for example `4317` by an OpenTelemetry Collector. Remove that
-line.
+Docker does not start the container when a published port is already taken, for example `4317` by an OpenTelemetry
+Collector. Remove that line.
 
 If you only need specific features, omit the unused ports. For example, VarDumper only:
 

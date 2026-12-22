@@ -54,6 +54,8 @@ docker run --pull always \
   ghcr.io/buggregator/server:latest
 ```
 
+Docker says a port is already taken? Remove its `-p` line: only `8000` is required. See [Ports](/getting-started#ports).
+
 > No Docker? No binary? Use [Buggregator Trap](./trap/what-is-trap.md) — a lightweight PHP CLI
 > alternative. Just `composer require --dev buggregator/trap`.
 
