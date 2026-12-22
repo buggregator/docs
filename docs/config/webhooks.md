@@ -133,6 +133,8 @@ docker run --pull always \
 - Buggregator reads webhooks at start: restart it after you change them.
 - There is no delivery history. Failed calls are in the log as `webhook delivery failed` (each try) and
   `webhook delivery exhausted all retries` (the last one). Calls answered with `4xx` are not logged.
+- Since v2.23.0, these log lines show only the scheme and host of the webhook, for example `https://hooks.slack.com`.
+  Before, they had the full address.
 - With [metrics](/config/metrics) on, `GET /api/metrics` counts sent and failed calls under `webhooks`.
 
 ### Queue
