@@ -1,5 +1,5 @@
 ---
-llms_description: "Webhook configuration in buggregator.yaml. Fields: event (type filter or '*' for all), url, headers, verify_ssl, retry. Supported event types: sentry, ray, var-dump, inspector, monolog, smtp, sms, http-dump, profiler, or '*' for all. retry (default true): 3 tries in all, 5 s then 10 s apart, only on network errors and 5xx; 4xx counts as delivered, not logged. verify_ssl default false; applies to its own webhook only (since 2.23.0; before, one webhook with false turned off certificate checks for all). verify_ssl true + self-signed or invalid certificate: not delivered, set false on that webhook. 10 s timeout. Read at start (restart after change). No delivery history: log lines «webhook delivery failed» / «webhook delivery exhausted all retries»; with metrics on GET /api/metrics → webhooks.sent/failed. n8n example: /guides/n8n."
+llms_description: "Webhook configuration in buggregator.yaml. Fields: event (type filter or '*' for all), url, headers, verify_ssl, retry. Supported event types: sentry, ray, var-dump, inspector, monolog, smtp, sms, http-dump, profiler, or '*' for all. retry (default true): 3 tries in all, 5 s then 10 s apart, only on network errors and 5xx; 4xx counts as delivered, not logged. verify_ssl default false; applies to its own webhook only (since 2.23.0; before, one webhook with false turned off certificate checks for all). verify_ssl true + untrusted certificate (e.g. self-signed): not delivered, set false on that webhook. 10 s timeout. Read at start (restart after change). No delivery history: log lines «webhook delivery failed» / «webhook delivery exhausted all retries»; with metrics on GET /api/metrics → webhooks.sent/failed. n8n example: /guides/n8n."
 ---
 
 # Configuration — Webhooks
@@ -60,7 +60,7 @@ webhooks:
     verify_ssl: false
 ```
 
-A webhook with `verify_ssl: true` is not delivered if the certificate is self-signed or invalid. The log then shows
+A webhook with `verify_ssl: true` is not delivered if the certificate is not trusted, for example self-signed. The log then shows
 `webhook delivery failed` with the certificate error. To deliver it anyway, set `verify_ssl: false` on that webhook.
 
 Before v2.23.0, one webhook with `verify_ssl: false` (or without the field) turned the check off for all webhooks.
