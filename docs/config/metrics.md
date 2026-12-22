@@ -50,8 +50,8 @@ Access metrics at `http://127.0.0.1:8000/metrics`.
 
 > **With SSO on**, `/metrics` on the main port stays open: Prometheus scrapes it without a login. It shows
 > counters and gauges (event counts by type, HTTP requests, connections) and the hosts of your webhooks, but no event
-> content (up to v2.22.0, the full webhook addresses). To keep it off the public port, set `metrics.addr` (Option 2) and do not publish that port. The JSON
-> for the UI dashboard, `/api/metrics`, needs a login token when SSO is on.
+> content (up to v2.22.0, the full webhook addresses). To keep it off the public port, set `metrics.addr` (Option 2)
+> and do not publish that port. The JSON for the UI dashboard, `/api/metrics`, needs a login token when SSO is on.
 
 ### Option 2: On a Separate Server
 
@@ -98,8 +98,8 @@ because its queue was full. Labels: `event` (the event type) and `url` (the webh
 buggregator_webhooks_dropped_total{event="sentry",url="https://slack.example.com"} 12
 ```
 
-The counter is only on the Prometheus endpoint, not in the JSON of `GET /api/metrics`. If nothing was
-dropped, there is no line.
+The counter is only on the Prometheus endpoint, not in the JSON of `GET /api/metrics`. If nothing was dropped, there
+is no line.
 
 ### The `url` Label of Webhook Metrics
 
@@ -113,7 +113,8 @@ because they often hold a secret:
 | `http://example.com:8080/hook?token=x`     | `http://example.com:8080` |
 | `example.com/hook` (no scheme)             | `invalid`                 |
 
-An address that cannot be parsed is `invalid` too. Webhooks on the same host share one line per event type.
+An address that cannot be parsed is `invalid` too. Webhooks for the same event type on the same host are counted
+together.
 
 > **Upgrading from v2.22.0 or older:** `buggregator_webhooks_sent_total` had the full address in `url`. If a dashboard
 > or an alert filters by it, change the filter to the new value, for example `url="https://hooks.slack.com"`.
