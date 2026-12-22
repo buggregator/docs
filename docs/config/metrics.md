@@ -81,13 +81,13 @@ Access metrics at `http://127.0.0.1:9090/metrics`.
 Here is what the metric format looks like:
 
 ```plaintext
-# HELP events The total number of received events.
-# TYPE events counter
-events{type="sentry"} 10
-events{type="smtp"} 1
+# HELP buggregator_events_received_total Total number of events received.
+# TYPE buggregator_events_received_total counter
+buggregator_events_received_total{project="default",type="sentry"} 10
+buggregator_events_received_total{project="default",type="smtp"} 1
 ```
 
-Each line shows how many events of a specific type have been received.
+Each line shows how many events of one type a project has received.
 
 ### Dropped Webhook Events
 
