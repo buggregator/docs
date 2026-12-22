@@ -83,11 +83,11 @@ All systems, ports, keeping events after a restart: [Install the binary](/instal
 The binary listens on all network interfaces, so other machines on your network can reach it. To keep it local:
 
 ```bash
-HTTP_ADDR=127.0.0.1:8000 SMTP_ADDR=127.0.0.1:1025 MONOLOG_ADDR=127.0.0.1:9913 VAR_DUMPER_ADDR=127.0.0.1:9912 OTLP_GRPC_ADDR=127.0.0.1:4317 OTLP_HTTP_ADDR=127.0.0.1:4318 PROXY_ADDR=127.0.0.1:8080 buggregator
+HTTP_ADDR=127.0.0.1:8000 SMTP_ADDR=127.0.0.1:1025 MONOLOG_ADDR=127.0.0.1:9913 VAR_DUMPER_ADDR=127.0.0.1:9912 PROXY_ADDR=127.0.0.1:8080 OTLP_GRPC_ADDR=127.0.0.1:4317 OTLP_HTTP_ADDR=127.0.0.1:4318 buggregator
 ```
 
 ```powershell
-$env:HTTP_ADDR="127.0.0.1:8000"; $env:SMTP_ADDR="127.0.0.1:1025"; $env:MONOLOG_ADDR="127.0.0.1:9913"; $env:OTLP_GRPC_ADDR="127.0.0.1:4317"; $env:OTLP_HTTP_ADDR="127.0.0.1:4318"; $env:PROXY_ADDR="127.0.0.1:8080"; & "$env:LOCALAPPDATA\Programs\buggregator\buggregator.exe"
+$env:HTTP_ADDR="127.0.0.1:8000"; $env:SMTP_ADDR="127.0.0.1:1025"; $env:MONOLOG_ADDR="127.0.0.1:9913"; $env:PROXY_ADDR="127.0.0.1:8080"; $env:OTLP_GRPC_ADDR="127.0.0.1:4317"; $env:OTLP_HTTP_ADDR="127.0.0.1:4318"; & "$env:LOCALAPPDATA\Programs\buggregator\buggregator.exe"
 ```
 
 The install scripts print the same line after they finish. The Docker samples below already publish on
@@ -170,6 +170,9 @@ Each port serves a specific module. You only need to expose the ports for the fe
 | **9003** | TCP (DBGp) | [Xdebug Proxy](./config/xdebug.md) | Sits between Xdebug and your IDE. Off by default; listens on `127.0.0.1` unless you change `XDEBUG_PROXY_ADDR`. |
 
 Port 8000 also serves the [mock server](./config/mock-server.md) under `/mock/`.
+
+`docker run` fails when a published port is already taken, for example `4317` by an OpenTelemetry Collector. Remove that
+line.
 
 If you only need specific features, omit the unused ports. For example, VarDumper only:
 

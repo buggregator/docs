@@ -1,5 +1,5 @@
 ---
-llms_description: "OpenTelemetry (OTLP) ingestion: traces and logs over HTTP since server 2.12.0; metrics, gRPC :4317 and OTLP/HTTP :4318 since 2.23.0. gRPC without TLS on :4317 (gzip, zstd); OTLP/HTTP on :4318 (only POST /v1/traces, /v1/logs, /v1/metrics) and on the main port 8000 (the same paths, also /api/<project>/integration/otlp/v1/traces|logs|metrics, not on 4318). HTTP body: protobuf (default) or JSON (Content-Type application/json), gzip ok. OTel SDK: OTEL_EXPORTER_OTLP_ENDPOINT=http://buggregator:4317 + OTEL_EXPORTER_OTLP_PROTOCOL=grpc, or http://buggregator:4318 + http/protobuf|http/json; servers before 2.23.0: http://buggregator:8000 + http/protobuf. Project: OTEL_EXPORTER_OTLP_HEADERS=x-buggregator-project=<key> (HTTP and gRPC). Ports: otlp.grpc_addr / OTLP_GRPC_ADDR / -otlp-grpc-addr (default :4317), otlp.http_addr / OTLP_HTTP_ADDR / -otlp-http-addr (default :4318), off = none; a taken port is a warning in the log, the server still starts. Docker: publish 127.0.0.1:4317:4317 and 127.0.0.1:4318:4318. Metrics: Sentry > Metrics, GET /api/sentry/metrics?source=otel&service=; Counter -> counter, Gauge and UpDownCounter -> gauge, Histogram/ExponentialHistogram/Summary -> distribution (value = average; otel.count, otel.sum, otel.min, otel.max, buckets in attributes); one row per data point per export, no charts, counters stored as sent (otel.temporality cumulative = running total); fewer rows: OTEL_METRIC_EXPORT_INTERVAL (ms) or RETENTION_MAX_AGE. Collector (any version): exporter otlphttp (otlp_http in new versions) endpoint http://buggregator:8000, optional headers X-Buggregator-Project, add to traces, logs and metrics pipelines; replaces the old sentry exporter dsn config; the new sentry exporter (url/org_slug/auth_token) is not supported. Project order: path segment > X-Buggregator-Event detection > X-Buggregator-Project header > Sentry DSN key; only existing projects, else default. Shown in Traces (/traces, since 2.21.0) and Logs (/logs, one stream with Monolog and Sentry, source=otel) and on the Sentry page: Traces (source label OTel, the trace's services chain; Service column in the span waterfall; filters ?source=otel|sentry and ?service=) and Logs (?source=); logs link to their trace; no cards in the main event feed. Mapping: service.name -> service, service.version -> release, deployment.environment(.name) -> environment, span status ERROR -> error, severity -> log level. Needs the sentry event type enabled."
+llms_description: "OpenTelemetry (OTLP) ingestion: traces and logs over HTTP since server 2.12.0; metrics, gRPC :4317 and OTLP/HTTP :4318 since 2.23.0. gRPC without TLS on :4317 (gzip, zstd); OTLP/HTTP on :4318 (only POST /v1/traces, /v1/logs, /v1/metrics) and on the main port 8000 (the same paths, also /api/<project>/integration/otlp/v1/traces|logs|metrics, not on 4318). HTTP body: protobuf (default) or JSON (Content-Type application/json), gzip ok. OTel SDK: OTEL_EXPORTER_OTLP_ENDPOINT=http://buggregator:4317 + OTEL_EXPORTER_OTLP_PROTOCOL=grpc, or http://buggregator:4318 + http/protobuf|http/json; servers before 2.23.0: http://buggregator:8000 + http/protobuf. Project: OTEL_EXPORTER_OTLP_HEADERS=x-buggregator-project=<key> (HTTP and gRPC). Ports: otlp.grpc_addr / OTLP_GRPC_ADDR / -otlp-grpc-addr (default :4317), otlp.http_addr / OTLP_HTTP_ADDR / -otlp-http-addr (default :4318), off = none; a taken port is a warning in the log, the server still starts (docker run fails instead: drop that -p line). Docker: publish 127.0.0.1:4317:4317 and 127.0.0.1:4318:4318. Metrics: Sentry > Metrics, GET /api/sentry/metrics?source=otel&service=; Counter -> counter, Gauge and UpDownCounter -> gauge, Histogram/ExponentialHistogram/Summary -> distribution (value = average; no sum sent: middle of min and max, or 0, told by otel.value; otel.count, otel.sum, otel.min, otel.max, buckets in attributes); one row per data point per export, no charts, counters stored as sent (otel.temporality cumulative = running total); fewer rows: OTEL_METRIC_EXPORT_INTERVAL (ms) or RETENTION_MAX_AGE. Collector (any version): exporter otlphttp (otlp_http in new versions) endpoint http://buggregator:8000, optional headers X-Buggregator-Project, add to traces, logs and metrics pipelines; replaces the old sentry exporter dsn config; the new sentry exporter (url/org_slug/auth_token) is not supported. Project order: path segment > X-Buggregator-Event detection > X-Buggregator-Project header > Sentry DSN key; only existing projects, else default. Shown in Traces (/traces, since 2.21.0) and Logs (/logs, one stream with Monolog and Sentry, source=otel) and on the Sentry page: Traces (source label OTel, the trace's services chain; Service column in the span waterfall; filters ?source=otel|sentry and ?service=) and Logs (?source=); logs link to their trace; no cards in the main event feed. Mapping: service.name -> service, service.version -> release, deployment.environment(.name) -> environment, span status ERROR -> error, severity -> log level. Needs the sentry event type enabled."
 ---
 
 # OpenTelemetry — Traces, logs and metrics
@@ -47,7 +47,7 @@ docker run --pull always \
 
 Give an address to move a port, for example `OTLP_GRPC_ADDR=127.0.0.1:14317`. The value `off` turns it off.
 
-Is an OpenTelemetry Collector or Jaeger already on one of these ports? Buggregator still starts. It leaves that port
+Is an OpenTelemetry Collector or Jaeger already on one of these ports? The binary still starts. It leaves that port
 off and writes a warning to the log:
 
 ```text
@@ -55,6 +55,9 @@ level=WARN msg="optional server is off: it could not start" name=otlp-grpc addr=
 ```
 
 Your app then talks to the other program, not to Buggregator. Move the port, or send to `8000` over HTTP.
+
+With Docker it is different: `docker run` fails when a published port is taken on your machine. Remove that `-p` line, or
+publish another port: `-p 127.0.0.1:14317:4317`.
 
 ## OTel SDK
 
@@ -176,6 +179,9 @@ attributes. It is a list, not a chart. It answers «does my app send this metric
 For a distribution, the attributes keep the numbers behind the average. Example: your app records request times of
 100 ms and 200 ms. The row shows `150 ms`, with `otel.count` `2`, `otel.sum` `300`, `otel.min` `100` and `otel.max`
 `200`. The histogram buckets are there too.
+
+Some histograms come without a sum, for example when values can be negative. Then the value is the middle of the minimum
+and the maximum, or `0` when those are missing too. The attribute `otel.value` says so.
 
 **Counters are often running totals.** By default, most SDKs send the total since the app started, not the change
 since the last export. Example: 2 orders, an export, 1 more order, an export. You see the rows `2` and `3`, not `2` and
