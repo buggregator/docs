@@ -324,6 +324,18 @@ Mock rules are defined in the `mocks` section of `buggregator.yaml`, in the UI, 
 In `buggregator.yaml`: `mocks_openapi_fetch` and `mocks_proxy_to`. An unknown value counts as `public`. Cloud
 metadata and link-local addresses are refused in every mode.
 
+### HTTP Proxy Rules and Replay
+
+Since server 2.23.0. Rules are set in the `proxy_rules` section of `buggregator.yaml` or through the API. See
+[HTTP Proxy](/config/http-proxy#proxy-rules-fake-answers-delays-broken-connections).
+
+| Variable | CLI flag | Default | Description |
+|----------|----------|---------|-------------|
+| `PROXY_CA_DIR` | `--proxy-ca-dir` | next to the database file, else the user's config folder | Folder of the proxy's [CA certificate](/config/http-proxy#where-it-is-kept) and its private key. `memory` = a new one on every start |
+| `HTTP_REPLAY` | `--http-replay` | `any` | Where a captured request may be [sent again](/config/http-dumps#send-a-request-again) to: `any`, `public` or `off` |
+
+In `buggregator.yaml`: `proxy_ca_dir` and `http_replay`.
+
 ### Modules
 
 | Variable | Default | Description |

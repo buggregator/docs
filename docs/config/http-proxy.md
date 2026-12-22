@@ -1,5 +1,5 @@
 ---
-llms_description: "HTTP forward proxy on port 8080 with MITM for HTTPS. Captures full request+response pairs (method, URL, headers, body, status code, timing) as http-dump events. Clients set proxy URL and disable SSL verification. Works with any language: PHP Guzzle (proxy+verify), Go (http.Transport Proxy+InsecureSkipVerify), JavaScript fetch/axios (https-proxy-agent), Python requests (proxies+verify), curl (-x -k), env vars (HTTP_PROXY/HTTPS_PROXY). UI shows response body with JSON tree view, HTML preview, syntax highlighting."
+llms_description: "HTTP forward proxy on port 8080 with MITM for HTTPS. Since 2.23.0: proxy_rules in buggregator.yaml (read-only), /api/proxy/rules CRUD + /order, MCP proxy_rules_list, proxy_rule_create/update/delete; first enabled match acts (config rules first), no match = real API; match host (* = any text), method, path (default /*), conditions (header/body, first 512 KB), probability 1-100 (a miss tries the next rule); action respond (default; status, headers, body, template) | pass | reset | timeout (held max 5 min); delay + jitter max 60s each (delay_ms, jitter_ms in the API); dump field proxy_rule {rule_id, rule_name, action, delay_ms}. CA kept on disk: proxy-ca next to the database file, else the user's config directory; proxy_ca_dir / PROXY_CA_DIR / --proxy-ca-dir, memory = new on every start; buggregator proxy trust [--url] [--out] saves the certificate and prints trust commands; GET /api/proxy/ca.crt needs no login; proxy-ca.pem holds the private key. Replay and export of captured calls: see HTTP Dumps. Captures full request+response pairs (method, URL, headers, body, status code, timing) as http-dump events. Clients set proxy URL and disable SSL verification or trust the CA. Works with any language: PHP Guzzle (proxy+verify), Go (http.Transport Proxy+InsecureSkipVerify), JavaScript fetch/axios (https-proxy-agent), Python requests (proxies+verify), curl (-x -k), env vars (HTTP_PROXY/HTTPS_PROXY). UI shows response body with JSON tree view, HTML preview, syntax highlighting."
 ---
 
 # HTTP Proxy — Request & Response Capture
@@ -17,6 +17,7 @@ full request/response pairs without changing your application code. Just point y
 - **Webhook testing** — send webhooks through the proxy to inspect both the outgoing payload and the remote server's response.
 - **Response inspection** — view response bodies with syntax highlighting (JSON, HTML, XML) and an interactive JSON tree view.
 - **Performance monitoring** — see response times for every external call your app makes.
+- **Failure testing** — make an API slow, answer `429` or drop the connection, with [proxy rules](#proxy-rules-fake-answers-delays-broken-connections).
 - **No code changes** — configure the proxy at the HTTP client level; your application logic stays untouched.
 
 ## What you see in the UI
@@ -60,7 +61,8 @@ services:
 ## Client setup
 
 Point your HTTP client at `http://<buggregator-host>:8080` as a proxy. For HTTPS traffic, disable SSL certificate
-verification — the proxy uses an in-memory CA to intercept TLS connections. This is safe for development.
+verification, as in the examples below: the proxy signs its certificates with its own CA. Do this only in development.
+To keep the check on, [trust the proxy's CA](#https-certificate) instead.
 
 > In Docker Compose, replace `127.0.0.1` with the Buggregator service name (e.g., `buggregator`).
 
@@ -232,18 +234,190 @@ go run .
 > **Note:** `NODE_TLS_REJECT_UNAUTHORIZED=0` disables TLS verification globally for Node.js processes.
 > Use it only in development.
 
+## Proxy rules: fake answers, delays, broken connections
+
+Since server v2.23.0. A rule makes the proxy answer, slow down or break a call. Use it to see how your app copes when an
+API fails. Example: Stripe answers `429`, and you check that your app waits and tries again. The app keeps its real URLs,
+HTTPS included. Calls that match no rule reach the real API.
+
+```yaml
+# buggregator.yaml
+proxy_rules:
+  - name: Stripe is overloaded
+    host: api.stripe.com
+    method: POST
+    path: /v1/charges
+    status: 429
+    headers: { Retry-After: "30", Content-Type: application/json }
+    body: '{"error": {"type": "rate_limit_error"}}'
+
+  - name: slow GitHub
+    host: "*.github.com"
+    action: pass          # the real API answers, after the delay
+    delay: 2s
+    jitter: 1s            # plus a random wait of up to 1 second
+
+  - name: flaky payments
+    host: payments.example.com
+    action: reset         # drop the connection
+    probability: 20       # in 20% of the calls
+```
+
+Check the first rule. No request reaches Stripe:
+
+```bash
+curl -i -k -x http://127.0.0.1:8080 -X POST https://api.stripe.com/v1/charges -d amount=100
+# HTTP/1.1 429 Too Many Requests
+# Retry-After: 30
+# {"error": {"type": "rate_limit_error"}}
+```
+
+### Which rule acts
+
+The first enabled rule that matches acts. Rules from `buggregator.yaml` come first, in file order. Rules made through the
+API or MCP come next. A rule matches when all of these fit:
+
+| Field | Values |
+|-------|--------|
+| `host` | a host name; `*` is any text. `*.stripe.com` covers `api.stripe.com`, but not `stripe.com`. Without a port it covers every port; `localhost:3000` covers one. Empty = every host |
+| `method` | `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS` or `ANY` (default) |
+| `path` | the same [path forms](/config/mock-server#path-forms) as in the mock server, without `/mock`. Default `/*`, every path |
+| `conditions` | checks of headers and JSON body fields, the same as [in the mock server](/config/mock-server#request-conditions). The proxy reads only the first 512 KB of the body. JSON cut there cannot be read, so its fields count as missing |
+| `probability` | percent of matching calls the rule acts on, 1 to 100 (default). The other calls go on to the next rule |
+
+### What a rule does
+
+| `action` | What your app gets |
+|----------|--------------------|
+| `respond` (default) | the rule's `status` (200 to 599, default `200`), `headers` and `body` (up to 1 MB). The real API is not called |
+| `pass` | the real API's answer. Use it with a delay |
+| `reset` | a dropped connection: `connection reset by peer` |
+| `timeout` | no answer. The proxy holds the connection until your app gives up, 5 minutes at most |
+
+Every action can wait first: `delay` plus a random time from zero to `jitter`. Each is at most 60 seconds.
+
+::: v-pre
+With `template: true`, the body and header values are [templates](/config/mock-templates), as in the mock server.
+Example: `{"id": {{ path "id" }}}` copies the id from the path `/users/{id}`.
+:::
+
+A mistake in a config rule does not stop the server. The rule is skipped, with a warning in the log. One exception: a
+`delay` or `jitter` that is not a duration, like `soon`, is ignored, and the rule works without it.
+
+In the captured call, `proxy_rule` says which rule acted: `rule_id`, `rule_name`, `action` and `delay_ms`. A call that a
+rule reset or held has an `error` and no response.
+
+### Rules API
+
+Rules made here work at once and are kept in the [database](/config/database). An in-memory database loses them on
+restart.
+
+| Request | What it does |
+|---------|--------------|
+| `GET /api/proxy/rules` | all rules, in matching order |
+| `POST /api/proxy/rules` | adds a rule at the end; at most 500 |
+| `GET /api/proxy/rules/{id}` | one rule |
+| `PUT /api/proxy/rules/{id}` | replaces a rule: a field you leave out goes back to its default |
+| `DELETE /api/proxy/rules/{id}` | deletes a rule |
+| `POST /api/proxy/rules/order` | `{"ids": ["…"]}`: these rules go first, in this order |
+
+The fields are the same as in the config file, with two differences: the waits are `delay_ms` and `jitter_ms`, in
+milliseconds, and `enabled: false` turns a rule off.
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/proxy/rules -H 'Content-Type: application/json' \
+  -d '{"name": "slow Stripe", "host": "api.stripe.com", "action": "pass", "delay_ms": 3000}'
+```
+
+A rule with mistakes gets `422`, with a message for each field. Config rules are read-only: changing one gets `409`.
+AI agents manage rules with [MCP tools](/config/mcp#http-proxy).
+
+## HTTPS certificate
+
+For HTTPS, the proxy shows your app a certificate signed by its own CA (certificate authority). Your app either skips
+the certificate check, as in the examples above, or trusts this CA. Trust the CA when you want the check to stay on.
+
+Since server v2.23.0 the CA is kept on disk, so you trust it once. Older versions make a new one on every start.
+
+### Trust it
+
+Run this on your machine, while Buggregator is running:
+
+```bash
+buggregator proxy trust
+```
+
+It saves the certificate to `buggregator-proxy-ca.crt` and prints the commands that trust it on your system. It changes
+nothing itself. `--url` is Buggregator's address (default `http://127.0.0.1:8000`), `--out` is the file to write.
+
+No binary at hand, for example with Docker? Download the same file. It needs no login, also with [SSO](/config/sso) on:
+
+```bash
+curl -o buggregator-proxy-ca.crt http://127.0.0.1:8000/api/proxy/ca.crt
+```
+
+Then trust it in one app:
+
+| App | How |
+|-----|-----|
+| curl | `curl --cacert buggregator-proxy-ca.crt …` |
+| Node.js | `NODE_EXTRA_CA_CERTS=/path/buggregator-proxy-ca.crt` |
+| Python requests | `REQUESTS_CA_BUNDLE=/path/buggregator-proxy-ca.crt` |
+| PHP | `curl.cainfo` and `openssl.cafile` in `php.ini` |
+| Go on Linux, Ruby | `SSL_CERT_FILE=/path/buggregator-proxy-ca.crt` |
+
+All of these except Node.js then trust **only** this certificate. That is right for calls through the proxy. HTTPS calls
+that go around it fail.
+
+::: warning Keep the key private
+Next to the certificate lies `proxy-ca.pem`, with the private key. Whoever has it can read the HTTPS traffic of a machine
+that trusts this CA. Do not share or commit it. Prefer trust in one app over trust in the whole system.
+:::
+
+### Where it is kept
+
+| Database | Folder of the CA |
+|----------|------------------|
+| a file, e.g. `/data/buggregator.db` | `proxy-ca` next to it: `/data/proxy-ca` |
+| in memory (default) | `buggregator/proxy-ca` in your user's config folder, on Linux `~/.config/buggregator/proxy-ca` |
+
+Choose another folder with `proxy_ca_dir` in `buggregator.yaml`, `PROXY_CA_DIR` or `--proxy-ca-dir`. The value `memory`
+makes a new CA on every start and writes nothing to disk.
+
+If the folder cannot be used, the log has a warning, and the CA lasts until the server stops.
+
+**Docker.** Without a volume the CA is lost with the container. Keep it in a volume:
+
+```yaml
+services:
+  buggregator:
+    image: ghcr.io/buggregator/server:latest
+    environment:
+      PROXY_CA_DIR: /data/proxy-ca
+    volumes:
+      - buggregator-data:/data
+
+volumes:
+  buggregator-data:
+```
+
+With `DATABASE_DSN: /data/buggregator.db` on that volume you do not need `PROXY_CA_DIR`.
+
 ## How it works
 
 1. Your app sends a request to the proxy (`http://127.0.0.1:8080`).
 2. For HTTPS, the proxy performs a CONNECT handshake, generates a TLS certificate for the target host on the fly
-   (signed by an in-memory CA), and establishes a TLS connection with your app.
-3. The proxy forwards the request to the real destination server.
+   (signed by the proxy's own CA), and establishes a TLS connection with your app.
+3. The proxy forwards the request to the real destination server, unless a
+   [proxy rule](#proxy-rules-fake-answers-delays-broken-connections) answers or breaks it.
 4. The full request and response are captured and stored as an `http-dump` event with a `proxy: true` flag,
    response data, and timing information.
 5. The event appears in the Buggregator UI in real time via WebSocket.
 
-The in-memory CA is generated at server startup and never written to disk. Your client skips certificate
-verification (`InsecureSkipVerify`, `verify: false`, `-k`), so no CA installation is required.
+A client that skips certificate verification (`InsecureSkipVerify`, `verify: false`, `-k`) needs no CA installed.
+
+You can send a captured call again or save it as curl, `.http` or HAR:
+[HTTP Dumps › Send a request again](/config/http-dumps#send-a-request-again).
 
 ## Docker Compose example
 

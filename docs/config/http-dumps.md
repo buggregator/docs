@@ -1,5 +1,5 @@
 ---
-llms_description: "HTTP request capture: method, URI, headers, cookies, POST data, uploaded files, a cURL command built from the request. Two trigger methods: HTTP auth (http-dump@host) or X-Buggregator-Event: http-dump header. Use cases: webhook development, API debugging. For capturing both request and response, see HTTP Proxy on port 8080."
+llms_description: "HTTP request capture: method, URI, headers, cookies, POST data, uploaded files, a cURL command built from the request. Two trigger methods: HTTP auth (http-dump@host) or X-Buggregator-Event: http-dump header. Use cases: webhook development, API debugging. Since 2.23.0: POST /api/http-dump/{uuid}/replay (Content-Type: application/json; url, method, headers with null = remove, body; url required for a request sent to Buggregator itself; body required when over 512 KB, binary or multipart) sends it again with the captured credentials and stores a new dump with replayed_from; http_replay / HTTP_REPLAY / --http-replay any|public|off. GET /api/http-dumps/export?format=curl|http|har&uuids=a,b (max 100, credentials included). MCP: http_dump_replay, http_dump_export. For capturing both request and response, see HTTP Proxy on port 8080."
 ---
 
 # HTTP Dumps — Request Inspection
@@ -56,3 +56,83 @@ curl 'http://127.0.0.1:8000/any/path?foo=bar' \
 ```
 
 > In Docker Compose, replace `127.0.0.1` with the Buggregator service name (e.g., `buggregator`).
+
+## Send a request again
+
+Since server v2.23.0. Replay sends a captured request once more. Example: a webhook failed in your app. You fix the code
+and replay the same webhook, without asking the other service to send it again.
+
+It works for requests sent to Buggregator and for calls captured by the [HTTP proxy](/config/http-proxy).
+
+::: warning It is a real request
+Replay sends the captured headers, passwords and tokens included. A replayed `POST` can charge a card or delete a record
+a second time.
+:::
+
+A call captured by the proxy goes to the same URL again. `<uuid>` is the event's id:
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/http-dump/<uuid>/replay -H 'Content-Type: application/json'
+```
+
+A request sent to Buggregator itself has no other address, so `url` is required:
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/http-dump/<uuid>/replay \
+  -H 'Content-Type: application/json' \
+  -d '{"url": "http://127.0.0.1:3000/webhooks/stripe"}'
+```
+
+All fields are optional otherwise. What you leave out stays as captured:
+
+| Field | Meaning |
+|-------|---------|
+| `url` | the full `http` or `https` address, with path and query |
+| `method` | another method |
+| `headers` | headers to set over the captured ones; `null` removes one: `{"Authorization": null}` |
+| `body` | another body, as text |
+
+The answer has `status_code`, `headers`, `body`, `duration_ms` and `uuid`, the new event with this exchange. The new event
+has `replayed_from`, the id of the first one. When nobody answered, `status_code` is `0` and `error` says why; the HTTP
+status of the replay call is still `200`.
+
+- **The body must be given** when Buggregator does not have it exactly as it was sent: over 512 KB, binary, or a file
+  upload (multipart). Else you get `422`.
+- Redirects are not followed: you get the `3xx` answer itself.
+- [Proxy rules](/config/http-proxy#proxy-rules-fake-answers-delays-broken-connections) do not act on a replay.
+- The answer must start within 30 seconds and end within 60.
+
+### Where it may connect
+
+| `http_replay` | Allows |
+|---------------|--------|
+| `any` (default) | your machine, Docker services, the local network and the internet |
+| `public` | the internet only |
+| `off` | nothing: replay answers `403` |
+
+```yaml
+http_replay: public   # or env HTTP_REPLAY, or the flag --http-replay
+```
+
+Cloud metadata (`169.254.169.254`) and link-local addresses are refused in every mode. An unknown value counts as `public`.
+
+## Export requests
+
+Since server v2.23.0. Save captured requests for another tool:
+
+```bash
+curl 'http://127.0.0.1:8000/api/http-dumps/export?format=curl&uuids=<uuid>'
+```
+
+| `format` | What you get |
+|----------|--------------|
+| `curl` | curl commands for a shell |
+| `http` | an `.http` file for JetBrains IDEs and the VS Code REST Client |
+| `har` | HAR 1.2, with the responses, for browser dev tools, Postman or Insomnia |
+
+`uuids` takes up to 100 ids, separated by commas. A body that is not stored as it was sent is left out, and the export
+says so.
+
+The export holds the captured headers, **passwords and tokens included**. Look through it before you share it.
+
+AI agents replay and export with [MCP tools](/config/mcp#http-proxy).
