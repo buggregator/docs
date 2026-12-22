@@ -1,5 +1,5 @@
 ---
-llms_description: "Prometheus metrics: enable via METRICS_ENABLED=true. Serve on main HTTP server at /metrics or on a separate address via METRICS_ADDR. Event counters by type (sentry, monolog, var-dumper, ray, inspector, http-dump, profiler, smtp). HTTP request metrics, WebSocket connection gauges, TCP server status, webhooks (since 2.23.0 buggregator_webhooks_dropped_total{event,url}: events dropped because the webhook's queue was full; not in GET /api/metrics). Grafana integration."
+llms_description: "Prometheus metrics: enable via METRICS_ENABLED=true. Serve on main HTTP server at /metrics or on a separate address via METRICS_ADDR. Event counters by type (sentry, monolog, var-dump, ray, inspector, http-dump, profiler, smtp). HTTP request metrics, WebSocket connection gauges, TCP server status, webhooks (since 2.23.0 buggregator_webhooks_dropped_total{event,url}: events dropped because the webhook's queue was full; not in GET /api/metrics). Grafana integration."
 ---
 
 # Configuration — Metrics
@@ -8,7 +8,7 @@ Buggregator collects metrics on how many events it receives. This feature lets y
 Prometheus and Grafana to check on event trends, find issues, and set up alerts.
 
 The metrics system keeps track of how many events Buggregator receives, sorted by their types:
-sentry, monolog, var-dumper, ray, inspector, http-dump, profiler, and smtp. HTTP request metrics,
+sentry, monolog, var-dump, ray, inspector, http-dump, profiler, and smtp. HTTP request metrics,
 WebSocket connection gauges, and webhook delivery attempts are also tracked.
 
 ### How It Works
@@ -48,10 +48,10 @@ docker run --pull always \
 
 Access metrics at `http://127.0.0.1:8000/metrics`.
 
-> **With SSO on**, `/metrics` on the main port stays open: Prometheus scrapes it without a login. It shows only
-> counters and gauges (event counts by type, HTTP requests, connections), no event content. To keep it off the
-> public port, set `metrics.addr` (Option 2) and do not publish that port. The JSON for the UI dashboard,
-> `/api/metrics`, needs a login token when SSO is on.
+> **With SSO on**, `/metrics` on the main port stays open: Prometheus scrapes it without a login. It shows
+> counters and gauges (event counts by type, HTTP requests, connections) and the full addresses of your webhooks, but
+> no event content. To keep it off the public port, set `metrics.addr` (Option 2) and do not publish that port. The JSON
+> for the UI dashboard, `/api/metrics`, needs a login token when SSO is on.
 
 ### Option 2: On a Separate Server
 
@@ -101,7 +101,8 @@ buggregator_webhooks_dropped_total{event="sentry",url="https://slack.example.com
 The counter is only on the Prometheus endpoint, not in the JSON of `GET /api/metrics`. A webhook that dropped nothing
 has no line.
 
-The `url` label shows the full address. If an address has a secret in it, keep `/metrics` private.
+The `url` label, here and in `buggregator_webhooks_sent_total`, shows the full address. If an
+address has a secret in it, keep `/metrics` private.
 
 ## Grafana Integration
 
