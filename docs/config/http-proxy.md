@@ -295,6 +295,8 @@ API or MCP come next. A rule matches when all of these fit:
 | `timeout` | no answer. The proxy holds the connection until your app gives up, 5 minutes at most |
 
 Every action can wait first: `delay` plus a random time from zero to `jitter`. Each is at most 60 seconds.
+If your app gives up during the wait, the call ends there: the real API is not called. The captured call then has the
+`error` `the client left during a proxy rule's delay`.
 
 ::: v-pre
 With `template: true`, the body and header values are [templates](/config/mock-templates), as in the mock server.

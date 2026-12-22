@@ -133,6 +133,12 @@ curl 'http://127.0.0.1:8000/api/http-dumps/export?format=curl&uuids=<uuid>'
 `uuids` takes up to 100 ids, separated by commas. A body that is not stored as it was sent is left out, and the export
 says so.
 
+::: v-pre
+An `.http` file has its own commands and variables. The `http` export leaves out what it would read as one, and says so in
+a comment: a header with `{{`, and the whole body when it has `{{` or a line that starts with `###`, `>` or `< `. Use
+`curl` for such requests.
+:::
+
 The export holds the captured headers, **passwords and tokens included**. Look through it before you share it.
 
 AI agents replay and export with [MCP tools](/config/mcp#http-proxy).
