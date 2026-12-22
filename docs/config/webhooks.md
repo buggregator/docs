@@ -1,5 +1,5 @@
 ---
-llms_description: "Webhook configuration in buggregator.yaml. Fields: event (type filter or '*' for all), url, headers, verify_ssl, retry. Supported event types: sentry, ray, var-dump, inspector, monolog, smtp, sms, http-dump, profiler, or '*' for all. retry (default true): 3 tries in all, 5 s then 10 s apart, only on network errors and 5xx; 4xx counts as delivered, not logged. verify_ssl default false; one webhook with false turns off certificate checks for all (shared client). 10 s timeout. Read at start (restart after change). No delivery history: log lines «webhook delivery failed» / «webhook delivery exhausted all retries»; with metrics on GET /api/metrics → webhooks.sent/failed. n8n example: /guides/n8n."
+llms_description: "Webhook configuration in buggregator.yaml. Fields: event (type filter or '*' for all), url, headers, verify_ssl, retry. Supported event types: sentry, ray, var-dump, inspector, monolog, smtp, sms, http-dump, profiler, or '*' for all. retry (default true): 3 tries in all, 5 s then 10 s apart, only on network errors and 5xx; 4xx counts as delivered, not logged. verify_ssl default false; applies to its own webhook only (since 2.23.0; before, one webhook with false turned off certificate checks for all). verify_ssl true + self-signed or invalid certificate: not delivered, set false on that webhook. 10 s timeout. Read at start (restart after change). No delivery history: log lines «webhook delivery failed» / «webhook delivery exhausted all retries»; with metrics on GET /api/metrics → webhooks.sent/failed. n8n example: /guides/n8n."
 ---
 
 # Configuration — Webhooks
@@ -39,8 +39,31 @@ webhooks:
 | `event` | Yes | — | Event type to trigger on, or `"*"` for all events |
 | `url` | Yes | — | URL to send the POST request to |
 | `headers` | No | — | Additional HTTP headers to include |
-| `verify_ssl` | No | `false` | Whether to verify SSL certificates. If any webhook leaves it `false`, certificates are not checked for any webhook |
+| `verify_ssl` | No | `false` | Whether to check the SSL certificate of this webhook's `url`. See [SSL Certificates](#ssl-certificates) |
 | `retry` | No | `true` | On a network error or a `5xx` answer, try again: 3 tries in all, 5 s and then 10 s apart. A `4xx` answer counts as delivered |
+
+### SSL Certificates
+
+By default, Buggregator does not check certificates. Set `verify_ssl: true` on a webhook to check them.
+
+Since v2.23.0, `verify_ssl` applies only to its own webhook. For example, here Buggregator checks the certificate of
+the first address and not of the second:
+
+```yaml
+webhooks:
+  - event: sentry
+    url: https://pagerduty.example.com/alert
+    verify_ssl: true
+
+  - event: smtp
+    url: https://my-app.local/email-hook   # Self-signed certificate
+    verify_ssl: false
+```
+
+A webhook with `verify_ssl: true` is not delivered if the certificate is self-signed or invalid. The log then shows
+`webhook delivery failed` with the certificate error. To deliver it anyway, set `verify_ssl: false` on that webhook.
+
+Before v2.23.0, one webhook with `verify_ssl: false` (or without the field) turned the check off for all webhooks.
 
 ### Supported Event Types
 
