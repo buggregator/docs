@@ -30,6 +30,7 @@ mkdir -p ~/.local/share/buggregator
 MCP_ENABLED=true PROXY_ADDR=127.0.0.1:8080 nohup ~/.local/bin/buggregator \
   -http-addr 127.0.0.1:8000 -smtp-addr 127.0.0.1:1025 \
   -vardumper-addr 127.0.0.1:9912 -monolog-addr 127.0.0.1:9913 \
+  -otlp-grpc-addr 127.0.0.1:4317 -otlp-http-addr 127.0.0.1:4318 \
   -db ~/.local/share/buggregator/buggregator.db \
   > ~/.local/share/buggregator/buggregator.log 2>&1 &
 ```
@@ -41,7 +42,7 @@ HTTP on Windows (no Unix socket there):
 irm https://raw.githubusercontent.com/buggregator/server/master/scripts/install.ps1 | iex
 $dir = "$env:LOCALAPPDATA\Programs\buggregator"
 $env:MCP_ENABLED = "true"; $env:MCP_TRANSPORT = "http"; $env:MCP_ADDR = "127.0.0.1:8001"; $env:PROXY_ADDR = "127.0.0.1:8080"
-Start-Process -WindowStyle Hidden "$dir\buggregator.exe" -ArgumentList "-http-addr 127.0.0.1:8000 -smtp-addr 127.0.0.1:1025 -monolog-addr 127.0.0.1:9913 -db `"$dir\buggregator.db`""
+Start-Process -WindowStyle Hidden "$dir\buggregator.exe" -ArgumentList "-http-addr 127.0.0.1:8000 -smtp-addr 127.0.0.1:1025 -monolog-addr 127.0.0.1:9913 -otlp-grpc-addr 127.0.0.1:4317 -otlp-http-addr 127.0.0.1:4318 -db `"$dir\buggregator.db`""
 ```
 
 The script fails with `no checksums.txt in this release`: the latest release is older than v2.6.0. Run it again with
@@ -56,7 +57,10 @@ No `curl`/`sh` or the script fails otherwise: download by hand. URL
 Rules:
 - Every port listens on `127.0.0.1` only: captured data stays on this machine.
 - `-db` keeps events after a restart. Without it, events live in memory.
-- A port already taken: Buggregator exits at start (code 1), the log says `address already in use`
+- `4317` or `4318` already taken: Buggregator starts without that port and logs `optional server is off`. Move it only if
+  the app sends OpenTelemetry.
+- `flag provided but not defined: -otlp-grpc-addr`: the server is older than v2.23.0. Leave out both `-otlp-…` flags.
+- Any other port already taken: Buggregator exits at start (code 1), the log says `address already in use`
   (`failed to start HTTP server` for `8000`, `failed to start TCP servers` for the others). Find what holds it
   (`lsof -i :1025`) and move that module to a free port:
 
@@ -66,6 +70,8 @@ Rules:
   | `1025` | SMTP | `-smtp-addr 127.0.0.1:2525` |
   | `9912` | VarDumper | `-vardumper-addr 127.0.0.1:9922` |
   | `9913` | Monolog | `-monolog-addr 127.0.0.1:9923` |
+  | `4317` | OpenTelemetry over gRPC | `-otlp-grpc-addr 127.0.0.1:14317` |
+  | `4318` | OpenTelemetry over HTTP | `-otlp-http-addr 127.0.0.1:14318` |
   | `8080` | HTTP proxy | environment only: `PROXY_ADDR=127.0.0.1:8081` (there is no flag) |
   | `8001` | MCP over HTTP (Windows) | environment only: `MCP_ADDR=127.0.0.1:8002` |
 

@@ -19,6 +19,7 @@ A reverse proxy carries HTTP only. Buggregator has one HTTP port and several pla
 | `1025` | SMTP (mail)                                             | No, publish it directly |
 | `9912` | VarDumper                                               | No, publish it directly |
 | `9913` | Monolog                                                 | No, publish it directly |
+| `4317`, `4318` | OpenTelemetry over gRPC and HTTP (since server 2.23.0) | No: publish them directly, or send OpenTelemetry over HTTP to `8000` |
 
 Two optional services also have ports of their own and do not go through a reverse proxy either: the
 [HTTP proxy](/config/http-proxy) (`8080`) and the [Xdebug proxy](/config/xdebug) (`9003`).
@@ -201,7 +202,7 @@ services:
   own `Host` (for example `buggregator:8000`) makes the browser's requests arrive under that name. Then list both:
   `ALLOWED_HOSTS=buggregator` and `CORS_ORIGINS=*,https://bugs.example.com` (your public address), since server 2.22.0.
 - The [audit log](/config/sso#audit-log) records the IP that connects to Buggregator. Behind a proxy, that is the proxy's IP.
-- Plain TCP ports (`1025`, `9912`, `9913`) have no sign-in. Open them only to the machines that send events, for
+- Plain TCP ports (`1025`, `9912`, `9913`, `4317`, `4318`) have no sign-in. Open them only to the machines that send events, for
   example with a firewall or by binding them to a private address (`"10.0.0.5:1025:1025"`).
 
 ## See also

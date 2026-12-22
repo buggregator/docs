@@ -25,7 +25,7 @@ From either source, or both:
 
   Other frameworks and languages: [Sentry](./sentry.md#configuration).
 
-- **OpenTelemetry.** Point the OTLP exporter at Buggregator, over HTTP:
+- **OpenTelemetry.** Point the OTLP exporter at Buggregator:
 
   ```dotenv
   OTEL_SERVICE_NAME=checkout
@@ -33,7 +33,7 @@ From either source, or both:
   OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
   ```
 
-  The Collector and projects: [OpenTelemetry](./opentelemetry.md).
+  gRPC on port `4317` works too, since server 2.23.0. gRPC, the Collector and projects: [OpenTelemetry](./opentelemetry.md).
 
 Open **Traces** in the menu, or go to `http://127.0.0.1:8000/traces`. While the list is empty, it shows the guide **Send your first
 trace** with the setup for the OTel SDK, the OTel Collector and the Sentry SDKs, filled in with your host and port. Where the menu item sits depends on the
@@ -150,4 +150,4 @@ The [MCP](./mcp.md) tools `traces_list` and `trace_get` read traces from both so
 
 - Trace links in the feed and on log lines show only when the trace is stored. An error arrives before its
   transaction; the link shows up once the transaction is in.
-- OTLP over gRPC is not accepted; use OTLP over HTTP.
+- OTLP over gRPC needs server 2.23.0 or newer; older servers take OTLP over HTTP only.

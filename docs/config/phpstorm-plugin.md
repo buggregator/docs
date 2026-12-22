@@ -47,10 +47,13 @@ After installation, find the **Buggregator** tool window on the right side of th
      -p 127.0.0.1:1025:1025 \
      -p 127.0.0.1:9912:9912 \
      -p 127.0.0.1:9913:9913 \
+     -p 127.0.0.1:4317:4317 \
+     -p 127.0.0.1:4318:4318 \
      ghcr.io/buggregator/server:latest
    ```
 
-   Port 8000 serves the UI and most SDKs; 1025 (SMTP), 9912 (VarDumper) and 9913 (Monolog) receive the rest. See
+   Port 8000 serves the UI and most SDKs; 1025 (SMTP), 9912 (VarDumper), 9913 (Monolog), 4317 and 4318
+   (OpenTelemetry) receive the rest. See
    [Getting started](/getting-started).
 
 2. Open **Settings** > **Languages & Frameworks** > **Buggregator**.
