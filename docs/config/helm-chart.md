@@ -159,7 +159,8 @@ allowedHosts:
 ```
 
 Do not set `ALLOWED_HOSTS` in `extraEnv`: it would replace the Ingress hosts, and the UI would break on its own
-domain.
+domain. Only on chart 3.10.0 or older with a newer server image (`image.tag=2.22.0`), set it there: these charts have no
+`allowedHosts`.
 
 Without it, the page opens by that name, but the event list stays empty: the API and the WebSocket answer `403`
 with `{"code": "host_not_allowed"}`. An IP address, `localhost` (as with `kubectl port-forward`) and `*.localhost` names always work.
