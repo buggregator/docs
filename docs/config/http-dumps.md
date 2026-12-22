@@ -56,3 +56,14 @@ curl 'http://127.0.0.1:8000/any/path?foo=bar' \
 ```
 
 > In Docker Compose, replace `127.0.0.1` with the Buggregator service name (e.g., `buggregator`).
+
+## Check a webhook in a test
+
+Since server 2.23.0 a test can wait until your app has sent a request, for example a webhook with `order.paid` in it:
+
+```bash
+curl 'http://127.0.0.1:8000/api/events/wait?type=http-dump&q=order.paid&timeout=10s'
+```
+
+It answers with the captured request, or with `408` when the time is up. The whole flow, with the cursor that skips
+older requests: [End-to-End Testing](/guides/testing).

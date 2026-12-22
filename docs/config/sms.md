@@ -1,5 +1,5 @@
 ---
-llms_description: "SMS gateway interceptor: /sms endpoint with auto-detection for 40+ providers (Twilio, Vonage, Plivo, Sinch, Infobip, MessageBird, Telnyx, etc.). Explicit provider URLs (/sms/twilio) for field validation (missing fields → warnings on the stored event, HTTP 200). Twilio send API POST /2010-04-01/Accounts/{SID}/Messages.json (since server v2.10.0; 201 + sid SM…, status queued; missing To/From/Body → 400 Twilio 21604/21603/21602, still stored; project default). Symfony: only the Twilio bridge works, via a TLS proxy (bridge always uses https; socat recipe; DSN + as %2B; dev verify_peer/verify_host false); other bridges cannot reach Buggregator. Laravel HTTP example, generic curl. Supports JSON and form-urlencoded payloads, project URL segments."
+llms_description: "SMS gateway interceptor: /sms endpoint with auto-detection for 40+ providers (Twilio, Vonage, Plivo, Sinch, Infobip, MessageBird, Telnyx, etc.). Explicit provider URLs (/sms/twilio) for field validation (missing fields → warnings on the stored event, HTTP 200). Twilio send API POST /2010-04-01/Accounts/{SID}/Messages.json (since server v2.10.0; 201 + sid SM…, status queued; missing To/From/Body → 400 Twilio 21604/21603/21602, still stored; project default). Symfony: only the Twilio bridge works, via a TLS proxy (bridge always uses https; socat recipe; DSN + as %2B; dev verify_peer/verify_host false); other bridges cannot reach Buggregator. Laravel HTTP example, generic curl. Supports JSON and form-urlencoded payloads, project URL segments. Tests, since server 2.23.0: GET /api/sms/messages/wait (to, from, message_contains, gateway, project, since, timeout, count), GET /api/sms/message/{uuid}/codes?pattern=, see /guides/testing."
 ---
 
 # SMS Gateway Interceptor
@@ -47,6 +47,21 @@ Append a project name as an additional URL segment:
 POST /sms/twilio/myproject    → explicit provider + project
 POST /sms/myproject           → auto-detect + project
 ```
+
+## Wait for an SMS in a test
+
+Since server 2.23.0 a test can wait for a message and read the code from it:
+
+```bash
+UUID=$(curl -s -G http://127.0.0.1:8000/api/sms/messages/wait \
+  --data-urlencode "to=+15550002222" | jq -r .uuid)
+
+curl -s http://127.0.0.1:8000/api/sms/message/$UUID/codes
+# {"data":["482913"],"pattern":"\\b\\d{4,8}\\b"}
+```
+
+Filters, the cursor that skips older messages, and clients for TypeScript, PHP and Go:
+[End-to-End Testing](/guides/testing#sms).
 
 ## Supported providers
 
