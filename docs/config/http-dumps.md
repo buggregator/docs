@@ -1,5 +1,5 @@
 ---
-llms_description: "HTTP request capture: method, URI, headers, cookies, POST data, uploaded files, a cURL command built from the request. Two trigger methods: HTTP auth (http-dump@host) or X-Buggregator-Event: http-dump header. Use cases: webhook development, API debugging. Since 2.23.0: POST /api/http-dump/{uuid}/replay (Content-Type: application/json; url, method, headers with null = remove, body; url required for a request sent to Buggregator itself; body required when over 512 KB, binary or multipart) sends it again with the captured credentials and stores a new dump with replayed_from; http_replay / HTTP_REPLAY / --http-replay any|public|off. GET /api/http-dumps/export?format=curl|http|har&uuids=a,b (max 100, credentials included). MCP: http_dump_replay, http_dump_export. For capturing both request and response, see HTTP Proxy on port 8080."
+llms_description: "HTTP request capture: method, URI, headers, cookies, POST data, uploaded files, a cURL command built from the request. Two trigger methods: HTTP auth (http-dump@host) or X-Buggregator-Event: http-dump header. Use cases: webhook development, API debugging. Since 2.23.0: POST /api/http-dump/{uuid}/replay (Content-Type: application/json; url, method, headers with null = remove, body; url required for a request sent to Buggregator itself; body required for a proxied call over 512 KB, a binary or a multipart body) sends it again with the captured credentials and stores a new dump with replayed_from; http_replay / HTTP_REPLAY / --http-replay any|public|off. GET /api/http-dumps/export?format=curl|http|har&uuids=a,b (max 100, credentials included). MCP: http_dump_replay, http_dump_export. For capturing both request and response, see HTTP Proxy on port 8080."
 ---
 
 # HTTP Dumps — Request Inspection
@@ -96,8 +96,8 @@ The answer has `status_code`, `headers`, `body`, `duration_ms` and `uuid`, the n
 has `replayed_from`, the id of the first one. When nobody answered, `status_code` is `0` and `error` says why; the HTTP
 status of the replay call is still `200`.
 
-- **The body must be given** when Buggregator does not have it exactly as it was sent: over 512 KB, binary, or a file
-  upload (multipart). Else you get `422`.
+- **The body must be given** when Buggregator does not have it exactly as it was sent: a proxied call over 512 KB, a
+  binary body, or a file upload (multipart). Else you get `422`.
 - Redirects are not followed: you get the `3xx` answer itself.
 - [Proxy rules](/config/http-proxy#proxy-rules-fake-answers-delays-broken-connections) do not act on a replay.
 - The answer must start within 30 seconds and end within 60.
@@ -135,8 +135,8 @@ says so.
 
 ::: v-pre
 An `.http` file has its own commands and variables. The `http` export leaves out what it would read as one, and says so in
-a comment: a header with `{{`, and the whole body when it has `{{` or a line that starts with `###`, `>` or `< `. Use
-`curl` for such requests.
+a comment: a header with `{{`, and the whole body when it has `{{` or a line that starts with `###`, `>`, or a `<` that
+does not open a tag. Use `curl` for such requests.
 :::
 
 The export holds the captured headers, **passwords and tokens included**. Look through it before you share it.

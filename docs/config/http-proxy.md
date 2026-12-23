@@ -303,8 +303,11 @@ With `template: true`, the body and header values are [templates](/config/mock-t
 Example: `{"id": {{ path "id" }}}` copies the id from the path `/users/{id}`.
 :::
 
-A mistake in a config rule does not stop the server. The rule is skipped, with a warning in the log. One exception: a
-`delay` or `jitter` that is not a duration, like `soon`, is ignored, and the rule works without it.
+A mistake in a config rule does not stop the server. Look for a warning in the log:
+
+- A value out of range skips the rule. Example: `delay: 90s` or `probability: 0`.
+- A value of the wrong kind counts as not set, and the rule **still works**. Example: with `status: many` the rule answers
+  `200`; with `delay: soon` it does not wait.
 
 In the captured call, `proxy_rule` says which rule acted: `rule_id`, `rule_name`, `action` and `delay_ms`. A call that a
 rule reset or held has an `error` and no response.
@@ -368,11 +371,11 @@ Then trust it in one app:
 | PHP | `curl.cainfo` and `openssl.cafile` in `php.ini` |
 | Go on Linux, Ruby | `SSL_CERT_FILE=/path/buggregator-proxy-ca.crt` |
 
-All of these except Node.js then trust **only** this certificate. That is right for calls through the proxy. HTTPS calls
-that go around it fail.
+Python requests then trusts **only** this certificate: its HTTPS calls that go around the proxy fail. Other apps may still
+trust the system's certificates too.
 
 ::: warning Keep the key private
-Next to the certificate lies `proxy-ca.pem`, with the private key. Whoever has it can read the HTTPS traffic of a machine
+On the server, the [CA folder](#where-it-is-kept) holds `proxy-ca.pem` with the private key. Whoever has it can read the HTTPS traffic of a machine
 that trusts this CA. Do not share or commit it. Prefer trust in one app over trust in the whole system.
 :::
 

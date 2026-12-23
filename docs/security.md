@@ -52,7 +52,7 @@ browser requests its images, tracking pixels included, and the sender may see th
 | **Update to &lt;version&gt;** (since server 2.11.0) | the server | the release files on GitHub: the program for your system, `checksums.txt`, `checksums.txt.sig` | when you click it | `UPDATE_SELF=off` |
 | [Replay](/config/http-dumps#send-a-request-again) of a captured request (since server 2.23.0) | the server | the captured URL, or the one given in the call | when someone calls the replay API or MCP tool | `HTTP_REPLAY=off` |
 
-`UPDATE_RELEASE_URL` (`update.release_url`) points both at a mirror of GitHub's `releases/latest` instead. The
+`UPDATE_RELEASE_URL` (`update.release_url`) points the update check and the update at a mirror of GitHub's `releases/latest` instead. The
 download is still checked against the signing key built into Buggregator. See [Install → Update](/install#update).
 
 ### Only when you turn it on
