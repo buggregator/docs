@@ -307,7 +307,8 @@ A mistake in a config rule does not stop the server. Look for a warning in the l
 
 - A value out of range skips the rule. Example: `delay: 90s` or `probability: 0`.
 - A value of the wrong kind counts as not set, and the rule **still works**. Example: with `status: many` the rule answers
-  `200`; with `delay: soon` it does not wait.
+  `200`; with `delay: soon` it does not wait. Only a `probability` that is not a number, like `20%`, skips
+  the rule.
 
 In the captured call, `proxy_rule` says which rule acted: `rule_id`, `rule_name`, `action` and `delay_ms`. A call that a
 rule reset or held has an `error` and no response.
