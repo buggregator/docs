@@ -1,5 +1,5 @@
 ---
-llms_description: "CSP and Reporting API reports, since server 2.13.0: event type csp. POST /csp or /csp/<project>; also any POST with Content-Type application/csp-report or application/reports+json not claimed by another module. Formats: report-uri (application/csp-report, one report) and Reporting API (application/reports+json, a list: csp-violation, deprecation, intervention…), one event per request. Project: /csp/<project>, csp:<project>@host userinfo (curl/scripts only; browsers drop userinfo), or the X-Buggregator-Project header alone; order path > userinfo > header; a new name creates the project. CORS preflight answered (204, *). Limits: body 1 MB; empty list or non-report JSON → 400. Off: modules.csp: false or leave csp out of CLIENT_SUPPORTED_EVENTS. report-to needs https or localhost on both sides; over plain http use report-uri. Deprecation/intervention reports go only to the endpoint named default. API: GET /api/events?type=csp."
+llms_description: "CSP and Reporting API reports, since server 2.13.0: event type csp. POST /csp or /csp/<project>; also any POST with Content-Type application/csp-report or application/reports+json not claimed by another module. Formats: report-uri (application/csp-report, one report) and Reporting API (application/reports+json, a list: csp-violation, deprecation, intervention…), one event per request. Project: /csp/<project>, csp:<project>@host userinfo (curl/scripts only; browsers drop userinfo), or the X-Buggregator-Project header alone; order path > userinfo > header; a new name creates the project. CORS preflight answered (204, *). Limits: body 1 MB; empty list or non-report JSON → 400. Off: modules.csp: false or leave csp out of CLIENT_SUPPORTED_EVENTS. report-to needs https on both sides (app and Buggregator: a TLS proxy in front, certificate trusted by the browser); over plain http, http://localhost included, Chrome drops the reports silently: use report-uri alone (with both in the policy Chrome ignores report-uri). Deprecation/intervention reports go only to the endpoint named default. API: GET /api/events?type=csp."
 ---
 
 # CSP Reports
@@ -28,17 +28,20 @@ Content-Security-Policy-Report-Only: default-src 'self'; report-uri http://local
 
 ### report-to (Reporting API)
 
-The newer way. One header names the endpoints, the policy points at one of them:
+The newer way. It works only over https, so put Buggregator behind a proxy with TLS first: see
+[Reverse proxy](/guides/reverse-proxy). One header names the endpoints, the policy points at one of them:
 
 ```http
-Reporting-Endpoints: buggregator="http://localhost:8000/csp/shop", default="http://localhost:8000/csp/shop"
+Reporting-Endpoints: buggregator="https://buggregator.localhost/csp/shop", default="https://buggregator.localhost/csp/shop"
 Content-Security-Policy: default-src 'self'; report-to buggregator
 ```
 
 - The endpoint named `default` also gets the deprecation and intervention reports. Browsers send those only there.
-- `report-to` works only when both your app and the Buggregator address are https or `localhost`. Over plain http,
-  for example `http://buggregator:8000` from Docker, the browser drops the reports without an error. Use
-  `report-uri` there. You can set both.
+- Both your app and the Buggregator address must be https. On plain http, `http://localhost` included, Chrome drops
+  the reports without an error. Use `report-uri` there, without `report-to`: when a policy has both, Chrome ignores
+  `report-uri`.
+- The browser must trust the certificate of the Buggregator address. With a self-signed one it does not trust, Chrome
+  drops the reports too.
 
 ### Laravel
 
