@@ -428,7 +428,8 @@ Calls to language models are also kept as readable conversations, and the provid
 [LLM Inspector](/config/llm-inspector).
 
 You can send a captured call again or save it as curl, `.http` or HAR:
-[HTTP Dumps › Send a request again](/config/http-dumps#send-a-request-again).
+[HTTP Dumps › Send a request again](/config/http-dumps#send-a-request-again). For a call to a language model, give the
+API key again: the captured one is masked.
 
 ## Docker Compose example
 

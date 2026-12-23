@@ -65,7 +65,9 @@ and replay the same webhook, without asking the other service to send it again.
 It works for requests sent to Buggregator and for calls captured by the [HTTP proxy](/config/http-proxy).
 
 ::: warning It is a real request
-Replay sends the captured headers, passwords and tokens included. A replayed `POST` can charge a card or delete a record
+Replay sends the captured headers, passwords and tokens included. The exception is a call to a
+[language model](/config/llm-inspector): its API key is masked, so give it again, for example
+`{"headers": {"Authorization": "Bearer …"}}`. A replayed `POST` can charge a card or delete a record
 a second time.
 :::
 

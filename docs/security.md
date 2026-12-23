@@ -182,7 +182,8 @@ What goes with them:
 
 **Calls to language models.** Since server 2.23.0, prompts and answers of [model calls](/config/llm-inspector) are kept as
 they are. The provider's API key is masked in the HTTP dump of such a call. The proxy stores the headers of every other
-request unchanged, keys included.
+request unchanged, keys included. Clearing Sentry data does not remove these prompts and answers:
+`DELETE /api/genai/calls` does.
 
 In 2.10.0 and older, deleting an event left its Sentry error details in the database.
 
