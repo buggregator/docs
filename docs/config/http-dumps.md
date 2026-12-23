@@ -1,5 +1,5 @@
 ---
-llms_description: "HTTP request capture: method, URI, headers, cookies, POST data, uploaded files, a cURL command built from the request. Two trigger methods: HTTP auth (http-dump@host) or X-Buggregator-Event: http-dump header. Use cases: webhook development, API debugging. Since 2.23.0: POST /api/http-dump/{uuid}/replay (Content-Type: application/json; url, method, headers with null = remove, body; url required for a request sent to Buggregator itself; body required for a proxied call over 512 KB, a binary or a multipart body) sends it again with the captured credentials and stores a new dump with replayed_from; http_replay / HTTP_REPLAY / --http-replay any|public|off. GET /api/http-dumps/export?format=curl|http|har&uuids=a,b (max 100, credentials included). MCP: http_dump_replay, http_dump_export. For capturing both request and response, see HTTP Proxy on port 8080."
+llms_description: "HTTP request capture: method, URI, headers, cookies, POST data, uploaded files, a cURL command built from the request. Two trigger methods: HTTP auth (http-dump@host) or X-Buggregator-Event: http-dump header. Use cases: webhook development, API debugging. Since 2.23.0: POST /api/http-dump/{uuid}/replay (Content-Type: application/json; url, method, headers with null = remove, body; url required for a request sent to Buggregator itself; body required for a proxied call over 512 KB, a binary or a multipart body) sends it again with the captured credentials and stores a new dump with replayed_from; a language model call is stored with its API key masked: give the key in headers (Gemini ?key=: in url) or null, else 422 and nothing is sent; http_replay / HTTP_REPLAY / --http-replay any|public|off. GET /api/http-dumps/export?format=curl|http|har&uuids=a,b (max 100, credentials included). MCP: http_dump_replay, http_dump_export. For capturing both request and response, see HTTP Proxy on port 8080."
 ---
 
 # HTTP Dumps — Request Inspection
@@ -66,10 +66,8 @@ It works for requests sent to Buggregator and for calls captured by the [HTTP pr
 
 ::: warning It is a real request
 Replay sends the captured headers, passwords and tokens included. The exception is a call to a
-[language model](/config/llm-inspector): its API key is masked, so give it again, for example
-`{"headers": {"Authorization": "Bearer …"}}` for OpenAI. Anthropic takes the key in `x-api-key`, Gemini in
-`x-goog-api-key`. A replayed `POST` can charge a card or delete a record
-a second time.
+[language model](/config/llm-inspector): its API key is stored masked, see [below](#a-call-to-a-language-model). A replayed
+`POST` can charge a card or delete a record a second time.
 :::
 
 A call captured by the proxy goes to the same URL again. `<uuid>` is the event's id:
@@ -104,6 +102,21 @@ status of the replay call is still `200`.
 - Redirects are not followed: you get the `3xx` answer itself.
 - [Proxy rules](/config/http-proxy#proxy-rules-fake-answers-delays-broken-connections) do not act on a replay.
 - The answer must start within 30 seconds and end within 60.
+
+### A call to a language model
+
+The API key of such a call is masked in its dump. Give the key again, or the replay is refused with `422` and nothing is
+sent:
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/http-dump/<uuid>/replay \
+  -H 'Content-Type: application/json' \
+  -d '{"headers": {"Authorization": "Bearer '$OPENAI_API_KEY'"}}'
+```
+
+OpenAI takes the key in `Authorization`, Anthropic in `x-api-key`, Gemini in `x-goog-api-key`. If Gemini's key was in the
+URL (`?key=…`), give the whole `url` with the key. To send the call without a key, set the header to `null`. The key you
+give is masked in the new dump.
 
 ### Where it may connect
 

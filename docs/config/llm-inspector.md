@@ -1,5 +1,5 @@
 ---
-llms_description: "LLM inspector: every call your app makes to OpenAI, Anthropic, Gemini or Ollama, with prompt, answer, tools, tokens and estimated cost. Since server 2.23.0, module genai, on by default (modules.genai: false = off; with CLIENT_SUPPORTED_EVENTS set, add genai). Way 1, HTTP proxy :8080: OpenAI Chat Completions and Responses + compatible servers, Anthropic Messages, Gemini generateContent/streamGenerateContent, Ollama /api/chat and /api/generate; HTTPS needs the proxy's CA trusted or the check off. Python: openai/anthropic DefaultHttpxClient(proxy=...); Node 22.21+/24+: NODE_USE_ENV_PROXY=1 + HTTP_PROXY/HTTPS_PROXY; NO_PROXY skips localhost. Way 2, spans with gen_ai.* attributes through the Sentry SDK or OTLP (needs the sentry module); messages only when the SDK records prompts (sentry-sdk 2 for Python: send_default_pii=True; 3 records them by default and fails with TypeError on that option); OTel log events not read; agent, workflow, tool spans skipped. Seen both ways = one row, matched by the answer's id, tokens, prompt, or the trace header of the request (sentry-trace, traceparent) with model and time; two rows only when none fits. OpenAI chat streams report tokens only with stream_options.include_usage=true. cost_usd = USD estimate, null when model, provider, tier or tokens are unknown, also for proxied calls to compatible servers on other hosts and for cut answers; a span is priced by the provider it names; genai.prices in buggregator.yaml (model with *, provider, input, output, cache_read, cache_write per million tokens; first match wins). input_tokens includes cached + cache write, output_tokens includes reasoning. API: GET/DELETE /api/genai/calls (project, provider, model, source, service, trace_id, conversation_id, event_uuid, q, has_error, has_tool_calls, from, to, window, page, limit 50 max 500), GET /api/genai/calls/{id}, GET /api/genai/stats. MCP: genai_calls_list, genai_call_get, genai_stats. Provider keys masked in the HTTP dumps of these calls only, so a replay needs the key again in headers; prompts and answers stored as sent. Not covered: embeddings, images, audio, realtime WebSocket, Bedrock, Vertex gRPC."
+llms_description: "LLM inspector: every call your app makes to OpenAI, Anthropic, Gemini or Ollama, with prompt, answer, tools, tokens and estimated cost. Since server 2.23.0, module genai, on by default (modules.genai: false = off; with CLIENT_SUPPORTED_EVENTS set, add genai). Way 1, HTTP proxy :8080: OpenAI Chat Completions and Responses + compatible servers, Anthropic Messages, Gemini generateContent/streamGenerateContent, Ollama /api/chat and /api/generate; HTTPS needs the proxy's CA trusted or the check off. Python: openai/anthropic DefaultHttpxClient(proxy=...); Node 22.21+/24+: NODE_USE_ENV_PROXY=1 + HTTP_PROXY/HTTPS_PROXY; NO_PROXY skips localhost. Way 2, spans with gen_ai.* attributes through the Sentry SDK or OTLP (needs the sentry module); messages only when the SDK records prompts (sentry-sdk 2 for Python: send_default_pii=True; 3 records them by default and fails with TypeError on that option); OTel log events not read; agent, workflow, tool spans skipped. Seen both ways = one row, matched by the answer's id, tokens, prompt, or the trace header of the request (sentry-trace, traceparent) with model and time; two rows only when none fits. OpenTelemetry for Python: opentelemetry-instrumentation-genai-openai (pre-release) + OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=span_only (true records no content). Calls met by a proxy rule are recorded too (a made-up answer with tokens gets a price; reset/timeout = status_code 0 + error). GET /api/assert/no-errors?include=proxy_5xx fails on model calls through the proxy with a 5xx or no answer; not on 429, errors inside a 200 stream, span-only calls, proxy rules' own answers, replays. OpenAI chat streams report tokens only with stream_options.include_usage=true. cost_usd = USD estimate, null when model, provider, tier or tokens are unknown, also for proxied calls to compatible servers on other hosts and for cut answers; a span is priced by the provider it names; genai.prices in buggregator.yaml (model with *, provider, input, output, cache_read, cache_write per million tokens; first match wins). input_tokens includes cached + cache write, output_tokens includes reasoning. API: GET/DELETE /api/genai/calls (project, provider, model, source, service, trace_id, conversation_id, event_uuid, q, has_error, has_tool_calls, from, to, window, page, limit 50 max 500), GET /api/genai/calls/{id}, GET /api/genai/stats. MCP: genai_calls_list, genai_call_get, genai_stats. Provider keys masked in the HTTP dumps of these calls only, so a replay needs the key again in headers (else 422, nothing sent), or null to send without it; its dump is masked too and it is no inspector row; prompts and answers stored as sent. Not covered: embeddings, images, audio, realtime WebSocket, Bedrock, Vertex gRPC."
 ---
 
 # LLM Inspector — Calls to Language Models
@@ -105,6 +105,49 @@ others.
 Many systems set `NO_PROXY=localhost,127.0.0.1`. Calls to these addresses then go around the proxy, for example to
 Ollama on `http://127.0.0.1:11434`. Start the app with an empty `NO_PROXY`.
 
+### Test a failing model
+
+A [proxy rule](/config/http-proxy#proxy-rules-fake-answers-delays-broken-connections) can answer in place of the provider,
+slow a call down or break it. Example: OpenAI says you sent too many requests, and you check that your app tries again:
+
+```yaml
+# buggregator.yaml
+proxy_rules:
+  - name: OpenAI rate limit
+    host: api.openai.com
+    path: /v1/chat/completions
+    status: 429
+    headers: { Content-Type: application/json }
+    body: '{"error": {"message": "Rate limit reached", "type": "rate_limit_error"}}'
+```
+
+These calls are recorded like any other:
+
+- **An answer from a rule** is read like the provider's. If it reports tokens, they get a price, although the provider was
+  never called and bills nothing.
+- **A call the rule drops or never answers** has `status_code` `0` and an `error`, such as `connection reset by a proxy rule`.
+
+To find the rule that acted, open the call's HTTP dump: `event_uuid` is its id, and `proxy_rule` in it names the rule.
+
+### Fail a test when a model call fails
+
+`GET /api/assert/no-errors?include=proxy_5xx` answers `"ok": false` when a call through the proxy got a `5xx` or no answer.
+Model calls count too:
+
+```bash
+curl 'http://127.0.0.1:8000/api/assert/no-errors?include=proxy_5xx'
+```
+
+It does not count:
+
+- a `4xx`, such as `429` for too many requests;
+- an error the provider sends inside a stream that began with `200`;
+- calls known only from spans;
+- an answer or a failure made by a proxy rule: your test asked for it;
+- a replay.
+
+For all failed calls, ask the inspector: `GET /api/genai/calls?has_error=true`.
+
 ## Way 2: spans from Sentry or OpenTelemetry
 
 AI integrations of the Sentry SDK and OpenTelemetry describe each model call as a span with `gen_ai.*` attributes. Send
@@ -127,13 +170,36 @@ sentry_sdk.init(
 In version 3 of this SDK, leave out `send_default_pii`: the app stops with a `TypeError` on it. Version 3 records prompts and
 answers by default.
 
-For OpenTelemetry, see how your instrumentation turns on message
-content, and have it put the content on the span: content sent as OpenTelemetry **log** events is not read.
+### OpenTelemetry
+
+Add an instrumentation of your model's SDK, turn on message content, and send the spans to Buggregator. For OpenAI in
+Python, with packages that are pre-releases for now:
+
+```bash
+pip install --pre opentelemetry-distro opentelemetry-exporter-otlp-proto-http \
+  opentelemetry-instrumentation-genai-openai
+```
+
+Then start the app with these variables. The code stays as it is:
+
+```bash
+OTEL_SERVICE_NAME=support-bot \
+OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:8000 \
+OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf \
+OTEL_METRICS_EXPORTER=none \
+OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=span_only \
+opentelemetry-instrument python app.py
+```
+
+`span_only` puts prompts and answers on the span. With `true` this package records none. Other instrumentations may have
+their own switch. Have the content put on the span: content sent as OpenTelemetry **log** events is not read.
+
+### What counts as a call
 
 Spans of agents, workflows and tools are not calls. They repeat the tokens of the calls inside them, so counting them
 would double the cost.
 
-Try it without an SDK:
+### Try it without an SDK
 
 ```bash
 NOW=$(date +%s)
@@ -262,8 +328,11 @@ your assistant: "Why did the last agent run cost so much?"
 - **Prompts and answers are stored as they are**, with any personal data in them.
 - **API keys are masked** in the HTTP dump of a model call: `Bearer ***ijkl`. Other requests to the same provider, such
   as `/v1/embeddings`, keep the key in their dump. With the `genai` module off, every request does.
-- A [replay](/config/http-dumps#send-a-request-again) of a model call sends the masked key, and the provider refuses it.
-  Give the key again in `headers`.
+- A request that lacks a field its API requires is not taken for a model call: it is not in the inspector, and its dump keeps
+  the key. Example: a call to Anthropic without `max_tokens`.
+- A [replay](/config/http-dumps#send-a-request-again) of a model call needs the key again, in `headers`. Without it you get
+  `422`, and nothing is sent. The key you give is masked in the new dump too. A replay is not added to the inspector: it does not go
+  through the proxy.
 - Images and files in a message: only their type and size, not the bytes.
 - A text longer than 64 KB is cut. Of a conversation longer than about 1 MB, the oldest messages are left out;
   `omitted_messages` says how many.
