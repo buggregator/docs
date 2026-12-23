@@ -1,5 +1,5 @@
 ---
-llms_description: "End-to-end testing with Buggregator, since server 2.23.0. Flow: GET /api/events/cursor → {cursor,timestamp}; act; GET /api/events/wait?type=http-dump&q=order.paid&since=<cursor> → the event; GET /api/assert/no-errors?since=<cursor> → {ok,error_count,violations}. /api/events/wait: type required (* = any), project, since, q (every word somewhere in the payload's keys or values, any case), timeout (default 15s, max 60s), count (1-100), feed filters level, env, host, user, channel, release, trace, tag=name:value and not.*; without count the answer is the event, with count {data:[…]} oldest first; 408 on timeout, 400 on no type, a bad since/timeout/count, a tag that is not name:value, an unknown or an empty parameter (since= with an unset variable; same on the SMS wait and no-errors), since later than the server's clock (no-errors: also until before since); an unknown type is not an error, it ends in 408. Stored matches answer at once: always pass since. /api/assert/no-errors: since, until, project, include=sentry (default),monolog_error,proxy_5xx (comma-separated), fail_status=400..599 (default: always 200; with 417 curl -f fails); violations = first 100 {source,uuid,type,project,timestamp,message}; sentry = any level but debug, info, log, warning (no level counts); monolog_error = ERROR and above, by level_name or level >= 400; proxy_5xx = proxied or mock-forwarded calls with 5xx or no answer, not a mock rule's own 500, and the HTTP proxy knows no project, so with project it also checks all proxied calls in default; module off → 400. SMS: /api/sms/messages/wait (to, from, message_contains, gateway, project, since, timeout, count), /api/sms/message/{uuid}/codes?pattern=. Mail: /api/smtp/messages/wait. Not seen by wait: traces, spans, Sentry logs and metrics. Numeric project in a Sentry DSN is stored as default. SDKs may send late: settle or a short pause before the check. Auth on: header X-Auth-Token. Clients: Go testing/bgtest, sdk/js, sdk/php in buggregator/server, read BUGGREGATOR_URL and BUGGREGATOR_TOKEN; the JS and PHP ones are not on npm or Packagist: copy the folder."
+llms_description: "End-to-end testing with Buggregator, since server 2.23.0. Flow: GET /api/events/cursor → {cursor,timestamp}; act; GET /api/events/wait?type=http-dump&q=order.paid&since=<cursor> → the event; GET /api/assert/no-errors?since=<cursor> → {ok,error_count,violations}. /api/events/wait: type required (* = any), project, since, q (every word somewhere in the payload's keys or values, any case), timeout (default 15s, max 60s), count (1-100), feed filters level, env, host, user, channel, release, trace, tag=name:value and not.*; without count the answer is the event, with count {data:[…]} oldest first (the newest N if more are stored); 408 on timeout, 400 on no type, a bad since/timeout/count, a tag that is not name:value, an unknown or an empty parameter (since= with an unset variable; same on the SMS wait and no-errors), since later than the server's clock (no-errors: also until before since); an unknown type is not an error, it ends in 408. Stored matches answer at once: always pass since. /api/assert/no-errors: since, until, project, include=sentry (default),monolog_error,proxy_5xx (comma-separated), fail_status=400..599 (default: always 200; with 417 curl -f fails); violations = first 100 {source,uuid,type,project,timestamp,message}; sentry = any level but debug, info, log, warning (no level counts); monolog_error = ERROR and above, by level_name or level >= 400; proxy_5xx = proxied or mock-forwarded calls with 5xx or no answer, not a mock rule's own 500, and the HTTP proxy knows no project, so with project it also checks all proxied calls in default; module off → 400. SMS: /api/sms/messages/wait (to, from, message_contains, gateway, project, since, timeout, count), /api/sms/message/{uuid}/codes?pattern=. Mail: /api/smtp/messages/wait. Not seen by wait: traces, spans, Sentry logs and metrics. Numeric project in a Sentry DSN is stored as default. SDKs may send late: settle or a short pause before the check. Auth on: header X-Auth-Token. Clients: Go testing/bgtest, sdk/js, sdk/php in buggregator/server, read BUGGREGATOR_URL and BUGGREGATOR_TOKEN; the JS and PHP ones are not on npm or Packagist: copy the folder (ES module; Jest must transform it: Babel preset-env, or ts-jest/presets/js-with-ts + allowJs)."
 ---
 
 # End-to-End Testing
@@ -61,7 +61,7 @@ an earlier test can match.
 | `q` | Words to find in the event. Every word must be there, in any order and any case |
 | `project` | Only events of this [project](/config/projects) |
 | `timeout` | How long to wait: `10s`, `500ms` or plain seconds. Default `15s`, at most `60s` |
-| `count` | Wait for this many events, 1 to 100 |
+| `count` | Wait for this many events, 1 to 100. If more are stored already, you get the newest ones |
 | `level`, `env`, `host`, `user`, `channel`, `release`, `trace`, `tag` | The [feed filters](/config/feed-filters#filter-through-the-api), also with `not.` in front |
 
 `q` reads the whole event, field names included. Example: `q=order.paid 1042` finds the webhook with the body
@@ -229,6 +229,12 @@ test('sign up', async ({ page }) => {
   await bg.expectNoErrors({ since, settle: 500 });
 });
 ```
+
+The example is for Playwright. In Vitest the folder works as is. Jest must also transform it, because the client is an
+ES module:
+
+- with Babel, use `@babel/preset-env`;
+- with `ts-jest`, use the preset `ts-jest/presets/js-with-ts` and set `allowJs: true` in `tsconfig.json`.
 
 ### PHPUnit, Pest
 
