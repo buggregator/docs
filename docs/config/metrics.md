@@ -46,7 +46,14 @@ docker run --pull always \
   ghcr.io/buggregator/server:latest
 ```
 
-Access metrics at `http://127.0.0.1:8000/metrics`.
+Access metrics at `http://127.0.0.1:8000/metrics`. To see the text yourself, use `curl`:
+
+```bash
+curl http://127.0.0.1:8000/metrics
+```
+
+Since v2.23.0, a browser that opens this address gets the **Metrics** page of the UI instead of the text. Prometheus,
+`curl` and other clients still get the text, so your scrape config stays the same.
 
 > **With SSO on**, `/metrics` on the main port stays open: Prometheus scrapes it without a login. It shows only
 > counters and gauges (event counts by type, HTTP requests, connections), no event content. To keep it off the
@@ -74,7 +81,7 @@ docker run --pull always \
   ghcr.io/buggregator/server:latest
 ```
 
-Access metrics at `http://127.0.0.1:9090/metrics`.
+Access metrics at `http://127.0.0.1:9090/metrics`. Here everyone gets the text, a browser included.
 
 ## Metric Format
 
