@@ -18,6 +18,8 @@ full request/response pairs without changing your application code. Just point y
 - **Response inspection** — view response bodies with syntax highlighting (JSON, HTML, XML) and an interactive JSON tree view.
 - **Performance monitoring** — see response times for every external call your app makes.
 - **Failure testing** — make an API slow, answer `429` or drop the connection, with [proxy rules](#proxy-rules-fake-answers-delays-broken-connections).
+- **LLM calls** — prompts, answers, tokens and cost of calls to OpenAI, Anthropic, Gemini and Ollama: see
+  [LLM Inspector](/config/llm-inspector). Since server v2.23.0.
 - **No code changes** — configure the proxy at the HTTP client level; your application logic stays untouched.
 
 ## What you see in the UI
@@ -421,6 +423,9 @@ With `DATABASE_DSN: /data/buggregator.db` on that volume you do not need `PROXY_
 5. The event appears in the Buggregator UI in real time via WebSocket.
 
 A client that skips certificate verification (`InsecureSkipVerify`, `verify: false`, `-k`) needs no CA installed.
+
+Calls to language models are also kept as readable conversations, and the provider's API key is masked in their dump:
+[LLM Inspector](/config/llm-inspector).
 
 You can send a captured call again or save it as curl, `.http` or HAR:
 [HTTP Dumps › Send a request again](/config/http-dumps#send-a-request-again).

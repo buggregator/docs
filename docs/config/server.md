@@ -91,6 +91,15 @@ modules:
   html: true
   http-dump: true
   profiler: true
+  genai: true                         # LLM calls, since server 2.23.0
+
+# Prices of language models the built-in list lacks (since server 2.23.0),
+# USD per million tokens, see /config/llm-inspector#your-own-prices
+# genai:
+#   prices:
+#     - model: my-model*
+#       input: 0.5
+#       output: 1.5
 
 # Prometheus metrics
 metrics:
@@ -340,7 +349,7 @@ In `buggregator.yaml`: `proxy_ca_dir` and `http_replay`.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `CLIENT_SUPPORTED_EVENTS` | all | Comma-separated list of enabled module types (e.g., `sentry,ray,smtp`) |
+| `CLIENT_SUPPORTED_EVENTS` | all | Comma-separated list of enabled module types (e.g., `sentry,ray,smtp`). Only these are on: add `genai` for the [LLM Inspector](/config/llm-inspector) (since 2.23.0) |
 
 ### Metrics
 

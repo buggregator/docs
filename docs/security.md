@@ -180,6 +180,10 @@ What goes with them:
 - Clearing events by hand does not remove Sentry logs, metrics and traces. Remove those with **Clear** on the
   Sentry page or `DELETE /api/sentry/all` (see [Sentry → Clearing data](/config/sentry#clearing-data)).
 
+**Calls to language models.** Since server 2.23.0, prompts and answers of [model calls](/config/llm-inspector) are kept as
+they are. The provider's API key is masked in the HTTP dump of such a call. The proxy stores the headers of every other
+request unchanged, keys included.
+
 In 2.10.0 and older, deleting an event left its Sentry error details in the database.
 
 ## Versions

@@ -99,6 +99,9 @@ Next to the data from Sentry SDKs:
 
 OTel data creates no cards in the main event feed.
 
+Spans with `gen_ai.*` attributes also become model calls with tokens and cost: see
+[LLM Inspector](./llm-inspector.md#way-2-spans-from-sentry-or-opentelemetry). Since server 2.23.0.
+
 How OTel fields show up:
 
 | OTel | In Buggregator |
