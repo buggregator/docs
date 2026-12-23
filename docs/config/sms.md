@@ -100,16 +100,19 @@ one-time code.
 | **Encoding** | `GSM-7` (the basic SMS alphabet) or `Unicode`, and the characters that made it Unicode |
 | **Code** | The one-time code, with a copy button, and whether a short notification shows it |
 | **Link** | How many links there are, and whether they open over `https` |
-| **Sender** | A phone number, a name or nothing. A name can have up to 11 characters, and nobody can reply to it: you get a warning when the text asks to reply |
+| **Sender** | A phone number, a name, a Twilio Messaging Service, a channel address such as `whatsapp:+15550001111`, or nothing. A name can have up to 11 characters, and nobody can reply to it: you get a warning when the text has the word `reply` |
 
 One character can make an SMS more expensive. A part holds 160 characters of the basic alphabet, but only 70 if a single
 character is outside it, such as the curly quote `’` or an emoji. A longer text is cut into parts of 153 or 67. If plain
 quotes or dashes would save parts, **Encoding** says so.
 
+A few characters of the basic alphabet, `€ [ ] { } ~ ^ \ |`, take two places each. Example: for `5€`, **Length** says
+«2 characters, sent as 3».
+
 Below the phones, **Text** marks where a short notification ends on each phone and where each new part starts.
 
-A code is 4 to 8 digits in a text that also has a word like `code`, `PIN`, `OTP` or `password`. Without such a word,
-the digits can be an order number, so they are not marked.
+A code is 4 to 8 digits in a text that also has a word like `code`, `PIN`, `OTP` or `password`, in English or
+Russian. Without such a word, the digits can be an order number, so they are not marked.
 
 ### Warnings
 
@@ -135,7 +138,7 @@ Since server 2.23.0, `q` finds SMS by sender, recipient and text. Write `+` as `
 curl "http://127.0.0.1:8000/api/events/preview?type=sms&window=all&q=%2B15550002222"
 ```
 
-SMS stored before the upgrade to 2.23.0 are not found this way.
+If you upgrade from 2.14.0 or later, SMS stored before the upgrade are not found this way.
 
 ## Supported providers
 
