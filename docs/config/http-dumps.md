@@ -105,8 +105,8 @@ status of the replay call is still `200`.
 
 ### A call to a language model
 
-The API key of such a call is masked in its dump. Give the key again, or the replay is refused with `422` and nothing is
-sent:
+The API key of such a call is masked in its dump. If the call had a key, give it again, or the replay is
+refused with `422` and nothing is sent:
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/http-dump/<uuid>/replay \

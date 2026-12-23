@@ -132,11 +132,19 @@ To find the rule that acted, open the call's HTTP dump: `event_uuid` is its id, 
 ### Fail a test when a model call fails
 
 `GET /api/assert/no-errors?include=proxy_5xx` answers `"ok": false` when a call through the proxy got a `5xx` or no answer.
-Model calls count too:
+Model calls count too. Take a cursor before the test, and check only what came after it:
 
 ```bash
-curl 'http://127.0.0.1:8000/api/assert/no-errors?include=proxy_5xx'
+CURSOR=$(curl -s http://127.0.0.1:8000/api/events/cursor | jq -r .cursor)
+
+# … run the test …
+
+curl --fail-with-body -G http://127.0.0.1:8000/api/assert/no-errors \
+  --data-urlencode "since=$CURSOR" -d include=proxy_5xx -d fail_status=500
 ```
+
+Without `since`, all stored calls are checked, old ones too. Without `fail_status`, the HTTP status is `200` even when there
+are errors, and the command does not fail your CI job. `--fail-with-body` needs curl 7.76 or newer.
 
 It does not count:
 
@@ -331,8 +339,8 @@ your assistant: "Why did the last agent run cost so much?"
 - A request that lacks a field its API requires, such as `max_tokens` for Anthropic, is kept with the provider's error, and
   its key is masked. This holds for the providers' own hosts, such as `api.anthropic.com`. On any other host, such as your own
   gateway, it is not taken for a model call: it is not in the inspector, and its dump keeps the key.
-- A [replay](/config/http-dumps#send-a-request-again) of a model call needs the key again, in `headers`. Without it you get
-  `422`, and nothing is sent. The key you give is masked in the new dump too. A replay is not added to the inspector: it does not go
+- A [replay](/config/http-dumps#send-a-request-again) of a model call that had a key needs the key again: in `headers`, or in
+  `url` when Gemini's key was there. Without it you get `422`, and nothing is sent. The key you give is masked in the new dump too. A replay is not added to the inspector: it does not go
   through the proxy.
 - Images and files in a message: only their type and size, not the bytes.
 - A text longer than 64 KB is cut. Of a conversation longer than about 1 MB, the oldest messages are left out;
