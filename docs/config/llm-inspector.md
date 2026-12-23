@@ -328,8 +328,9 @@ your assistant: "Why did the last agent run cost so much?"
 - **Prompts and answers are stored as they are**, with any personal data in them.
 - **API keys are masked** in the HTTP dump of a model call: `Bearer ***ijkl`. Other requests to the same provider, such
   as `/v1/embeddings`, keep the key in their dump. With the `genai` module off, every request does.
-- A request that lacks a field its API requires is not taken for a model call: it is not in the inspector, and its dump keeps
-  the key. Example: a call to Anthropic without `max_tokens`.
+- A request that lacks a field its API requires, such as `max_tokens` for Anthropic, is kept with the provider's error, and
+  its key is masked. This holds for the providers' own hosts, such as `api.anthropic.com`. On any other host, such as your own
+  gateway, it is not taken for a model call: it is not in the inspector, and its dump keeps the key.
 - A [replay](/config/http-dumps#send-a-request-again) of a model call needs the key again, in `headers`. Without it you get
   `422`, and nothing is sent. The key you give is masked in the new dump too. A replay is not added to the inspector: it does not go
   through the proxy.
