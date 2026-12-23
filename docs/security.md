@@ -182,8 +182,14 @@ What goes with them:
 
 **Calls to language models.** Since server 2.23.0, prompts and answers of [model calls](/config/llm-inspector) are kept as
 they are. The provider's API key is masked in the HTTP dump of such a call. The proxy stores the headers of every other
-request unchanged, keys included. Clearing Sentry data does not remove these prompts and answers:
-`DELETE /api/genai/calls` does.
+request unchanged, keys included.
+
+The same prompt can be kept in up to three places. To remove it, clear each one:
+
+- the LLM inspector: `DELETE /api/genai/calls`;
+- the HTTP dump of a call that went through the proxy: delete the dump;
+- the trace of a call that came as a span: `DELETE /api/sentry/all`. It clears the Sentry and OpenTelemetry
+  data of every project; add `?project=shop` for one. See [Sentry → Clearing data](/config/sentry#clearing-data).
 
 In 2.10.0 and older, deleting an event left its Sentry error details in the database.
 

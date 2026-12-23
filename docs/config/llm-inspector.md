@@ -29,7 +29,7 @@ The records stay in your Buggregator. It is on by default, since server v2.23.0.
 | Place in a trace | when the request has a trace header | yes |
 
 You can use both. A call seen both ways becomes one record, matched by the id of the answer, the tokens, the prompt or
-the trace. You see two only when none of these fits. Example: the call failed, the SDK does not record prompts, and the
+the trace. You usually see two only when none of these fits. Example: the call failed, the SDK does not record prompts, and the
 request has no trace header (`sentry-trace` or `traceparent`).
 
 ## Way 1: the HTTP proxy
