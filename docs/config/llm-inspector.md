@@ -1,5 +1,5 @@
 ---
-llms_description: "LLM inspector: every call your app makes to OpenAI, Anthropic, Gemini or Ollama, with prompt, answer, tools, tokens and estimated cost. Since server 2.23.0, module genai, on by default (modules.genai: false = off; with CLIENT_SUPPORTED_EVENTS set, add genai). Way 1, HTTP proxy :8080: OpenAI Chat Completions and Responses + compatible servers, Anthropic Messages, Gemini generateContent/streamGenerateContent, Ollama /api/chat and /api/generate; HTTPS needs the proxy's CA trusted or the check off. Python: openai/anthropic DefaultHttpxClient(proxy=...); Node 22.21+/24+: NODE_USE_ENV_PROXY=1 + HTTP_PROXY/HTTPS_PROXY; NO_PROXY skips localhost. Way 2, spans with gen_ai.* attributes through the Sentry SDK or OTLP (needs the sentry module); messages only when the SDK records prompts (sentry-sdk 2 for Python: send_default_pii=True; 3 records them by default and fails with TypeError on that option); OTel log events not read; agent, workflow, tool spans skipped. Seen both ways = one row, matched by the answer's id, tokens, prompt, or the trace header of the request (sentry-trace, traceparent) with model and time; two rows only when none fits. OpenTelemetry for Python: opentelemetry-instrumentation-genai-openai (pre-release) + OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=span_only (true records no content). Calls met by a proxy rule are recorded too (a made-up answer with tokens gets a price; reset/timeout = status_code 0 + error). GET /api/assert/no-errors?include=proxy_5xx fails on model calls through the proxy with a 5xx or no answer; not on 429, errors inside a 200 stream, span-only calls, proxy rules' own answers, replays. OpenAI chat streams report tokens only with stream_options.include_usage=true. cost_usd = USD estimate, null when model, provider, tier or tokens are unknown, also for proxied calls to compatible servers on other hosts and for cut answers; a span is priced by the provider it names; genai.prices in buggregator.yaml (model with *, provider, input, output, cache_read, cache_write per million tokens; first match wins). input_tokens includes cached + cache write, output_tokens includes reasoning. API: GET/DELETE /api/genai/calls (project, provider, model, source, service, trace_id, conversation_id, event_uuid, q, has_error, has_tool_calls, from, to, window, page, limit 50 max 500), GET /api/genai/calls/{id}, GET /api/genai/stats. MCP: genai_calls_list, genai_call_get, genai_stats. Provider keys masked in the HTTP dumps of these calls only, so a replay needs the key again in headers (else 422, nothing sent), or null to send without it; its dump is masked too and it is no inspector row; prompts and answers stored as sent. Not covered: embeddings, images, audio, realtime WebSocket, Bedrock, Vertex gRPC."
+llms_description: "LLM inspector: every call your app makes to OpenAI, Anthropic, Gemini or Ollama, with prompt, answer, tools, tokens and estimated cost; calls that continue each other are one chat (UI: LLM calls, /llm-calls, a chat at /llm-calls/chat/<id>). Since server 2.23.0, module genai, on by default (modules.genai: false = off; with CLIENT_SUPPORTED_EVENTS set, add genai). Way 1, HTTP proxy :8080: OpenAI Chat Completions and Responses + compatible servers, Anthropic Messages, Gemini generateContent/streamGenerateContent, Ollama /api/chat and /api/generate; HTTPS needs the proxy's CA trusted or the check off. Python: openai/anthropic DefaultHttpxClient(proxy=...); Node 22.21+/24+: NODE_USE_ENV_PROXY=1 + HTTP_PROXY/HTTPS_PROXY; NO_PROXY skips localhost. Way 2, spans with gen_ai.* attributes through the Sentry SDK or OTLP (needs the sentry module); messages only when the SDK records prompts (sentry-sdk 2 for Python: send_default_pii=True; 3 records them by default and fails with TypeError on that option); OTel log events not read; agent, workflow, tool spans skipped. Seen both ways = one row, matched by the answer's id, tokens, prompt, or the trace header of the request (sentry-trace, traceparent) with model and time; two rows only when none fits. OpenTelemetry for Python: opentelemetry-instrumentation-genai-openai (pre-release) + OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=span_only (true records no content). Calls met by a proxy rule are recorded too (a made-up answer with tokens gets a price; reset/timeout = status_code 0 + error). GET /api/assert/no-errors?include=proxy_5xx fails on model calls through the proxy with a 5xx or no answer; not on 429, errors inside a 200 stream, span-only calls, proxy rules' own answers, replays. OpenAI chat streams report tokens only with stream_options.include_usage=true. cost_usd = USD estimate, null when model, provider, tier or tokens are unknown, also for proxied calls to compatible servers on other hosts and for cut answers; a span is priced by the provider it names; genai.prices in buggregator.yaml (model with *, provider, input, output, cache_read, cache_write per million tokens; first match wins). input_tokens includes cached + cache write, output_tokens includes reasoning. Chats, within one project, first rule that fits: same conversation id (gen_ai.conversation.id of a span, conversation of OpenAI Responses) > previous_response_id > history (messages begin with the messages + answer of an earlier call; system prompt, model, white space may differ) > shortened history (a kept message + answer with a tool call id or 200+ characters); else a chat of its own; a shared trace does not link. Set the id: sentry_sdk.ai.set_conversation_id(id), Sentry.setConversationId(id), or the span attribute; nothing for the proxy alone. First question again = retry only within 2 min of its failure, same system prompt, no other trace. Limits: spans without prompts and id = one-call chats; only the first of n answers is followed; two chats with the same first question + answer begun over 10 min apart may both go on in the newer one. API: GET /api/genai/chats (filters of /calls; a chat matches by any of its calls, numbers cover all; matched_calls), /api/genai/chats/{id} (id of the chat or of any call; turns[] with parent_id and link first|next|retry|fork), /api/genai/chats/{id}/messages (offset, limit 50 max 200, around=<call id>; per call system, new_messages, output). GET/DELETE /api/genai/calls (project, provider, model, source, service, trace_id, conversation_id, chat_id, event_uuid, q, has_error, has_tool_calls, from, to, window, page, limit 50 max 500), GET /api/genai/calls/{id}, GET /api/genai/stats (by=chat: all calls of the matching chats; total.chats). MCP: genai_chats_list, genai_chat_get, genai_calls_list, genai_call_get, genai_stats. Provider keys masked in the HTTP dumps of these calls only, so a replay needs the key again in headers (else 422, nothing sent), or null to send without it; its dump is masked too and it is no inspector row; prompts and answers stored as sent. Not covered: embeddings, images, audio, realtime WebSocket, Bedrock, Vertex gRPC."
 ---
 
 # LLM Inspector — Calls to Language Models
@@ -13,11 +13,13 @@ Buggregator keeps each call to OpenAI, Anthropic, Gemini or Ollama as one record
 - how long it took, and the time to the first token of a streamed answer;
 - the error, if it failed.
 
-Example: a support bot answers a question in three calls. You see all three, which one called `get_weather`, and what
-they cost together.
+Calls that continue each other are one [chat](#chats): you read the whole conversation once, with every call at its place.
 
-The records stay in your Buggregator. It is on by default, since server v2.23.0. Read the calls through the
-[API](#api) or let your [AI assistant](#for-ai-assistants) read them.
+Example: a support bot answers a question in three calls. You see all three in one chat, which one called `get_weather`, and
+what they cost together.
+
+The records stay in your Buggregator. It is on by default, since server v2.23.0. Read the calls on the **LLM calls** page,
+through the [API](#api), or let your [AI assistant](#for-ai-assistants) read them.
 
 ## Two ways to send calls
 
@@ -234,6 +236,80 @@ curl 'http://127.0.0.1:8000/api/genai/calls?service=support-bot'
 
 The answer has `"cost_usd": 0.000291`.
 
+## Chats
+
+An app sends the whole history again with every call. Buggregator puts the calls that continue each other into one chat, so
+you read each message once. An agent run is a chat too: the model asks for a tool, the app sends the result, and so on.
+
+Open **LLM calls** in the menu. Each row is a chat: its first prompt and last answer, the number of calls, models, tokens, cost
+and errors. Click it to read the whole conversation:
+
+![A chat with a model: the conversation on the left, its calls on the right](/images/llm-chat.webp)
+
+- **Every call stands at its place in the text**, with its tokens, cost and time. Click it for its settings, the tools it had,
+  all the messages it sent, and links to its HTTP dump and trace.
+- **A tool call and its result** are one block.
+- **A retry** is the same request sent again, for example after a `429`. It is marked `retry of #3`, and the question is not
+  shown twice.
+- **A fork** is a second way on from the same answer. Example: the app asks for a text, then for a German version of it, and
+  separately for a French one. You switch between the branches.
+
+The tokens of a chat are the sum of its calls. The history counts again in each call, as the provider bills it.
+
+### How calls find their chat
+
+The first rule that fits decides. Only calls of one project are put together:
+
+1. **A conversation id.** All calls with the same id are one chat. It is `gen_ai.conversation.id` of a span, or `conversation`
+   of an OpenAI Responses call.
+2. **`previous_response_id`** of an OpenAI Responses call: it continues the call that gave that answer.
+3. **The history.** A call continues another one when its messages begin with that call's messages and answer. The system
+   prompt, the model and white space may differ.
+
+A call that fits nothing starts its own chat. A shared trace is not enough: one request of your app may hold several chats.
+
+### Give a chat its id
+
+Most apps need nothing: the history is enough. Set an id when your app shortens or rewrites the history, or when its spans
+have no prompts. With the Sentry SDK, set it before the calls to the model, in each request of your app:
+
+```python
+from sentry_sdk.ai import set_conversation_id
+
+set_conversation_id('order-1057')
+```
+
+```js
+import * as Sentry from '@sentry/node'
+
+Sentry.setConversationId('order-1057')
+```
+
+With OpenTelemetry, put the attribute `gen_ai.conversation.id` on the span of the model call.
+
+The HTTP proxy alone has no setting for the id. If the same call also comes as a span, the id of the span counts.
+
+### When a chat is split or mixed
+
+Some calls stay apart although they belong together:
+
+- spans without prompts and without a conversation id: each is a chat of one call;
+- a history whose old messages were replaced by a summary. It is still linked when a recent message and its answer are kept
+  as they were, and they have a tool call id or at least 200 characters together;
+- the first answer failed or was cut off, and the app goes on with another text than the one Buggregator saw;
+- the app asked for several first answers at once (`n` above 1) and goes on from another one than the first.
+
+The first question sent again counts as a retry only within 2 minutes after it failed, with the same system prompt and not
+from another trace. Otherwise it is a new chat.
+
+Two chats can also be mixed up:
+
+- They began with the same question and the same answer, more than 10 minutes apart, and both go on later. Both then go on in
+  the newer chat, one of them as a fork. Different system prompts or traces prevent this.
+- The history was shortened, and the provider numbers tool calls from the start in every chat instead of giving unique ids.
+
+A conversation id prevents all of these.
+
 ## Tokens
 
 Tokens are what the provider reports. `null` means it reported none.
@@ -290,6 +366,9 @@ With [SSO](/config/sso) on, these calls need a login.
 
 | Request | What it does |
 |---------|--------------|
+| `GET /api/genai/chats` | chats, the last active first: how each began, its last answer, and the sums of all its calls |
+| `GET /api/genai/chats/{id}` | one chat with its calls in `turns`, oldest first, without messages |
+| `GET /api/genai/chats/{id}/messages` | its conversation: for each call only what is new in it |
 | `GET /api/genai/calls` | calls, newest first, each with the start of its prompt and answer |
 | `GET /api/genai/calls/{id}` | one call with its whole conversation |
 | `GET /api/genai/stats` | totals, overall and by model: calls, errors, tokens, cost, median and 95th percentile (`p50`, `p95`) of the duration and of the time to the first token |
@@ -306,7 +385,8 @@ curl 'http://127.0.0.1:8000/api/genai/calls?q=refund'
 curl 'http://127.0.0.1:8000/api/genai/stats?trace_id=5b8efff798038103d269b633813fc60c'
 ```
 
-The list and the totals take the same filters:
+The lists and the totals take the same filters. A chat is listed when one of its calls matches; its numbers still cover all its
+calls, and `matched_calls` says how many match:
 
 | Filter | Keeps |
 |--------|-------|
@@ -314,22 +394,53 @@ The list and the totals take the same filters:
 | `model` | the exact name, asked for or answered |
 | `source` | `proxy` or `span`. A call seen both ways is `proxy` |
 | `conversation_id` | one conversation: `gen_ai.conversation.id` of a span, or `conversation` of an OpenAI Responses call |
+| `chat_id` | the calls of one chat |
 | `event_uuid` | the call of this HTTP dump |
 | `q` | calls whose conversation or error contains the text |
 | `has_error`, `has_tool_calls` | `true` or `false` |
 | `from`, `to`, `window` | a period: unix seconds or ISO time; `window` is `15m`, `24h`, `7d` |
 
-The list also takes `page` and `limit` (50, at most 500).
+The lists also take `page` and `limit` (50, at most 500).
+
+In the totals, `chats` is the number of chats. With `by=chat` the totals cover all calls of the matching chats, not only the
+calls that match. Example: `/api/genai/stats?has_error=true&by=chat` is what the chats with a failed call cost.
 
 In the totals, `unpriced_calls` is the number of calls missing from `cost_usd`, and `untokened_calls` the number missing
 from the token sums. So `"cost_usd": 1.84, "unpriced_calls": 3` means: at least $1.84.
+
+### Read one chat
+
+`{id}` is the chat's `id` or the `id` of any of its calls. A chat may get another `id` when a call arrives late; the old one
+still works.
+
+```bash
+# the chats that mention "refund"
+curl 'http://127.0.0.1:8000/api/genai/chats?q=refund'
+
+# the conversation of one of them
+curl 'http://127.0.0.1:8000/api/genai/chats/CHAT_ID/messages'
+```
+
+Each entry of the conversation has `call_id`, `new_messages` (what the app added), `output` (the answer) and `system` (only
+when the system prompt is new). It takes `offset` and `limit` (50 calls, at most 200), or `around=CALL_ID` for the part with
+that call.
+
+In `turns`, `parent_id` is the call that this one continues, empty when it is not known. `link` says how:
+
+| `link` | The call |
+|--------|----------|
+| `first` | begins a conversation |
+| `next` | goes on from its parent |
+| `retry` | sends the same request again |
+| `fork` | goes on from a call that was already continued |
 
 All fields: tag **GenAI** in the [API spec](/api#the-full-spec).
 
 ## For AI assistants
 
-Three [MCP](/config/mcp#llm-calls) tools read the same data: `genai_calls_list`, `genai_call_get` and `genai_stats`. Ask
-your assistant: "Why did the last agent run cost so much?"
+Five [MCP](/config/mcp#llm-calls) tools read the same data: `genai_chats_list` and `genai_chat_get` for chats,
+`genai_calls_list` and `genai_call_get` for single calls, and `genai_stats`. Ask your assistant: "Why did the last agent run
+cost so much?"
 
 ## What is stored
 
