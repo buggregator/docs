@@ -147,7 +147,8 @@ job's report with a link to the full results.
 ### [SMS Gateway](/config/sms) — SMS Messages
 
 Intercept outgoing SMS during development. Auto-detects 40+ providers including Twilio, Vonage, Plivo,
-Sinch, and more. See every message with sender, recipient, text, and detected provider.
+Sinch, and more. See every message with sender, recipient, text, and detected provider, and how it looks on an
+iPhone or Android phone: as a notification, in the list of messages, and opened.
 
 ### [HTTP Dumps](/config/http-dumps) — Requests
 
