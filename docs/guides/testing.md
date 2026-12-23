@@ -1,5 +1,5 @@
 ---
-llms_description: "End-to-end testing with Buggregator, since server 2.23.0. Flow: GET /api/events/cursor → {cursor,timestamp}; act; GET /api/events/wait?type=http-dump&q=order.paid&since=<cursor> → the event; GET /api/assert/no-errors?since=<cursor> → {ok,error_count,violations}. /api/events/wait: type required (* = any), project, since, q (every word somewhere in the payload's keys or values, any case), timeout (default 15s, max 60s), count (1-100), feed filters level, env, host, user, channel, release, trace, tag=name:value and not.*; without count the answer is the event, with count {data:[…]} oldest first; 408 on timeout, 400 on no type, a bad since/timeout/count, a tag that is not name:value, an unknown or an empty parameter (since= with an unset variable; same on the SMS wait and no-errors); an unknown type is not an error, it ends in 408. Stored matches answer at once: always pass since. /api/assert/no-errors: since, until, project, include=sentry (default),monolog_error,proxy_5xx (comma-separated), fail_status=400..599 (default: always 200; with 417 curl -f fails); violations = first 100 {source,uuid,type,project,timestamp,message}; sentry = level error, fatal or none; monolog_error = ERROR and above; proxy_5xx = proxied or mock-forwarded calls with 5xx or no answer, not a mock rule's own 500; module off → 400. SMS: /api/sms/messages/wait (to, from, message_contains, gateway, project, since, timeout, count), /api/sms/message/{uuid}/codes?pattern=. Mail: /api/smtp/messages/wait. Not seen by wait: traces, spans, Sentry logs and metrics. Numeric project in a Sentry DSN is stored as default. SDKs may send late: settle or a short pause before the check. Auth on: header X-Auth-Token. Clients: Go testing/bgtest, sdk/js, sdk/php in buggregator/server, read BUGGREGATOR_URL and BUGGREGATOR_TOKEN; the JS and PHP ones are not on npm or Packagist: copy the folder."
+llms_description: "End-to-end testing with Buggregator, since server 2.23.0. Flow: GET /api/events/cursor → {cursor,timestamp}; act; GET /api/events/wait?type=http-dump&q=order.paid&since=<cursor> → the event; GET /api/assert/no-errors?since=<cursor> → {ok,error_count,violations}. /api/events/wait: type required (* = any), project, since, q (every word somewhere in the payload's keys or values, any case), timeout (default 15s, max 60s), count (1-100), feed filters level, env, host, user, channel, release, trace, tag=name:value and not.*; without count the answer is the event, with count {data:[…]} oldest first; 408 on timeout, 400 on no type, a bad since/timeout/count, a tag that is not name:value, an unknown or an empty parameter (since= with an unset variable; same on the SMS wait and no-errors), since later than the server's clock (no-errors: also until before since); an unknown type is not an error, it ends in 408. Stored matches answer at once: always pass since. /api/assert/no-errors: since, until, project, include=sentry (default),monolog_error,proxy_5xx (comma-separated), fail_status=400..599 (default: always 200; with 417 curl -f fails); violations = first 100 {source,uuid,type,project,timestamp,message}; sentry = any level but debug, info, log, warning (no level counts); monolog_error = ERROR and above, by level_name or level >= 400; proxy_5xx = proxied or mock-forwarded calls with 5xx or no answer, not a mock rule's own 500, and the HTTP proxy knows no project, so with project it also checks all proxied calls in default; module off → 400. SMS: /api/sms/messages/wait (to, from, message_contains, gateway, project, since, timeout, count), /api/sms/message/{uuid}/codes?pattern=. Mail: /api/smtp/messages/wait. Not seen by wait: traces, spans, Sentry logs and metrics. Numeric project in a Sentry DSN is stored as default. SDKs may send late: settle or a short pause before the check. Auth on: header X-Auth-Token. Clients: Go testing/bgtest, sdk/js, sdk/php in buggregator/server, read BUGGREGATOR_URL and BUGGREGATOR_TOKEN; the JS and PHP ones are not on npm or Packagist: copy the folder."
 ---
 
 # End-to-End Testing
@@ -87,6 +87,7 @@ The answer:
   `{"code":408,"message":"timeout: 1 of 3 matching events after 15s"}`.
 - **`400`**: something is wrong with the parameters. `type` is missing, a value cannot be read, a `tag` is not
   `name:value`, a parameter is misspelled or empty. Example: `since=$CURSOR` when the variable `CURSOR` is not set.
+  A `since` in the future is a `400` too. So take it from `/api/events/cursor`, not from the clock of the test machine.
 
 A misspelled type, such as `httpdump`, is not a `400`: apps can send events of their own types, so Buggregator cannot
 tell a typo. No event has that type, and the call ends with `408`.
@@ -106,11 +107,14 @@ tell a typo. No event has that type, and the call ends with `408`.
 
 | Value | What counts as an error |
 |-------|-------------------------|
-| `sentry` | Sentry events of level `error` or `fatal`, or without a level |
+| `sentry` | Sentry events of any level except `debug`, `info`, `log` and `warning`. An event without a level counts too |
 | `monolog_error` | Monolog records of level `ERROR`, `CRITICAL`, `ALERT` or `EMERGENCY` |
 | `proxy_5xx` | Calls to other services through the [HTTP Proxy](/config/http-proxy), or forwarded by a [mock rule](/config/mock-server), that got a 5xx or no answer |
 
 If you tell a mock rule to answer `500` itself, that is not an error: your test asked for it.
+
+The HTTP Proxy does not know projects and stores its calls in `default`. So with `project=shop`, `proxy_5xx` checks the
+calls of `shop` and also every proxied call in `default`.
 
 The answer lists what went wrong:
 
@@ -134,7 +138,7 @@ The answer lists what went wrong:
 `violations` has the first 100 errors. `error_count` counts them all.
 
 A mistake in the parameters gets `400`, not «no errors»: a value that cannot be read, a misspelled or an empty
-parameter. So does a source whose module is turned off on the server.
+parameter, a `since` in the future, an `until` before `since`. So does a source whose module is turned off on the server.
 
 ### Fail a CI job
 
