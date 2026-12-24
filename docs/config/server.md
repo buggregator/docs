@@ -133,7 +133,7 @@ metrics:
 # Webhooks
 # webhooks:
 #   - event: "*"
-#     url: https://slack.example.com/webhook
+#     url: https://my-app.example.com/events
 #     headers:
 #       Authorization: "Bearer token"
 #     verify_ssl: false

@@ -102,7 +102,7 @@ Since v2.23.0, `buggregator_webhooks_dropped_total` counts events that a [webhoo
 because its queue was full. Labels: `event` (the event type) and `url` (the webhook's scheme and host). Example:
 
 ```plaintext
-buggregator_webhooks_dropped_total{event="sentry",url="https://slack.example.com"} 12
+buggregator_webhooks_dropped_total{event="sentry",url="https://my-app.example.com"} 12
 ```
 
 The counter is only on the Prometheus endpoint, not in the JSON of `GET /api/metrics`. If nothing was dropped, there
@@ -114,17 +114,17 @@ Since v2.23.0, the `url` label of `buggregator_webhooks_sent_total` and `buggreg
 the scheme and host of the webhook, plus the port when the address has one. The login, path and query are never shown,
 because they often hold a secret:
 
-| Webhook address                            | `url` label               |
-|--------------------------------------------|---------------------------|
-| `https://hooks.slack.com/services/T0/B0/x` | `https://hooks.slack.com` |
-| `http://example.com:8080/hook?token=x`     | `http://example.com:8080` |
-| `example.com/hook` (no scheme)             | `invalid`                 |
+| Webhook address                          | `url` label               |
+|------------------------------------------|---------------------------|
+| `https://n8n.example.com/webhook/s3cret` | `https://n8n.example.com` |
+| `http://example.com:8080/hook?token=x`   | `http://example.com:8080` |
+| `example.com/hook` (no scheme)           | `invalid`                 |
 
 An address that cannot be parsed is `invalid` too. Webhooks for the same event type on the same host are counted
 together.
 
 > **Upgrading from v2.22.0 or older:** `buggregator_webhooks_sent_total` had the full address in `url`. If a dashboard
-> or an alert filters by it, change the filter to the new value, for example `url="https://hooks.slack.com"`.
+> or an alert filters by it, change the filter to the new value, for example `url="https://n8n.example.com"`.
 
 ## Grafana Integration
 
