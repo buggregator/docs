@@ -440,6 +440,7 @@ The same through the API:
 |------|---------|
 | `DELETE /api/sentry/all?project=shop` | everything Sentry stored for `shop` |
 | `DELETE /api/sentry/all?project=shop&keep_pinned=1` | the same, but errors in favorites stay |
+| `DELETE /api/sentry/all?project=shop&until=1767323045.5` | the same, but only what came until that moment (unix seconds), since 2.24.0 |
 | `DELETE /api/sentry/all` | Sentry data of **every** project |
 
 A trace can hold spans of several projects. After a project is cleared, a trace with no spans left is deleted;
