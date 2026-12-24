@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import {defineConfig} from 'vitepress'
@@ -36,6 +37,13 @@ function pageDescription(fm: Record<string, any>, fallback: string): string {
     return cut.slice(0, cut.lastIndexOf(' ')).replace(/[\s,;:.]+$/, '') + '…'
 }
 
+// The picture a chat shows for a link to the page: public/og/<page>.jpg, else the common one.
+// Drawn in the site repository, see contributing/docs.md.
+function sharePicture(relativePath: string): string {
+    const file = `og/${relativePath.replace(/\.md$/, '')}.jpg`
+    return `${siteUrl}/${existsSync(join(themeDir, '../../public', file)) ? file : 'og/common.jpg'}`
+}
+
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
     ignoreDeadLinks: true,
@@ -52,14 +60,23 @@ export default defineConfig({
     transformHead({pageData}) {
         const path = pageData.relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '.html')
         const url = `${siteUrl}/${path}`
+        const title = pageData.title || 'Buggregator docs'
+        const picture = sharePicture(pageData.relativePath)
         return [
             ['link', {rel: 'canonical', href: url}],
             ['link', {rel: 'alternate', type: 'text/markdown', href: '/' + pageData.relativePath}],
             ['meta', {property: 'og:type', content: 'website'}],
-            ['meta', {property: 'og:title', content: pageData.title || 'Buggregator docs'}],
+            ['meta', {property: 'og:title', content: title}],
             ['meta', {property: 'og:description', content: pageData.description}],
             ['meta', {property: 'og:url', content: url}],
-            ['meta', {property: 'og:image', content: 'https://buggregator.dev/buggregator.png'}],
+            ['meta', {property: 'og:image', content: picture}],
+            ['meta', {property: 'og:image:type', content: 'image/jpeg'}],
+            ['meta', {property: 'og:image:width', content: '1200'}],
+            ['meta', {property: 'og:image:height', content: '630'}],
+            ['meta', {property: 'og:image:alt', content: title}],
+            ['meta', {name: 'twitter:card', content: 'summary_large_image'}],
+            ['meta', {name: 'twitter:image', content: picture}],
+            ['meta', {name: 'twitter:image:alt', content: title}],
         ]
     },
     vite: {
