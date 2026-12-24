@@ -1,5 +1,5 @@
 ---
-llms_description: "Buggregator overview: self-hosted debugging server via Docker or standalone ~40 MB binary, supports XHProf profiling, Sentry exceptions (with user feedback and cron monitors), OpenTelemetry traces, logs and metrics (OTLP over gRPC :4317 and HTTP :4318, :8000), a Traces section and one Logs stream for Sentry, OpenTelemetry and Monolog, three menu layouts, fake SMTP email capture (with send to a real inbox), Pusher/Laravel Reverb broadcast capture, CSP reports, your own HTML pages, SMS gateway, HTTP request dumps, Monolog logs, Symfony VarDumper, Spatie Ray, Inspector APM. Includes feed filters (machine, environment, user, Monolog channel, tag), event pinning, screenshots, keyboard shortcuts, IDE integration, multi-project support, webhooks, Prometheus metrics, SSO auth, MCP for AI assistants. Built with Go, Vue 3, SQLite. Free forever, MIT licensed."
+llms_description: "Buggregator overview: self-hosted debugging server via Docker or standalone ~40 MB binary, supports XHProf profiling, Sentry exceptions (with user feedback and cron monitors), OpenTelemetry traces, logs and metrics (OTLP over gRPC :4317 and HTTP :4318, :8000), a Traces section and one Logs stream for Sentry, OpenTelemetry and Monolog, three menu layouts, fake SMTP email capture (with send to a real inbox), Pusher/Laravel Reverb broadcast capture, CSP reports, your own HTML pages, SMS gateway, HTTP request dumps, Monolog logs, Symfony VarDumper, Spatie Ray, Inspector APM. Includes feed filters (machine, environment, user, Monolog channel, tag), favorites, screenshots, keyboard shortcuts, IDE integration, multi-project support, webhooks, Prometheus metrics, SSO auth, MCP for AI assistants. Built with Go, Vue 3, SQLite. Free forever, MIT licensed."
 ---
 
 # What is Buggregator?
@@ -246,10 +246,10 @@ Enterprise features when you need them:
 
 ## Also included
 
-- **Event pinning** — pin important events so they don't get lost. [Sticky events](/config/sticky-events) also stay
+- **Favorites** — click the star on an important event, and **Clear** does not remove it. [Sticky events](/config/sticky-events) also stay
   on top of the list while new events arrive, and a [replace key](/config/replace-key) updates one event in place.
 - **Event screenshots** — export any event as an image to share with your team.
-- **Keyboard shortcuts** — press `?` to see all shortcuts. Navigate with `j`/`k`, switch modules with `1`-`8`, `0` for all events. Single-key shortcuts can be turned off in Settings.
+- **Keyboard shortcuts** — press `?` to see all shortcuts. Navigate with `j`/`k`, switch modules with `1`-`9`, `0` for all events, pause live updates with `p`. Single-key shortcuts can be turned off in Settings.
 - **IDE integration** — click file paths to open them in VS Code, PhpStorm, or [14 other IDEs](/config/var-dumper). Custom path mappings for Docker.
 - **Dark / Light themes** — follows your system preference or set manually.
 - **[Installable app](/config/pwa)** — install the UI as a desktop app with a new-events badge on its icon.

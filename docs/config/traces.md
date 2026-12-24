@@ -1,5 +1,5 @@
 ---
-llms_description: "Traces section (/traces, menu «Traces»), since server 2.21.0: one list of traces from the Sentry SDK and OpenTelemetry (OTLP); trace page stays /sentry/traces/<id>. Filters in the URL: source=sentry|otel, q (route or transaction name), slower=100|500|1000|2000 ms, errors=1, sort=duration, service, period, pause. Columns: Status, Request, Service, Source (Sentry SDK / OTel), Spans, Errors, Duration, When. One summary everywhere (list, trace page, exception header, MCP): span_count = spans + the root transaction; error_count = failed spans/transactions + exceptions + error/fatal logs of the trace; status error when error_count > 0. Waterfall axis runs to the latest span end, dashed mark «request ended at N ms», header «request 3009 ms · trace 5.9 s». Call graph: click a node → «Selected span» panel (Overview, Attributes; OTel: Events, Links, Resource; self_time) with Related: the span's errors, «N logs in this span» inline, Profile on the root. API: GET /api/traces (= /api/sentry/traces; + has_errors=1, sort=recent|duration, page, limit 50 max 500; row status is now the summary status, the root's own status is root_status), GET /api/traces/{id} (+ summary), GET /api/traces/{id}/related (exceptions + logs of all sources, at most 200, logs_total; project; span_id narrows only the logs). List Duration = root transaction duration (same as min_duration, sort=duration), GET /api/traces/known?ids= (max 200). MCP traces_list / trace_get (aliases of sentry_traces_list / sentry_trace_get)."
+llms_description: "Traces section (/traces, menu «Traces»), since server 2.21.0: one list of traces from the Sentry SDK and OpenTelemetry (OTLP); trace page stays /sentry/traces/<id>. Filters in the URL: source=sentry|otel, q (route or transaction name), slower=100|500|1000|2000 ms, errors=1, sort=duration, service, period. Sort by a click on the column Duration or When. Pause = key p or the last item of the menu, for every page at once (since 2.23.0, /config/navigation). Columns: Status, Request, Service, Source (Sentry SDK / OTel), Spans, Errors, Duration, When. One summary everywhere (list, trace page, exception header, MCP): span_count = spans + the root transaction; error_count = failed spans/transactions + exceptions + error/fatal logs of the trace; status error when error_count > 0. Waterfall axis runs to the latest span end, dashed mark «request ended at N ms», header «request 3009 ms · trace 5.9 s». Call graph: click a node → «Selected span» panel (Overview, Attributes; OTel: Events, Links, Resource; self_time) with Related: the span's errors, «N logs in this span» inline, Profile on the root. API: GET /api/traces (= /api/sentry/traces; + has_errors=1, sort=recent|duration, page, limit 50 max 500; row status is now the summary status, the root's own status is root_status), GET /api/traces/{id} (+ summary), GET /api/traces/{id}/related (exceptions + logs of all sources, at most 200, logs_total; project; span_id narrows only the logs). List Duration = root transaction duration (same as min_duration, sort=duration), GET /api/traces/known?ids= (max 200). MCP traces_list / trace_get (aliases of sentry_traces_list / sentry_trace_get)."
 ---
 
 # Traces
@@ -54,18 +54,20 @@ One row per trace:
 | **Duration** | the request: how long the root transaction took. Work after the response is on the [trace page](#work-after-the-response) |
 | **When** | how long ago it arrived |
 
-Filters on top:
+Search and filters are in one line above the list:
 
-- **Source**: All, Sentry or OTel.
 - **Search**: a part of the route or the transaction name.
-- **Slower than**: 100 ms, 500 ms, 1 s or 2 s.
+- **Source**: All, Sentry or OTel.
 - **With errors**: only traces with a failed span, an exception or an error log.
-- **Sort**: **Newest first** or **Slowest first**.
+- **Slower than**: 100 ms, 500 ms, 1 s or 2 s.
+- **Service**: only the traces this service took part in. Pick one from the list or type its name.
 - **Period**: the last hour, the last 24 hours, … all time.
-- **Pause**: new traces stop moving the list. The button counts what came in.
 
-To keep only the traces one service took part in, add `service` to the address: `/traces?service=checkout`. A
-**Service** chip then shows the filter; its cross removes it.
+**Sort** with a click on a column name: **Duration** puts the slowest first, **When** the newest. On a narrow screen
+there is a **Sort** field instead.
+
+New traces come in by themselves. Press <kbd>p</kbd> to hold the list still: see
+[Pause live updates](./navigation.md#pause-live-updates).
 
 The page address keeps the filters, for example `/traces?source=otel&slower=500&errors=1&sort=duration`. Send it to a
 colleague, and they see the same list.

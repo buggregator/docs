@@ -149,7 +149,7 @@ metrics:
 #     delay: 150ms
 
 # Retention (since server 2.11.0): delete old events every minute.
-# Unset keeps everything. Pinned events are never deleted and do not count.
+# Unset keeps everything. Events in favorites are never deleted and do not count.
 retention:
   max_age: ${RETENTION_MAX_AGE:}          # e.g. "24h", "7d"; empty or 0 = keep
   max_events: ${RETENTION_MAX_EVENTS:0}   # keep at most this many events; 0 = no cap
@@ -261,7 +261,7 @@ Limits for `/api/events` and `/api/events/preview`, the lists the UI loads. Ther
 | `UI_DEFAULT_WINDOW` | — | (empty) | Default time window when a request has no `from`/`to`, e.g. `24h`. Empty = no window |
 
 Both endpoints accept `limit`, `offset` or `page`, `from`, `to` and `window` (`15m`, `24h`, `7d`; `all` turns the
-default window off). Pinned events come first.
+default window off). Events in favorites come first.
 
 ### Code Editor
 
@@ -412,7 +412,7 @@ Since server 2.11.0. How it works: [Install → Update](/install#update).
 ### Retention
 
 Since server 2.11.0. Nothing is deleted unless you set one of these. The cleanup runs at start and then
-every minute; attachments go with their events; pinned events are never deleted and do not count towards the cap.
+every minute; attachments go with their events; events in favorites are never deleted and do not count towards the cap.
 `RETENTION_MAX_AGE` also removes Sentry logs and metrics (by the time they arrived) and traces and spans (by their
 start time); `RETENTION_MAX_EVENTS` counts event cards only and leaves Sentry logs, metrics and traces alone.
 

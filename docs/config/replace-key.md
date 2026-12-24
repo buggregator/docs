@@ -1,5 +1,5 @@
 ---
-llms_description: "Replace key, since server 2.17.0: an event with a replace key replaces the stored event of the same project + type + key instead of adding a new entry; same uuid, pin kept, payload and time updated. Key sources: HTTP header X-Buggregator-Replace-Key (any HTTP event: Sentry, Ray, Inspector, HTTP dumps, SMS, Xdebug traces…; for Sentry the order is tag, then header, then payload root), top-level string replace_key in the JSON payload, Monolog context.replace_key or extra.replace_key, Sentry tag replace_key (set it in withScope, not on the global scope), SMTP mail header X-Buggregator-Replace-Key. The header wins over the payload. Key trimmed, cut to 200 bytes. Attachments (SMTP, HTTP dumps), Sentry error rows and Xdebug trace files are replaced with the event. UI (frontend 1.45.0): green «live» marker in the card header, title names the key; the card is updated in place; an open event page reloads the event. Webhooks fire on every replace; WebSocket event.received with the same uuid. Not supported: VarDumper. Events without a key unchanged."
+llms_description: "Replace key, since server 2.17.0: an event with a replace key replaces the stored event of the same project + type + key instead of adding a new entry; same uuid, stays in favorites, payload and time updated. Key sources: HTTP header X-Buggregator-Replace-Key (any HTTP event: Sentry, Ray, Inspector, HTTP dumps, SMS, Xdebug traces…; for Sentry the order is tag, then header, then payload root), top-level string replace_key in the JSON payload, Monolog context.replace_key or extra.replace_key, Sentry tag replace_key (set it in withScope, not on the global scope), SMTP mail header X-Buggregator-Replace-Key. The header wins over the payload. Key trimmed, cut to 200 bytes. Attachments (SMTP, HTTP dumps), Sentry error rows and Xdebug trace files are replaced with the event. UI (frontend 1.45.0): green «live» marker in the card header, title names the key; the card is updated in place; an open event page reloads the event. Webhooks fire on every replace; WebSocket event.received with the same uuid. Not supported: VarDumper. Events without a key unchanged."
 ---
 
 # Replace Key — Update an Event in Place
@@ -25,7 +25,7 @@ event with the key `import` never replaces a Sentry event with the key `import`,
 project `default`.
 
 - The event keeps its ID (`uuid`). Links to it keep working.
-- A pinned event stays pinned. Pin a status event once, and it stays in place while it updates.
+- An event in favorites stays there. Click the star on a status event once, and it is kept while it updates.
 - The payload and the time are the new ones.
 - No event with that key yet: the event is stored as a new one, as usual.
 - Events without a key work as before.

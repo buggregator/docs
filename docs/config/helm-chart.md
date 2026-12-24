@@ -61,7 +61,7 @@ retention:
   maxEvents: 10000
 ```
 
-Pinned events are never deleted.
+Events in favorites are never deleted.
 
 ## Projects, webhooks and other file settings
 
