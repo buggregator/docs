@@ -1,12 +1,12 @@
 ---
-llms_description: "Django / Python guide: buggregator service in docker-compose (ghcr.io/buggregator/server:2.11.0, only port 8000 published); Django settings EMAIL_BACKEND smtp, EMAIL_HOST=buggregator, EMAIL_PORT=1025; sentry-sdk init with dsn http://sentry@buggregator:8000/1, traces_sample_rate=1.0, enable_logs=True: Python logging records at INFO and above go to the Sentry Logs tab (no separate log integration), but only those that pass the logger's level: WARNING by default, set LOGGING root level INFO to send info(). Plain Python: smtplib to port 1025. Checked with Django 6.1, sentry-sdk 2.75, Python 3.12, server 2.10.0."
+llms_description: "Django / Python guide: buggregator service in docker-compose (ghcr.io/buggregator/server:2.23.0, only port 8000 published); Django mail: MAILERS default BACKEND smtp, OPTIONS host=buggregator, port=1025 (projects created with Django 6.1+), else EMAIL_BACKEND smtp, EMAIL_HOST=buggregator, EMAIL_PORT=1025, never both (ImproperlyConfigured); sentry-sdk init with dsn http://sentry@buggregator:8000/1, traces_sample_rate=1.0, integrations=[LoggingIntegration()] (sentry-sdk 3.x; in 2.x from 2.35 enable_logs=True instead, which stops a 3.x app with TypeError): Python logging records at INFO and above go to the Sentry Logs tab, but only those that pass the logger's level: WARNING by default, set LOGGING root level INFO to send info(). Plain Python: smtplib to port 1025. Checked with Django 6.1, sentry-sdk 2.78 and 3.1, Python 3.12, server 2.23.0."
 ---
 
 # Django and Python
 
 Run Buggregator next to your Django app. It catches outgoing mail, errors, traces and log records.
 
-Checked with Django 6.1, sentry-sdk 2.75 and Python 3.12 against Buggregator 2.10.0.
+Checked with Django 6.1, sentry-sdk 2.78 and 3.1, and Python 3.12 against Buggregator 2.23.0.
 
 ## 1. Add the service
 
@@ -14,7 +14,7 @@ In `docker-compose.yml`, under `services:`:
 
 ```yaml
   buggregator:
-    image: ghcr.io/buggregator/server:2.11.0
+    image: ghcr.io/buggregator/server:2.23.0
     ports:
       - "127.0.0.1:8000:8000"
 ```
@@ -26,7 +26,19 @@ Your app container reaches it by the service name `buggregator`. Django runs on 
 
 ### Mail
 
-In `settings.py`:
+A project created with Django 6.1 or newer has a `MAILERS` setting in `settings.py`. Change it to:
+
+```python
+MAILERS = {
+    "default": {
+        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+        "OPTIONS": {"host": "buggregator", "port": 1025},
+    },
+}
+```
+
+No `MAILERS` in your `settings.py`? Use these lines instead. Do not set both: Django 6.1 then stops with
+`ImproperlyConfigured`.
 
 ```python
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
@@ -42,17 +54,21 @@ Install the SDK: `pip install sentry-sdk`. In `settings.py`:
 
 ```python
 import sentry_sdk
+from sentry_sdk.integrations.logging import LoggingIntegration
 
 sentry_sdk.init(
     dsn="http://sentry@buggregator:8000/1",
     traces_sample_rate=1.0,
-    enable_logs=True,
+    integrations=[LoggingIntegration()],
 )
 ```
 
 The SDK turns on its Django integration by itself.
 
-With `enable_logs=True`, records from Python's standard `logging` go to Buggregator too, at INFO and above. You need
+This is for `sentry-sdk` 3.x. In 2.35 and later 2.x versions, write `enable_logs=True` instead of the `integrations` line.
+Version 3 has no such option: the app stops with `TypeError: Unknown option 'enable_logs'`.
+
+With either line, records from Python's standard `logging` go to Buggregator too, at INFO and above. You need
 no other log handler. But the logger's own level comes first: without a `LOGGING` setting, Python drops INFO
 records before the SDK sees them (the default level is WARNING). To send INFO, set the level in `settings.py`:
 
