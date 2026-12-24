@@ -17,6 +17,9 @@ tests then ask Buggregator's API what arrived: «was the welcome email sent?», 
 
 The calls are on [API reference → Calls for tests](/api#calls-for-tests).
 
+Since server 2.23.0 a test can also wait for an SMS, a webhook or a log line, and one call tells whether the app
+reported any errors: see [End-to-End Testing](/guides/testing).
+
 ## GitHub Actions
 
 The service's ports are published on the runner, so the job uses `localhost`:

@@ -248,6 +248,9 @@ testing API answers that over plain HTTP. Example: your test clicks "Forgot pass
 All routes below need the same login as the rest of `/api` when [SSO](/config/sso) is on: send the
 `X-Auth-Token` header (see [Calling the API from scripts](/config/sso#calling-the-api-from-scripts)).
 
+Since server 2.23.0 a test can wait for any other event too, such as an SMS or a webhook, and check that the app
+reported no errors: see [End-to-End Testing](/guides/testing).
+
 | Method | Path | Answer |
 |--------|------|--------|
 | `GET` | `/api/smtp/cursor` | `{"cursor": "2026-11-07T08:30:09.123456789Z"}`: the server time now |

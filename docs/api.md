@@ -1,5 +1,5 @@
 ---
-llms_description: "HTTP API reference: full OpenAPI 3.1 spec api/openapi.yaml in buggregator/server (80 paths of v2.11.0: Server, Events, Projects, Auth, Metrics, Sentry, Traces and Logs (since 2.21.0: /api/traces, /api/traces/{id}, /api/traces/{id}/related, /api/traces/known, /api/logs, /api/logs/facets, /api/logs/histogram), SMTP, Attachments, Mocks, Xdebug, Xdebug traces, Profiler, Ingestion; ingestion paths marked x-ingestion: true). Calls for tests: GET /api/version (health, no auth); DELETE /api/events (no body = all; JSON {type, project, uuids, keep_pinned} narrows; since server 2.11.0 a malformed body or wrong field type → 400, nothing deleted); DELETE /api/smtp/messages?project=; GET /api/smtp/messages/wait?subject=&to=&timeout=10s → 200 message or 408 (max 60s); GET /api/events?type=sentry → {data:[…]}. Auth only with SSO on: header X-Auth-Token."
+llms_description: "HTTP API reference: full OpenAPI 3.1 spec api/openapi.yaml in buggregator/server (80 paths of v2.11.0: Server, Events, Projects, Auth, Metrics, Sentry, Traces and Logs (since 2.21.0: /api/traces, /api/traces/{id}, /api/traces/{id}/related, /api/traces/known, /api/logs, /api/logs/facets, /api/logs/histogram), SMTP, Attachments, Mocks, Xdebug, Xdebug traces, Profiler, Ingestion; ingestion paths marked x-ingestion: true). Calls for tests: GET /api/version (health, no auth); DELETE /api/events (no body = all; JSON {type, project, uuids, keep_pinned} narrows; since server 2.11.0 a malformed body or wrong field type → 400, nothing deleted); DELETE /api/smtp/messages?project=; GET /api/smtp/messages/wait?subject=&to=&timeout=10s → 200 message or 408 (max 60s); GET /api/events?type=sentry → {data:[…]}. Since 2.23.0: GET /api/events/cursor, /api/events/wait, /api/assert/no-errors, /api/sms/messages/wait, see /guides/testing. Auth only with SSO on: header X-Auth-Token."
 ---
 
 # API reference
@@ -72,6 +72,22 @@ curl -G http://127.0.0.1:8000/api/smtp/messages/wait \
 
 It answers `200` with the message as soon as one matches, or `408` when the time is up (at most `60s`). More
 filters and calls: [SMTP → Testing API](/config/smtp#testing-api).
+
+### Wait for any event, check for errors
+
+Since server 2.23.0:
+
+```bash
+# hold the request until a webhook with "order.paid" arrives
+curl 'http://127.0.0.1:8000/api/events/wait?type=http-dump&q=order.paid'
+
+# did the app report errors?
+curl http://127.0.0.1:8000/api/assert/no-errors
+# {"error_count":0,"ok":true,"violations":[]}
+```
+
+Both take `since`, so events of earlier tests do not count. Parameters, SMS and clients:
+[End-to-End Testing](/guides/testing).
 
 ### List events of one type
 
