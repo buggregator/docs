@@ -1,5 +1,5 @@
 ---
-llms_description: "HTTP API reference: full OpenAPI 3.1 spec api/openapi.yaml in buggregator/server (80 paths of v2.11.0: Server, Events, Projects, Auth, Metrics, Sentry, Traces and Logs (since 2.21.0: /api/traces, /api/traces/{id}, /api/traces/{id}/related, /api/traces/known, /api/logs, /api/logs/facets, /api/logs/histogram), SMTP, Attachments, Mocks, Xdebug, Xdebug traces, Profiler, Ingestion; ingestion paths marked x-ingestion: true). Calls for tests: GET /api/version (health, no auth); DELETE /api/events (no body = all; JSON {type, project, uuids, keep_pinned} narrows; since server 2.11.0 a malformed body or wrong field type → 400, nothing deleted); DELETE /api/smtp/messages?project=; GET /api/smtp/messages/wait?subject=&to=&timeout=10s → 200 message or 408 (max 60s); GET /api/events?type=sentry → {data:[…]}. Since 2.23.0: GET /api/events/cursor, /api/events/wait, /api/assert/no-errors, /api/sms/messages/wait, see /guides/testing. Since 2.24.0: GET /api/kinds?project= → {data:[{project,kind,count,last_at}]}, GET /api/related, GET /api/traces?ids= (/config/traces). Auth only with SSO on: header X-Auth-Token."
+llms_description: "HTTP API reference: full OpenAPI 3.1 spec api/openapi.yaml in buggregator/server (80 paths of v2.11.0: Server, Events, Projects, Auth, Metrics, Sentry, Traces and Logs (since 2.21.0: /api/traces, /api/traces/{id}, /api/traces/{id}/related, /api/traces/known, /api/logs, /api/logs/facets, /api/logs/histogram), SMTP, Attachments, Mocks, Xdebug, Xdebug traces, Profiler, Ingestion; ingestion paths marked x-ingestion: true). Calls for tests: GET /api/version (health, no auth); DELETE /api/events (no body = all; JSON {type, project, uuids, keep_pinned, until} narrows; until (since 2.24.0) = unix seconds, newer events stay; since server 2.11.0 a malformed body or wrong field type → 400, nothing deleted); DELETE /api/smtp/messages?project=; GET /api/smtp/messages/wait?subject=&to=&timeout=10s → 200 message or 408 (max 60s); GET /api/events?type=sentry → {data:[…]}. Since 2.23.0: GET /api/events/cursor, /api/events/wait, /api/assert/no-errors, /api/sms/messages/wait, see /guides/testing. Since 2.24.0: GET /api/kinds?project= → {data:[{project,kind,count,last_at}]}, GET /api/related, GET /api/traces?ids= (/config/traces). Auth only with SSO on: header X-Auth-Token."
 ---
 
 # API reference
@@ -57,6 +57,8 @@ It deletes events. Sentry logs, metrics and trace spans without an event card st
 `DELETE /api/sentry/all` (see [Sentry → Clearing data](/config/sentry#clearing-data)).
 
 The JSON body narrows what is deleted: `type`, `project`, `uuids` (a list of event IDs), `keep_pinned: true`.
+Since 2.24.0 also `until`, a moment in unix seconds (an event's `timestamp`): events that came later stay.
+Take it from `GET /api/events/cursor`; a moment later than the server's clock gets `400`.
 Since server 2.11.0, a body that is not valid JSON, or a field of the wrong type, gets `400` and deletes
 nothing. In 2.10.0 and older the same
 mistake deletes **every** event: e.g. `{"type": smtp}` (no quotes) clears all types.
