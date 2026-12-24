@@ -312,7 +312,7 @@ metrics. The **Sentry** page has a tab for each:
   everything the request did on one scale, with an N+1 hint. A trace with a PHP profile links to it: see
   [Sentry Profiles](./sentry-profiles.md).
 - **Logs** — Sentry structured logs.
-- **Metrics** — Sentry metrics.
+- **Metrics** — Sentry metrics and, since server 2.23.0, [OpenTelemetry metrics](./opentelemetry.md#metrics).
 - **Queues** — jobs of your queue worker: attempts, failures, the request that queued them. See
   [Queue Jobs](./queues.md).
 
@@ -340,7 +340,7 @@ The REST API accepts more filters than the page shows:
 | `GET /api/sentry/exceptions` | `project`, `environment`, `level`, `handled`, `grouped=true`, `from`, `to`, `window` |
 | `GET /api/sentry/traces` | `project`, `environment`, `release`, `name` (the root transaction name contains it, any case), `min_duration` (ms the root transaction took at least; not a whole number → `400`), `source` (`sentry` or `otel`), `service`, `has_errors=1`, `sort` (`recent` or `duration`), `from`, `to`, `window` |
 | `GET /api/sentry/logs` | `project`, `level` (several, comma-separated), `trace_id`, `span_id`, `from`, `to`, `window` |
-| `GET /api/sentry/metrics` | `project`, `name`, `type`, `trace_id`, `search` (part of the name), `from`, `to`, `window` |
+| `GET /api/sentry/metrics` | `project`, `name`, `type`, `trace_id`, `source` (`sentry` or `otel`) and `service` (both since server 2.23.0), `search` (part of the name), `from`, `to`, `window` |
 | `GET /api/sentry/counts` | `project`, `from`, `to`, `window` |
 
 `window` is a period like `15m`, `24h` or `7d`. `from` and `to` take unix seconds or ISO 8601.

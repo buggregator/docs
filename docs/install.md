@@ -184,6 +184,8 @@ and each integration page has its own (for example [Sentry](/config/sentry) or [
 | `1025` | SMTP: captured emails | `-smtp-addr` or `SMTP_ADDR` |
 | `9912` | VarDumper | `-vardumper-addr` or `VAR_DUMPER_ADDR` |
 | `9913` | Monolog | `-monolog-addr` or `MONOLOG_ADDR` |
+| `4317` | OpenTelemetry over gRPC (since 2.23.0) | `-otlp-grpc-addr` or `OTLP_GRPC_ADDR` |
+| `4318` | OpenTelemetry over HTTP (since 2.23.0) | `-otlp-http-addr` or `OTLP_HTTP_ADDR` |
 | `8080` | HTTP proxy | `PROXY_ADDR` |
 
 If a port is already taken, Buggregator stops at start. The log names the port and says `address already in use`:
@@ -193,6 +195,9 @@ Buggregator's SMTP elsewhere:
 ```bash
 ./buggregator -smtp-addr :2525
 ```
+
+Ports `4317` and `4318` are the exception. If another program holds one, Buggregator logs a warning, leaves that port off
+and starts. The value `off` turns one off: `-otlp-grpc-addr off`. More: [OpenTelemetry → Ports](/config/opentelemetry#ports).
 
 ## Listen only on this machine
 
@@ -204,8 +209,12 @@ the UI and your captured data. To keep it on your machine only:
   -http-addr 127.0.0.1:8000 \
   -smtp-addr 127.0.0.1:1025 \
   -vardumper-addr 127.0.0.1:9912 \
-  -monolog-addr 127.0.0.1:9913
+  -monolog-addr 127.0.0.1:9913 \
+  -otlp-grpc-addr 127.0.0.1:4317 \
+  -otlp-http-addr 127.0.0.1:4318
 ```
+
+The two `-otlp-…` flags exist since server 2.23.0. An older server does not start with them: leave them out.
 
 Add `PROXY_ADDR=127.0.0.1:8080` in front for the HTTP proxy: it has no flag.
 

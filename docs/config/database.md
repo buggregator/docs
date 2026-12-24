@@ -58,6 +58,8 @@ services:
       - 127.0.0.1:1025:1025
       - 127.0.0.1:9912:9912
       - 127.0.0.1:9913:9913
+      - 127.0.0.1:4317:4317
+      - 127.0.0.1:4318:4318
     environment:
       DATABASE_DSN: /data/buggregator.db
       STORAGE_MODE: filesystem

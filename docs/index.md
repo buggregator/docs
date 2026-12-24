@@ -1,5 +1,5 @@
 ---
-llms_description: "Buggregator overview: self-hosted debugging server via Docker or standalone ~40 MB binary, supports XHProf profiling, Sentry exceptions (with user feedback and cron monitors), OpenTelemetry traces and logs (OTLP/HTTP), a Traces section and one Logs stream for Sentry, OpenTelemetry and Monolog, three menu layouts, fake SMTP email capture (with send to a real inbox), Pusher/Laravel Reverb broadcast capture, CSP reports, your own HTML pages, SMS gateway, HTTP request dumps, Monolog logs, Symfony VarDumper, Spatie Ray, Inspector APM. Includes feed filters (machine, environment, user, Monolog channel, tag), event pinning, screenshots, keyboard shortcuts, IDE integration, multi-project support, webhooks, Prometheus metrics, SSO auth, MCP for AI assistants. Built with Go, Vue 3, SQLite. Free forever, MIT licensed."
+llms_description: "Buggregator overview: self-hosted debugging server via Docker or standalone ~40 MB binary, supports XHProf profiling, Sentry exceptions (with user feedback and cron monitors), OpenTelemetry traces, logs and metrics (OTLP over gRPC :4317 and HTTP :4318, :8000), a Traces section and one Logs stream for Sentry, OpenTelemetry and Monolog, three menu layouts, fake SMTP email capture (with send to a real inbox), Pusher/Laravel Reverb broadcast capture, CSP reports, your own HTML pages, SMS gateway, HTTP request dumps, Monolog logs, Symfony VarDumper, Spatie Ray, Inspector APM. Includes feed filters (machine, environment, user, Monolog channel, tag), event pinning, screenshots, keyboard shortcuts, IDE integration, multi-project support, webhooks, Prometheus metrics, SSO auth, MCP for AI assistants. Built with Go, Vue 3, SQLite. Free forever, MIT licensed."
 ---
 
 # What is Buggregator?
@@ -49,8 +49,12 @@ docker run --pull always \
   -p 127.0.0.1:1025:1025 \
   -p 127.0.0.1:9912:9912 \
   -p 127.0.0.1:9913:9913 \
+  -p 127.0.0.1:4317:4317 \
+  -p 127.0.0.1:4318:4318 \
   ghcr.io/buggregator/server:latest
 ```
+
+Docker says a port is already taken? Remove its `-p` line: only `8000` is required. See [Ports](/getting-started#ports).
 
 > No Docker? No binary? Use [Buggregator Trap](./trap/what-is-trap.md) — a lightweight PHP CLI
 > alternative. Just `composer require --dev buggregator/trap`.
@@ -115,7 +119,7 @@ Using the Sentry PHP SDK with Excimer? Its [profiles](/config/sentry-profiles) l
 Catch unhandled exceptions with full **stack traces**, **breadcrumbs**, **request details**,
 **device/browser info**, tags, and context. See exactly where your code breaks.
 All Sentry SDKs are supported — PHP, JavaScript, Python, and more.
-OpenTelemetry traces and logs show up here too: see [OpenTelemetry](/config/opentelemetry). Traces from both
+OpenTelemetry traces, logs and metrics show up here too: see [OpenTelemetry](/config/opentelemetry). Traces from both
 have their own [Traces](/config/traces) section; how the menu groups them is up to you: [Menu Layout](/config/navigation).
 Also user feedback, [cron monitoring](/config/crons): missed and hung scheduled jobs, and [queue jobs](/config/queues):
 failed and retried jobs with the request that queued them.

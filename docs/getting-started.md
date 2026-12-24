@@ -1,5 +1,5 @@
 ---
-llms_description: "Installation via standalone binary (curl one-liner; all OS: /install), Docker run, Docker Compose, and Kubernetes. Port mapping: 8000 (HTTP/Sentry/Ray/Inspector/XHProf/SMS/HTTP Dumps), 1025 (SMTP), 9912 (VarDumper TCP), 9913 (Monolog TCP). Configuration via buggregator.yaml, environment variables, or CLI flags. Optional ports: 8080 (HTTP proxy), 9003 (Xdebug proxy, off by default). Mock server under /mock/ on 8000. Binaries for Linux, macOS and Windows (no VarDumper on Windows). Image tags: latest, 2, 2.6, 2.6.0."
+llms_description: "Installation via standalone binary (curl one-liner; all OS: /install), Docker run, Docker Compose, and Kubernetes. Port mapping: 8000 (HTTP/Sentry/Ray/Inspector/XHProf/SMS/HTTP Dumps), 1025 (SMTP), 9912 (VarDumper TCP), 9913 (Monolog TCP), 4317 (OpenTelemetry OTLP/gRPC) and 4318 (OTLP/HTTP), both since server 2.23.0. Configuration via buggregator.yaml, environment variables, or CLI flags. Optional ports: 8080 (HTTP proxy), 9003 (Xdebug proxy, off by default). Mock server under /mock/ on 8000. Binaries for Linux, macOS and Windows (no VarDumper on Windows). Image tags: latest, 2, 2.6, 2.6.0."
 ---
 
 # Getting Started
@@ -83,11 +83,11 @@ All systems, ports, keeping events after a restart: [Install the binary](/instal
 The binary listens on all network interfaces, so other machines on your network can reach it. To keep it local:
 
 ```bash
-HTTP_ADDR=127.0.0.1:8000 SMTP_ADDR=127.0.0.1:1025 MONOLOG_ADDR=127.0.0.1:9913 VAR_DUMPER_ADDR=127.0.0.1:9912 PROXY_ADDR=127.0.0.1:8080 buggregator
+HTTP_ADDR=127.0.0.1:8000 SMTP_ADDR=127.0.0.1:1025 MONOLOG_ADDR=127.0.0.1:9913 VAR_DUMPER_ADDR=127.0.0.1:9912 PROXY_ADDR=127.0.0.1:8080 OTLP_GRPC_ADDR=127.0.0.1:4317 OTLP_HTTP_ADDR=127.0.0.1:4318 buggregator
 ```
 
 ```powershell
-$env:HTTP_ADDR="127.0.0.1:8000"; $env:SMTP_ADDR="127.0.0.1:1025"; $env:MONOLOG_ADDR="127.0.0.1:9913"; $env:PROXY_ADDR="127.0.0.1:8080"; & "$env:LOCALAPPDATA\Programs\buggregator\buggregator.exe"
+$env:HTTP_ADDR="127.0.0.1:8000"; $env:SMTP_ADDR="127.0.0.1:1025"; $env:MONOLOG_ADDR="127.0.0.1:9913"; $env:PROXY_ADDR="127.0.0.1:8080"; $env:OTLP_GRPC_ADDR="127.0.0.1:4317"; $env:OTLP_HTTP_ADDR="127.0.0.1:4318"; & "$env:LOCALAPPDATA\Programs\buggregator\buggregator.exe"
 ```
 
 The install scripts print the same line after they finish. The Docker samples below already publish on
@@ -101,6 +101,8 @@ docker run --pull always \
   -p 127.0.0.1:1025:1025 \
   -p 127.0.0.1:9912:9912 \
   -p 127.0.0.1:9913:9913 \
+  -p 127.0.0.1:4317:4317 \
+  -p 127.0.0.1:4318:4318 \
   ghcr.io/buggregator/server:latest
 ```
 
@@ -111,17 +113,19 @@ Add Buggregator to your `docker-compose.yml` alongside your other services:
 ```yaml
 services:
   buggregator:
-    image: ghcr.io/buggregator/server:2.11.0
+    image: ghcr.io/buggregator/server:2.23.0
     ports:
       - 127.0.0.1:8000:8000
       - 127.0.0.1:1025:1025
       - 127.0.0.1:9912:9912
       - 127.0.0.1:9913:9913
+      - 127.0.0.1:4317:4317
+      - 127.0.0.1:4318:4318
 ```
 
 No environment configuration needed. Works out of the box.
 
-The tag `2.11.0` pins one release, so a new version never arrives by surprise. Change it when you decide to upgrade;
+The tag `2.23.0` pins one release, so a new version never arrives by surprise. Change it when you decide to upgrade;
 see [Image Tags](#image-tags).
 
 ## Just change the address
@@ -160,10 +164,15 @@ Each port serves a specific module. You only need to expose the ports for the fe
 | **1025** | SMTP | [Fake SMTP Server](./config/smtp.md) | Captures outgoing emails. Point your app's SMTP config here. |
 | **9912** | TCP | [Symfony VarDumper](./config/var-dumper.md) | Receives `dump()` / `dd()` output. |
 | **9913** | TCP | [Monolog](./config/monolog.md) | Receives log records via Monolog's `SocketHandler`. |
+| **4317** | gRPC | [OpenTelemetry](./config/opentelemetry.md) | Receives traces, logs and metrics over OTLP/gRPC. Since server 2.23.0. |
+| **4318** | HTTP | [OpenTelemetry](./config/opentelemetry.md) | The same over OTLP/HTTP; port 8000 takes it too. Since server 2.23.0. |
 | **8080** | HTTP | [HTTP Proxy](./config/http-proxy.md) | Forward proxy that captures request + response pairs. Optional. |
 | **9003** | TCP (DBGp) | [Xdebug Proxy](./config/xdebug.md) | Sits between Xdebug and your IDE. Off by default; listens on `127.0.0.1` unless you change `XDEBUG_PROXY_ADDR`. |
 
 Port 8000 also serves the [mock server](./config/mock-server.md) under `/mock/`.
+
+Docker does not start the container when a published port is already taken, for example `4317` by an OpenTelemetry
+Collector. Remove that line.
 
 If you only need specific features, omit the unused ports. For example, VarDumper only:
 
@@ -203,12 +212,14 @@ spec:
     spec:
       containers:
         - name: buggregator
-          image: ghcr.io/buggregator/server:2.11.0
+          image: ghcr.io/buggregator/server:2.23.0
           ports:
             - containerPort: 8000
             - containerPort: 1025
             - containerPort: 9912
             - containerPort: 9913
+            - containerPort: 4317
+            - containerPort: 4318
 ---
 apiVersion: v1
 kind: Service
@@ -226,6 +237,10 @@ spec:
       port: 9912
     - name: monolog
       port: 9913
+    - name: otlp-grpc
+      port: 4317
+    - name: otlp-http
+      port: 4318
 ```
 
 ## Configuration
