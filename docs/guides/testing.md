@@ -1,5 +1,5 @@
 ---
-llms_description: "End-to-end testing with Buggregator, since server 2.23.0. Flow: GET /api/events/cursor → {cursor,timestamp}; act; GET /api/events/wait?type=http-dump&q=order.paid&since=<cursor> → the event; GET /api/assert/no-errors?since=<cursor> → {ok,error_count,violations}. /api/events/wait: type required (* = any), project, since, q (every word somewhere in the payload's keys or values, any case), timeout (default 15s, max 60s), count (1-100), feed filters level, env, host, user, channel, release, trace, tag=name:value and not.*; without count the answer is the event, with count {data:[…]} oldest first (the newest N if more are stored); 408 on timeout, 400 on no type, a bad since/timeout/count, a tag that is not name:value, an unknown or an empty parameter (since= with an unset variable; same on the SMS wait and no-errors), since later than the server's clock (no-errors: also until before since); an unknown type is not an error, it ends in 408. Stored matches answer at once: always pass since. /api/assert/no-errors: since, until, project, include=sentry (default),monolog_error,proxy_5xx (comma-separated), fail_status=400..599 (default: always 200; with 417 curl -f fails); violations = first 100 {source,uuid,type,project,timestamp,message}; sentry = any level but debug, info, log, warning (no level counts); monolog_error = ERROR and above, by level_name or level >= 400; proxy_5xx = proxied or mock-forwarded calls with 5xx or no answer; not counted: a mock rule's own 500, what a proxy rule did itself (its 5xx, reset, timeout), a call whose client left during a rule's delay, a replayed request; a pass rule's call counts by the real API's answer; the HTTP proxy knows no project, so with project it also checks all proxied calls in default; module off → 400. SMS: /api/sms/messages/wait (to, from, message_contains, gateway, project, since, timeout, count), /api/sms/message/{uuid}/codes?pattern=. Mail: /api/smtp/messages/wait. Not seen by wait: traces, spans, Sentry logs and metrics. Numeric project in a Sentry DSN is stored as default. SDKs may send late: settle or a short pause before the check. Auth on: header X-Auth-Token. Clients: Go testing/bgtest, sdk/js, sdk/php in buggregator/server, read BUGGREGATOR_URL and BUGGREGATOR_TOKEN; take them from GitHub at tag v2.23.0: sdk/js/index.js + index.d.ts, sdk/php/src (JS: ES module; Jest must transform it: Babel preset-env, or ts-jest/presets/js-with-ts + allowJs)."
+llms_description: "End-to-end testing with Buggregator, since server 2.23.0. Flow: GET /api/events/cursor → {cursor,timestamp}; act; GET /api/events/wait?type=http-dump&q=order.paid&since=<cursor> → the event; GET /api/assert/no-errors?since=<cursor> → {ok,error_count,violations}. /api/events/wait: type required (* = any), project, since, q (every word somewhere in the payload's keys or values, any case), timeout (default 15s, max 60s), count (1-100), feed filters level, env, host, user, channel, release, trace, tag=name:value and not.*; without count the answer is the event, with count {data:[…]} oldest first (the newest N if more are stored); 408 on timeout, 400 on no type, a bad since/timeout/count, a tag that is not name:value, an unknown or an empty parameter (since= with an unset variable; same on the SMS wait and no-errors), since later than the server's clock (no-errors: also until before since); an unknown type is not an error, it ends in 408. Stored matches answer at once: always pass since. /api/assert/no-errors: since, until, project, include=sentry (default),monolog_error,proxy_5xx (comma-separated), fail_status=400..599 (default: always 200; with 417 curl -f fails); violations = first 100 {source,uuid,type,project,timestamp,message}; sentry = any level but debug, info, log, warning (no level counts); monolog_error = ERROR and above, by level_name or level >= 400; proxy_5xx = proxied or mock-forwarded calls with 5xx or no answer; not counted: a mock rule's own 500, what a proxy rule did itself (its 5xx, reset, timeout), a call whose client left during a rule's delay, a replayed request; a pass rule's call counts by the real API's answer; the HTTP proxy knows no project, so with project it also checks all proxied calls in default; module off → 400. SMS: /api/sms/messages/wait (to, from, message_contains, gateway, project, since, timeout, count), /api/sms/message/{uuid}/codes?pattern=. Mail: /api/smtp/messages/wait. Not seen by wait: traces, spans, Sentry logs and metrics. Numeric project in a Sentry DSN is stored as default. SDKs may send late: settle or a short pause before the check. Auth on: header X-Auth-Token. Clients: Go testing/bgtest, sdk/js, sdk/php in buggregator/server, read BUGGREGATOR_URL and BUGGREGATOR_TOKEN; JS: npm i -D @buggregator/testing (ES module; Jest must transform it: transformIgnorePatterns ['/node_modules/(?!@buggregator/)'] plus Babel preset-env, or ts-jest/presets/js-with-ts + allowJs); PHP: take sdk/php/src from GitHub at tag v2.23.0."
 ---
 
 # End-to-End Testing
@@ -212,21 +212,15 @@ All three find Buggregator the same way: `BUGGREGATOR_URL`, or `http://localhost
 
 ### Playwright, Vitest, Jest
 
-Node 18 or newer. The client is one file with its types, in
-[`sdk/js`](https://github.com/buggregator/server/tree/v2.23.0/sdk/js) of the server's repository. Download both into your
-tests, for example into `tests/buggregator`:
+Node 18 or newer. Install the client, types are included:
 
 ```bash
-mkdir -p tests/buggregator
-curl -fsSL -o tests/buggregator/index.js https://raw.githubusercontent.com/buggregator/server/v2.23.0/sdk/js/index.js
-curl -fsSL -o tests/buggregator/index.d.ts https://raw.githubusercontent.com/buggregator/server/v2.23.0/sdk/js/index.d.ts
+npm i -D @buggregator/testing
 ```
-
-Then import it by its path:
 
 ```ts
 import { test } from '@playwright/test';
-import { Buggregator } from './buggregator/index.js';
+import { Buggregator } from '@buggregator/testing';
 
 const bg = new Buggregator();
 
@@ -246,11 +240,17 @@ test('sign up', async ({ page }) => {
 });
 ```
 
-The example is for Playwright. In Vitest the file works as is. Jest must also transform it, because the client is an
-ES module:
+The example is for Playwright. In Vitest the client works as is. Jest must transform it, because the client is an ES
+module, and by default Jest leaves everything in `node_modules` as it is. Allow this package in `jest.config.js`:
 
-- with Babel, use `@babel/preset-env`;
-- with `ts-jest`, use the preset `ts-jest/presets/js-with-ts` and set `allowJs: true` in `tsconfig.json`.
+```js
+module.exports = {
+  transformIgnorePatterns: ['/node_modules/(?!@buggregator/)'],
+};
+```
+
+- With Babel, use `@babel/preset-env`.
+- With `ts-jest`, also set `preset: 'ts-jest/presets/js-with-ts'`, and `allowJs: true` in `tsconfig.json`.
 
 ### PHPUnit, Pest
 
