@@ -158,7 +158,9 @@ def message(event):
     payload = event["payload"]
     text = ""
     if event["type"] == "sentry":
-        text = payload.get("message")
+        text = payload.get("logentry") or payload.get("message")
+        if isinstance(text, dict):  # some SDKs send the text with its parameters
+            text = text.get("formatted") or text.get("message")
         exceptions = (payload.get("exception") or {}).get("values")
         if exceptions:
             text = f"{exceptions[-1].get('type')}: {exceptions[-1].get('value')}"
