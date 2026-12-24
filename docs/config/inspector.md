@@ -60,7 +60,8 @@ use Inspector\Laravel\Middleware\WebRequestMonitoring;
 })
 ```
 
-Laravel 10 and older, `app/Http/Kernel.php`: add the class as the last line of both groups.
+Laravel 10 and older, or an upgraded app that still has `app/Http/Kernel.php`: add the class there, as the last line of
+both groups.
 
 ```php
 protected $middlewareGroups = [
