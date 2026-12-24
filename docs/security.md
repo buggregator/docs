@@ -44,14 +44,15 @@ same host. Details: [Server → Sentry Source Fetch](/config/server#sentry-sourc
 do not run, but its images and stylesheets load from wherever they point. So when you open a captured email, your
 browser requests its images, tracking pixels included, and the sender may see that the email was opened.
 
-### When you click it
+### When you ask for it
 
 | What | Who sends | Where to | When | How to turn it off |
 |------|-----------|----------|------|--------------------|
 | **Check now** (since server 2.11.0) | the server | the same GitHub address as the new-version check | when you click it, at most once a minute | `UPDATE_CHECK_ENABLED=false` |
 | **Update to &lt;version&gt;** (since server 2.11.0) | the server | the release files on GitHub: the program for your system, `checksums.txt`, `checksums.txt.sig` | when you click it | `UPDATE_SELF=off` |
+| [Replay](/config/http-dumps#send-a-request-again) of a captured request (since server 2.23.0) | the server | the captured URL, or the one given in the call | when someone calls the replay API or MCP tool | `HTTP_REPLAY=off` |
 
-`UPDATE_RELEASE_URL` (`update.release_url`) points both at a mirror of GitHub's `releases/latest` instead. The
+`UPDATE_RELEASE_URL` (`update.release_url`) points the update check and the update at a mirror of GitHub's `releases/latest` instead. The
 download is still checked against the signing key built into Buggregator. See [Install → Update](/install#update).
 
 ### Only when you turn it on
@@ -90,6 +91,9 @@ default MCP transport is a local socket file, which opens no port.
 
 The HTTP proxy deserves a note. It forwards requests to **any host**, also HTTPS, and asks for no password. On all
 interfaces, it is an open proxy for everyone on your network.
+
+Since server 2.23.0 the proxy keeps its CA on disk, private key included (`proxy-ca.pem`). Whoever has this file can read
+the HTTPS traffic of a machine that trusts the CA. See [HTTP Proxy › HTTPS certificate](/config/http-proxy#https-certificate).
 
 To keep everything on your machine:
 
@@ -135,7 +139,7 @@ so Sentry JS works on every page of your app. A browser must also open Buggregat
 
 - event ingestion (Sentry, Ray, Inspector, profiler, SMS, HTTP dumps) and the SMTP, VarDumper, Monolog and
   OpenTelemetry ports;
-- the HTTP proxy;
+- the HTTP proxy, and its CA certificate at `/api/proxy/ca.crt` (without the key);
 - the mock server under `/mock/`;
 - `/api/version`, `/api/settings` and attachment links;
 - MCP over HTTP on `:8001`: it has its own token, `MCP_AUTH_TOKEN`;
@@ -182,6 +186,17 @@ What goes with them:
 - `RETENTION_MAX_EVENTS` counts event cards only. It does not touch Sentry logs, metrics or traces.
 - Clearing events by hand does not remove Sentry logs, metrics and traces. Remove those with **Clear** on the
   Sentry page or `DELETE /api/sentry/all` (see [Sentry → Clearing data](/config/sentry#clearing-data)).
+
+**Calls to language models.** Since server 2.23.0, prompts and answers of [model calls](/config/llm-inspector) are kept as
+they are. The provider's API key is masked in the HTTP dump of such a call. The proxy stores the headers of every other
+request unchanged, keys included.
+
+The same prompt can be kept in up to three places. To remove it, clear each one:
+
+- the LLM inspector: `DELETE /api/genai/calls`;
+- the HTTP dump of a call that went through the proxy: delete the dump;
+- the trace of a call that came as a span: `DELETE /api/sentry/all`. It clears the Sentry and OpenTelemetry
+  data of every project; add `?project=shop` for one. See [Sentry → Clearing data](/config/sentry#clearing-data).
 
 In 2.10.0 and older, deleting an event left its Sentry error details in the database.
 

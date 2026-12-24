@@ -319,6 +319,9 @@ metrics. The **Sentry** page has a tab for each:
 Traces and logs from OpenTelemetry (OTLP) land in the same **Traces** and **Logs** tabs, marked **OTel**:
 see [OpenTelemetry](/config/opentelemetry).
 
+Spans of the SDK's AI integrations, with `gen_ai.*` attributes, also become model calls with tokens and cost: see
+[LLM Inspector](./llm-inspector.md#way-2-spans-from-sentry-or-opentelemetry). Since server 2.23.0.
+
 Since server `2.21.0`, traces and logs also have sections of their own, next to **Sentry** in the menu:
 
 - **[Traces](./traces.md)** — the traces of the Sentry SDK and OpenTelemetry in one list, with filters for errors,

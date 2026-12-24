@@ -96,6 +96,15 @@ modules:
   html: true
   http-dump: true
   profiler: true
+  genai: true                         # LLM calls, since server 2.23.0
+
+# Prices of language models the built-in list lacks (since server 2.23.0),
+# USD per million tokens, see /config/llm-inspector#your-own-prices
+# genai:
+#   prices:
+#     - model: my-model*
+#       input: 0.5
+#       output: 1.5
 
 # Prometheus metrics
 metrics:
@@ -334,11 +343,23 @@ Mock rules are defined in the `mocks` section of `buggregator.yaml`, in the UI, 
 In `buggregator.yaml`: `mocks_openapi_fetch` and `mocks_proxy_to`. An unknown value counts as `public`. Cloud
 metadata and link-local addresses are refused in every mode.
 
+### HTTP Proxy Rules and Replay
+
+Since server 2.23.0. Rules are set in the `proxy_rules` section of `buggregator.yaml` or through the API. See
+[HTTP Proxy](/config/http-proxy#proxy-rules-fake-answers-delays-broken-connections).
+
+| Variable | CLI flag | Default | Description |
+|----------|----------|---------|-------------|
+| `PROXY_CA_DIR` | `--proxy-ca-dir` | next to the database file, else the user's config folder | Folder of the proxy's [CA certificate](/config/http-proxy#where-it-is-kept) and its private key. `memory` = a new one on every start |
+| `HTTP_REPLAY` | `--http-replay` | `any` | Where a captured request may be [sent again](/config/http-dumps#send-a-request-again) to: `any`, `public` or `off` |
+
+In `buggregator.yaml`: `proxy_ca_dir` and `http_replay`.
+
 ### Modules
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `CLIENT_SUPPORTED_EVENTS` | all | Comma-separated list of enabled module types (e.g., `sentry,ray,smtp`) |
+| `CLIENT_SUPPORTED_EVENTS` | all | Comma-separated list of enabled module types (e.g., `sentry,ray,smtp`). Only these are on: add `genai` for the [LLM Inspector](/config/llm-inspector) (since 2.23.0) |
 
 ### Metrics
 
