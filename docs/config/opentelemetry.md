@@ -183,8 +183,8 @@ too.
 - **Click a chart** to open the metric in a panel: a large chart, **Split by** an attribute (for example one line per
   route), and the single values below. Click a step in the chart to see the traces and values of that moment.
 - **A gap** in a chart means that no values came. A counter sent as a
-  [running total](#how-the-values-are-stored) may start its chart one value later: if the app was already running when
-  its first value came, that value is only the starting point, and the bars start with the second one.
+  [running total](#how-the-values-are-stored) may start its chart one value later: if the app was already running
+  before Buggregator got its first values, the first one is only the starting point, and the bars start with the second.
 - **Percentiles** of OpenTelemetry metrics are estimated from the histogram buckets. Without buckets you see the average.
 
 Switch from **Charts** to **Values** to see every stored value as a row, with its name, type, unit and attributes. It
