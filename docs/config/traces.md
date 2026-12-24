@@ -160,7 +160,8 @@ curl 'http://127.0.0.1:8000/api/related?trace_id=5b8efff798038103d269b633813fc60
 The answer has two lists, each sorted by time:
 
 - `items` belong to the request: they carry its trace id.
-- `nearby` only happened at about the same time. They may be unrelated.
+- `nearby` only happened at about the same time. They may be unrelated. A request that began over
+  an hour before that time is not listed, even if it was still running.
 
 ```json
 {
