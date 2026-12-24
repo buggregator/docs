@@ -1,5 +1,5 @@
 ---
-llms_description: "Traces section (/traces, menu «Traces»), since server 2.21.0: one list of traces from the Sentry SDK and OpenTelemetry (OTLP); trace page stays /sentry/traces/<id>. Filters in the URL: source=sentry|otel, q (route or transaction name), slower=100|500|1000|2000 ms, errors=1, sort=duration, service (the period is not in the URL). Sort by a click on the column Duration or When. Pause = key p or the last item of the menu (since 2.23.0, /config/navigation). Columns: Status, Request, Service, Source (Sentry SDK / OTel), Spans, Errors, Duration, When. One summary everywhere (list, trace page, exception header, MCP): span_count = spans + the root transaction; error_count = failed spans/transactions + exceptions + error/fatal logs of the trace; status error when error_count > 0. Waterfall axis runs to the latest span end, dashed mark «request ended at N ms», header «request 3009 ms · trace 5.9 s». Call graph: click a node → «Selected span» panel (Overview, Attributes; OTel: Events, Links, Resource; self_time) with Related: the span's errors, «N logs in this span» inline, Profile on the root. API: GET /api/traces (= /api/sentry/traces; + has_errors=1, sort=recent|duration, page, limit 50 max 500; row status is now the summary status, the root's own status is root_status), GET /api/traces/{id} (+ summary), GET /api/traces/{id}/related (exceptions + logs of all sources, at most 200, logs_total; project; span_id narrows only the logs). List Duration (duration_ms) = the whole trace, first start to last span end; min_duration, «Slower than» and sort=duration go by the root transaction's duration, which can be shorter, GET /api/traces/known?ids= (max 200). MCP traces_list / trace_get (aliases of sentry_traces_list / sentry_trace_get)."
+llms_description: "Traces section (/traces, menu «Traces»), since server 2.21.0: one list of traces from the Sentry SDK and OpenTelemetry (OTLP); trace page stays /sentry/traces/<id>. Filters in the URL: source=sentry|otel, q (route or transaction name), slower=100|500|1000|2000 ms, errors=1, sort=duration, service (the period is not in the URL). Sort by a click on the column Duration or When. Pause = key p or the last item of the menu (since 2.23.0, /config/navigation). Columns: Status, Request, Service, Source (Sentry SDK / OTel), Spans, Errors, Duration, When. One summary everywhere (list, trace page, exception header, MCP): span_count = spans + the root transaction; error_count = failed spans/transactions + exceptions + error/fatal logs of the trace; status error when error_count > 0. Waterfall axis runs to the latest span end, dashed mark «request ended at N ms», header «request 3009 ms · trace 5.9 s». Call graph: click a node → «Selected span» panel (Overview, Attributes; OTel: Events, Links, Resource; self_time) with Related: the span's errors, «N logs in this span» inline, Profile on the root. API: GET /api/traces (= /api/sentry/traces; + has_errors=1, sort=recent|duration, page, limit 50 max 500; row status is now the summary status, the root's own status is root_status), GET /api/traces/{id} (+ summary), GET /api/traces/{id}/related (exceptions + logs of all sources, at most 200, logs_total; project; span_id narrows only the logs). List Duration (duration_ms) = the whole trace, first start to last span end; min_duration, «Slower than» and sort=duration go by the root transaction's duration, which can be shorter, GET /api/traces/known?ids= (max 200). Since 2.24.0: GET /api/traces?ids=a,b (rows of up to 100 given traces) and GET /api/related?uuid=|trace_id= (everything of one request: items tied by an id, nearby = only close in time; project, window_sec 5 max 300, limit 100 max 300). MCP traces_list / trace_get (aliases of sentry_traces_list / sentry_trace_get)."
 ---
 
 # Traces
@@ -137,12 +137,59 @@ curl 'http://127.0.0.1:8000/api/traces/5b8efff798038103d269b633813fc60c/related'
 | `GET /api/traces/{id}/related` | `exceptions` and `logs` of the trace; logs from Monolog, Sentry and OpenTelemetry, newest first, at most 200; `logs_total` counts them all. Filters: `project`; `span_id` keeps only the logs of one span (exceptions stay those of the whole trace) |
 | `GET /api/traces/known?ids=a,b` | Which of the given trace ids have a stored trace, at most 200 ids: `{"known": ["a"]}` |
 
+Since server 2.24.0, `GET /api/traces?ids=a,b` lists only the given traces, at most 100. An id that is not stored has no
+row. The other filters still apply.
+
 Each row and each `summary` has `span_count`, `error_count`, `failed_spans`, `exceptions`, `error_logs` and `status`.
 
 ::: warning Changed in 2.21.0
 In a list row, `status` is now the summary status (`error` when the trace has errors). The root transaction's own
 status moved to `root_status`.
 :::
+
+### Everything about one request
+
+Since server 2.24.0. One call finds everything that belongs to one request: exceptions, transactions, failed spans, logs,
+HTTP calls, mail, SMS, dumps and profiles. Start from any event or from a trace:
+
+```bash
+curl 'http://127.0.0.1:8000/api/related?uuid=<event uuid>'
+curl 'http://127.0.0.1:8000/api/related?trace_id=5b8efff798038103d269b633813fc60c'
+```
+
+The answer has two lists, each sorted by time:
+
+- `items` belong to the request: they carry its trace id.
+- `nearby` only happened at about the same time. They may be unrelated. A request that began over
+  an hour before that time is not listed, even if it was still running.
+
+```json
+{
+  "trace_ids": ["5b8efff798038103d269b633813fc60c"],
+  "items": [
+    {"kind": "transaction", "id": "…", "title": "http.server POST /checkout", "matched_by": "trace", "offset_ms": -800, "…": "…"},
+    {"kind": "exception", "type": "sentry", "id": "…", "title": "CheckoutFailed: payment not saved", "is_error": true, "matched_by": "anchor", "offset_ms": 0, "…": "…"}
+  ],
+  "nearby": [
+    {"kind": "dump", "type": "var-dump", "id": "…", "title": "cart", "matched_by": "time", "offset_ms": -200, "…": "…"}
+  ],
+  "counts": {"transaction": 1, "exception": 1},
+  "nearby_counts": {"dump": 1},
+  "…": "…"
+}
+```
+
+An item with `type` is a stored event, and `id` is its uuid.
+
+| Parameter | What it does |
+|---|---|
+| `uuid` or `trace_id` | Where to start. Give exactly one |
+| `project` | Read only this project. Without it `items` come from every project the trace went through, and `nearby` from the same projects |
+| `window_sec` | How many seconds before and after to look for `nearby`: 5 by default, at most 300. `0` turns `nearby` off |
+| `limit` | Most items in both lists together: 100 by default, at most 300 |
+
+An unknown uuid or trace gives `404`. Mail, logs and HTTP calls carry a trace id only when your app sends it: see
+[Send the trace id](./mcp.md#send-the-trace-id).
 
 ## For AI assistants
 
