@@ -1,5 +1,5 @@
 ---
-llms_description: "HTTP API reference: full OpenAPI 3.1 spec api/openapi.yaml in buggregator/server (80 paths of v2.11.0: Server, Events, Projects, Auth, Metrics, Sentry, Traces and Logs (since 2.21.0: /api/traces, /api/traces/{id}, /api/traces/{id}/related, /api/traces/known, /api/logs, /api/logs/facets, /api/logs/histogram), SMTP, Attachments, Mocks, Xdebug, Xdebug traces, Profiler, Ingestion; ingestion paths marked x-ingestion: true). Calls for tests: GET /api/version (health, no auth); DELETE /api/events (no body = all; JSON {type, project, uuids, keep_pinned} narrows; since server 2.11.0 a malformed body or wrong field type → 400, nothing deleted); DELETE /api/smtp/messages?project=; GET /api/smtp/messages/wait?subject=&to=&timeout=10s → 200 message or 408 (max 60s); GET /api/events?type=sentry → {data:[…]}. Since 2.23.0: GET /api/events/cursor, /api/events/wait, /api/assert/no-errors, /api/sms/messages/wait, see /guides/testing. Auth only with SSO on: header X-Auth-Token."
+llms_description: "HTTP API reference: full OpenAPI 3.1 spec api/openapi.yaml in buggregator/server (80 paths of v2.11.0: Server, Events, Projects, Auth, Metrics, Sentry, Traces and Logs (since 2.21.0: /api/traces, /api/traces/{id}, /api/traces/{id}/related, /api/traces/known, /api/logs, /api/logs/facets, /api/logs/histogram), SMTP, Attachments, Mocks, Xdebug, Xdebug traces, Profiler, Ingestion; ingestion paths marked x-ingestion: true). Calls for tests: GET /api/version (health, no auth); DELETE /api/events (no body = all; JSON {type, project, uuids, keep_pinned} narrows; since server 2.11.0 a malformed body or wrong field type → 400, nothing deleted); DELETE /api/smtp/messages?project=; GET /api/smtp/messages/wait?subject=&to=&timeout=10s → 200 message or 408 (max 60s); GET /api/events?type=sentry → {data:[…]}. Since 2.23.0: GET /api/events/cursor, /api/events/wait, /api/assert/no-errors, /api/sms/messages/wait, see /guides/testing. Since 2.24.0: GET /api/kinds?project= → {data:[{project,kind,count,last_at}]}, GET /api/related, GET /api/traces?ids= (/config/traces). Auth only with SSO on: header X-Auth-Token."
 ---
 
 # API reference
@@ -101,6 +101,21 @@ Types: `sentry`, `smtp`, `monolog`, `var-dump`, `ray`, `inspector`, `profiler`, 
 
 Narrow the list by machine, environment, user, channel, level, release or tag, for example
 `?type=sentry&host=web-1`. All parameters and `GET /api/events/facets`: [Feed Filters](./config/feed-filters.md).
+
+### See what a project has
+
+Since server 2.24.0:
+
+```bash
+curl 'http://127.0.0.1:8000/api/kinds?project=shop'
+# {"data": [{"project": "shop", "kind": "smtp", "count": 12, "last_at": "2026-12-24T18:40:02.120Z"}, …]}
+```
+
+One row per kind that has data. Kinds are the event types above, plus `traces`, `logs` (Monolog included), `metrics`,
+`feedback`, `queues`, `crons` and `llm`. Without `project` you get every project.
+
+To get everything about one request, call `GET /api/related`: see
+[Traces](./config/traces.md#everything-about-one-request).
 
 ## With SSO on
 
