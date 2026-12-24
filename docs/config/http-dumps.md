@@ -64,6 +64,9 @@ and replay the same webhook, without asking the other service to send it again.
 
 It works for requests sent to Buggregator and for calls captured by the [HTTP proxy](/config/http-proxy).
 
+In the UI, open the request and click **Replay**. You can change the address, method, headers and body before you send
+it. The same over the API is below.
+
 ::: warning It is a real request
 Replay sends the captured headers, passwords and tokens included. The exception is a call to a
 [language model](/config/llm-inspector): its API key is stored masked, see [below](#a-call-to-a-language-model). A replayed
@@ -134,7 +137,8 @@ Cloud metadata (`169.254.169.254`) and link-local addresses are refused in every
 
 ## Export requests
 
-Since server v2.23.0. Save captured requests for another tool:
+Since server v2.23.0. In the UI, open the request and its **Raw** tab, and download it as `.http` or HAR. Over the API you
+can save several captured requests at once:
 
 ```bash
 curl 'http://127.0.0.1:8000/api/http-dumps/export?format=curl&uuids=<uuid>'

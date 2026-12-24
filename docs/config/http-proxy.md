@@ -1,5 +1,5 @@
 ---
-llms_description: "HTTP forward proxy on port 8080 with MITM for HTTPS. Since 2.23.0: proxy_rules in buggregator.yaml (read-only), /api/proxy/rules CRUD + /order, MCP proxy_rules_list, proxy_rule_create/update/delete; first enabled match acts (config rules first), no match = real API; match host (* = any text), method, path (default /*), conditions (header/body, first 512 KB), probability 1-100 (a miss tries the next rule); action respond (default; status, headers, body, template) | pass | reset | timeout (held max 5 min); delay + jitter max 60s each (delay_ms, jitter_ms in the API); dump field proxy_rule {rule_id, rule_name, action, delay_ms}. CA kept on disk: proxy-ca next to the database file, else the user's config directory; proxy_ca_dir / PROXY_CA_DIR / --proxy-ca-dir, memory = new on every start; buggregator proxy trust [--url] [--out] saves the certificate and prints trust commands; GET /api/proxy/ca.crt needs no login; proxy-ca.pem holds the private key. Replay and export of captured calls: see HTTP Dumps. Captures full request+response pairs (method, URL, headers, body, status code, timing) as http-dump events. Clients set proxy URL and disable SSL verification or trust the CA. Works with any language: PHP Guzzle (proxy+verify), Go (http.Transport Proxy+InsecureSkipVerify), JavaScript fetch/axios (https-proxy-agent), Python requests (proxies+verify), curl (-x -k), env vars (HTTP_PROXY/HTTPS_PROXY). UI shows response body with JSON tree view, HTML preview, syntax highlighting."
+llms_description: "HTTP forward proxy on port 8080 with MITM for HTTPS. Since 2.23.0: proxy_rules in buggregator.yaml (read-only), /api/proxy/rules CRUD + /order, MCP proxy_rules_list, proxy_rule_create/update/delete; first enabled match acts (config rules first), no match = real API; match host (* = any text), method, path (default /*), conditions (header/body, first 512 KB), probability 1-100 (a miss tries the next rule); action respond (default; status, headers, body, template) | pass | reset | timeout (held max 5 min); delay + jitter max 60s each (delay_ms, jitter_ms in the API); dump field proxy_rule {rule_id, rule_name, action, delay_ms}. CA kept on disk: proxy-ca next to the database file, else the user's config directory; proxy_ca_dir / PROXY_CA_DIR / --proxy-ca-dir, memory = new on every start; buggregator proxy trust [--url] [--out] saves the certificate and prints trust commands; GET /api/proxy/ca.crt needs no login; proxy-ca.pem holds the private key. UI for the rules: HTTP Dumps, tab Proxy rules (/http-dump/rules). An API that cuts its answer in the middle is an error for the app at once (before 2.23.0 the app hung); the dump keeps the part that came, status as sent, no mark. Plain http:// answers carry Connection: close since 2.23.0. Replay and export of captured calls: see HTTP Dumps. Captures full request+response pairs (method, URL, headers, body, status code, timing) as http-dump events. Clients set proxy URL and disable SSL verification or trust the CA. Works with any language: PHP Guzzle (proxy+verify), Go (http.Transport Proxy+InsecureSkipVerify), JavaScript fetch/axios (https-proxy-agent), Python requests (proxies+verify), curl (-x -k), env vars (HTTP_PROXY/HTTPS_PROXY). UI shows response body with JSON tree view, HTML preview, syntax highlighting."
 ---
 
 # HTTP Proxy — Request & Response Capture
@@ -274,6 +274,9 @@ curl -i -k -x http://127.0.0.1:8080 -X POST https://api.stripe.com/v1/charges -d
 # {"error": {"type": "rate_limit_error"}}
 ```
 
+You can also make rules in the UI: open **HTTP Dumps**, tab **Proxy rules**, and click **New rule**. Rules from
+`buggregator.yaml` are listed there too. They are read-only, but you can copy one and change the copy.
+
 ### Which rule acts
 
 The first enabled rule that matches acts. Rules from `buggregator.yaml` come first, in file order. Rules made through the
@@ -421,6 +424,15 @@ With `DATABASE_DSN: /data/buggregator.db` on that volume you do not need `PROXY_
 4. The full request and response are captured and stored as an `http-dump` event with a `proxy: true` flag,
    response data, and timing information.
 5. The event appears in the Buggregator UI in real time via WebSocket.
+
+**When the API breaks off.** Sometimes an API drops the connection in the middle of its answer, for example in a long
+stream. Since server v2.23.0 your app then gets an error at once, as it does without the proxy. Older versions left the
+app waiting. The captured call has the status and the part of the body that arrived. Nothing in it says that the answer
+was cut.
+
+**Plain `http://` calls.** The proxy closes the connection after each answer. Since server v2.23.0 it says so with the
+header `Connection: close`, and a client that keeps connections open makes a new one for its next call. Before, such a
+client could lose calls.
 
 A client that skips certificate verification (`InsecureSkipVerify`, `verify: false`, `-k`) needs no CA installed.
 
