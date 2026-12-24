@@ -22,8 +22,8 @@ The search and the filters are in one line above the feed.
 3. To hide events instead, click **not** at the end of a value's row.
 
 The filters go into the page address, for example `?host=ci-runner-3`. **Copy link** copies it: send it to a colleague,
-and they see the same feed. The search text is not part of the link. **Reset** turns all filters off, and **Bring filters
-back** undoes that.
+and their feed has the same filters. The search text and the period are not part of the link. **Reset** turns all filters
+off and clears the search text, and **Bring filters back** undoes that.
 
 On a narrow screen some filters move into **+ Filter**. It then says, for example, **2 more on**.
 
