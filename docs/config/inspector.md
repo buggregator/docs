@@ -1,5 +1,5 @@
 ---
-llms_description: "Inspector.dev SDK compatibility for local APM: transaction name, duration, memory peak, result status, HTTP details, timeline breakdown. Config: INSPECTOR_URL=http://inspector@host:8000, INSPECTOR_API_KEY, INSPECTOR_INGESTION_KEY. Laravel and generic PHP setup. Project: INSPECTOR_URL=http://inspector:project_key@host (since 2.11.0; older servers: default project). Any ingestion key is accepted (not checked)."
+llms_description: "Inspector.dev SDK compatibility for local APM: transaction name, duration, memory peak, result status, HTTP details, timeline breakdown. Config: INSPECTOR_URL=http://inspector@host:8000, INSPECTOR_API_KEY, INSPECTOR_INGESTION_KEY. Laravel and generic PHP setup. Laravel web requests arrive only with the WebRequestMonitoring middleware on the web and api groups; commands and queue jobs need no middleware. Project: INSPECTOR_URL=http://inspector:project_key@host (since 2.11.0; older servers: default project). Any ingestion key is accepted (not checked)."
 ---
 
 # Inspector — Application Monitoring
@@ -41,6 +41,42 @@ INSPECTOR_ENABLE=true
 ```
 
 > In Docker Compose: `INSPECTOR_URL=http://inspector@buggregator:8000`
+
+Artisan commands and queue jobs now arrive by themselves. Web requests need one more step: add the
+`WebRequestMonitoring` middleware to the `web` and `api` route groups. Without it, no web request reaches Buggregator,
+and there is no error.
+
+Laravel 11 and newer, `bootstrap/app.php`:
+
+```php
+use Illuminate\Foundation\Configuration\Middleware;
+use Inspector\Laravel\Middleware\WebRequestMonitoring;
+
+// inside the Application::configure(...) chain:
+->withMiddleware(function (Middleware $middleware): void {
+    $middleware
+        ->appendToGroup('web', WebRequestMonitoring::class)
+        ->appendToGroup('api', WebRequestMonitoring::class);
+})
+```
+
+Laravel 10 and older, or an upgraded app that still has `app/Http/Kernel.php`: add the class there, as the last line of
+both groups.
+
+```php
+protected $middlewareGroups = [
+    'web' => [
+        // ...
+        \Inspector\Laravel\Middleware\WebRequestMonitoring::class,
+    ],
+    'api' => [
+        // ...
+        \Inspector\Laravel\Middleware\WebRequestMonitoring::class,
+    ],
+];
+```
+
+To check, open any page of your app: a transaction such as `GET /` appears in Buggregator.
 
 ### Other PHP
 

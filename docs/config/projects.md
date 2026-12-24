@@ -104,6 +104,8 @@ INSPECTOR_URL=http://inspector:<project_key>@127.0.0.1:8000
 
 On older servers, Inspector events all land in `default`.
 
+In Laravel, web requests also need a middleware, see [Inspector → Laravel](/config/inspector.html#laravel).
+
 > **Note:** Read more about Inspector configuration [here](/config/inspector.html).
 
 ## SMTP Configuration
