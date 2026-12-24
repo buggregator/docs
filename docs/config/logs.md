@@ -21,7 +21,7 @@ From any of these, or all of them:
 | Source | Set up |
 |---|---|
 | **Monolog** | `SocketHandler` with the JSON formatter: [Monolog](./monolog.md) |
-| **Sentry** | logs turned on in the SDK (JS `enableLogs`, Python `enable_logs`): [Sentry](./sentry.md) |
+| **Sentry** | logs turned on in the SDK (JS `enableLogs`, Python `LoggingIntegration()` in 3.x, `enable_logs` in 2.x): [Sentry](./sentry.md) |
 | **OpenTelemetry** | the OTLP logs exporter: over HTTP to `http://127.0.0.1:8000/v1/logs`, or over gRPC to `http://127.0.0.1:4317` (since server 2.23.0): [OpenTelemetry](./opentelemetry.md) |
 
 ## What is on the screen
