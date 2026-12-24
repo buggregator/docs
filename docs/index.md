@@ -1,5 +1,5 @@
 ---
-llms_description: "Buggregator overview: self-hosted debugging server via Docker or standalone ~40 MB binary, supports XHProf profiling, Sentry exceptions (with user feedback and cron monitors), OpenTelemetry traces and logs (OTLP/HTTP), a Traces section and one Logs stream for Sentry, OpenTelemetry and Monolog, three menu layouts, fake SMTP email capture (with send to a real inbox), Pusher/Laravel Reverb broadcast capture, CSP reports, your own HTML pages, SMS gateway, HTTP request dumps, Monolog logs, Symfony VarDumper, Spatie Ray, Inspector APM. Includes feed filters (machine, environment, user, Monolog channel, tag), event pinning, screenshots, keyboard shortcuts, IDE integration, multi-project support, webhooks, Prometheus metrics, SSO auth, MCP for AI assistants. Built with Go, Vue 3, SQLite. Free forever, MIT licensed."
+llms_description: "Buggregator overview: self-hosted debugging server via Docker or standalone ~40 MB binary, supports XHProf profiling, Sentry exceptions (with user feedback and cron monitors), OpenTelemetry traces, logs and metrics (OTLP over gRPC :4317 and HTTP :4318, :8000), a Traces section and one Logs stream for Sentry, OpenTelemetry and Monolog, three menu layouts, fake SMTP email capture (with send to a real inbox), Pusher/Laravel Reverb broadcast capture, CSP reports, your own HTML pages, SMS gateway, HTTP request dumps, Monolog logs, Symfony VarDumper, Spatie Ray, Inspector APM. Includes feed filters (machine, environment, user, Monolog channel, tag), favorites, screenshots, keyboard shortcuts, IDE integration, multi-project support, webhooks, Prometheus metrics, SSO auth, MCP for AI assistants. Built with Go, Vue 3, SQLite. Free forever, MIT licensed."
 ---
 
 # What is Buggregator?
@@ -49,8 +49,12 @@ docker run --pull always \
   -p 127.0.0.1:1025:1025 \
   -p 127.0.0.1:9912:9912 \
   -p 127.0.0.1:9913:9913 \
+  -p 127.0.0.1:4317:4317 \
+  -p 127.0.0.1:4318:4318 \
   ghcr.io/buggregator/server:latest
 ```
+
+Docker says a port is already taken? Remove its `-p` line: only `8000` is required. See [Ports](/getting-started#ports).
 
 > No Docker? No binary? Use [Buggregator Trap](./trap/what-is-trap.md) — a lightweight PHP CLI
 > alternative. Just `composer require --dev buggregator/trap`.
@@ -115,7 +119,7 @@ Using the Sentry PHP SDK with Excimer? Its [profiles](/config/sentry-profiles) l
 Catch unhandled exceptions with full **stack traces**, **breadcrumbs**, **request details**,
 **device/browser info**, tags, and context. See exactly where your code breaks.
 All Sentry SDKs are supported — PHP, JavaScript, Python, and more.
-OpenTelemetry traces and logs show up here too: see [OpenTelemetry](/config/opentelemetry). Traces from both
+OpenTelemetry traces, logs and metrics show up here too: see [OpenTelemetry](/config/opentelemetry). Traces from both
 have their own [Traces](/config/traces) section; how the menu groups them is up to you: [Menu Layout](/config/navigation).
 Also user feedback, [cron monitoring](/config/crons): missed and hung scheduled jobs, and [queue jobs](/config/queues):
 failed and retried jobs with the request that queued them.
@@ -147,7 +151,8 @@ job's report with a link to the full results.
 ### [SMS Gateway](/config/sms) — SMS Messages
 
 Intercept outgoing SMS during development. Auto-detects 40+ providers including Twilio, Vonage, Plivo,
-Sinch, and more. See every message with sender, recipient, text, and detected provider.
+Sinch, and more. See every message with sender, recipient, text, and detected provider, and how it looks on an
+iPhone or Android phone: as a notification, in the list of messages, and opened.
 
 ### [HTTP Dumps](/config/http-dumps) — Requests
 
@@ -241,10 +246,10 @@ Enterprise features when you need them:
 
 ## Also included
 
-- **Event pinning** — pin important events so they don't get lost. [Sticky events](/config/sticky-events) also stay
+- **Favorites** — click the star on an important event, and **Clear** does not remove it. [Sticky events](/config/sticky-events) also stay
   on top of the list while new events arrive, and a [replace key](/config/replace-key) updates one event in place.
 - **Event screenshots** — export any event as an image to share with your team.
-- **Keyboard shortcuts** — press `?` to see all shortcuts. Navigate with `j`/`k`, switch modules with `1`-`8`, `0` for all events. Single-key shortcuts can be turned off in Settings.
+- **Keyboard shortcuts** — press `?` to see all shortcuts. Navigate with `j`/`k`, switch modules with `1`-`9`, `0` for all events, pause live updates with `p`. Single-key shortcuts can be turned off in Settings.
 - **IDE integration** — click file paths to open them in VS Code, PhpStorm, or [14 other IDEs](/config/var-dumper). Custom path mappings for Docker.
 - **Dark / Light themes** — follows your system preference or set manually.
 - **[Installable app](/config/pwa)** — install the UI as a desktop app with a new-events badge on its icon.

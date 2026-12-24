@@ -1,5 +1,5 @@
 ---
-llms_description: "Helm chart 3.x (3.11.0: server 2.22.0) for Kubernetes: helm install oci://ghcr.io/buggregator/helm-chart/buggregator. One replica only (SQLite, ReadWriteOnce; other replicaCount fails to render), Recreate strategy. PVC 5Gi at /data (DB /data/buggregator.db, attachments /data/storage); storage.enabled=false = in memory. Non-root 65532, read-only root FS, /tmp emptyDir. Upgrade with --reset-then-reuse-values (Helm 3.14+; older: helm get values -o yaml > f, upgrade -f f); --reuse-values keeps old chart defaults. From 2.x: volumePermissions.enabled=true where fsGroup is ignored; Helm 4 first upgrade --server-side=false; clear database.dsn/attachmentStorage.mode/supportedEvents. config: becomes buggregator.yaml (projects, webhooks, mocks incl. proxy_to + mocks_proxy_to, smtp_mocks; chart 3.9.0+ values.yaml has commented examples). Ingress = HTTP only; tcpService.enabled=true adds a LoadBalancer for SMTP 1025, VarDumper 9912, Monolog 9913, Xdebug 9003 (no auth: loadBalancerSourceRanges); HTTP proxy 8080 only with tcpService.proxy=true. ingress-nginx timeouts 3600 for WebSocket. SSO auth.* (auth.allowedEmails/allowedDomains lists since chart 3.3.0, server 2.14.0; older chart: extraEnv AUTH_ALLOWED_*); auth.adminEmails → AUTH_ADMIN_EMAILS (audit log readers, empty = every signed-in user) since chart 3.3.0, jwtSecret generated and kept (lookup; set it for Argo CD; Flux keeps it). Values: retention, ui, sentry.sourceFetch, update, xdebug, xdebugTrace, mcp, metrics. Uninstall: chart 3.0.1+ keeps the PVC (helm.sh/resource-policy: keep; storage.keepOnUninstall=false deletes it; PVC <release>-buggregator-data, buggregator-data for release buggregator; reinstall same name+namespace reuses events); chart 3.0.0 deletes it. Server 2.22.0+: browser access only by allowed host names; chart 3.11.0+ sets ALLOWED_HOSTS from ingress.hosts + ingress.tls hosts + value allowedHosts (list or comma string); never ALLOWED_HOSTS in extraEnv (replaces the Ingress hosts); else UI loads but /api and WebSocket give 403 host_not_allowed; IPs, localhost (port-forward) and *.localhost always work; cors.origins * = ingestion only."
+llms_description: "Helm chart 3.x (3.11.0: server 2.22.0) for Kubernetes: helm install oci://ghcr.io/buggregator/helm-chart/buggregator. One replica only (SQLite, ReadWriteOnce; other replicaCount fails to render), Recreate strategy. PVC 5Gi at /data (DB /data/buggregator.db, attachments /data/storage); storage.enabled=false = in memory. Non-root 65532, read-only root FS, /tmp emptyDir. Upgrade with --reset-then-reuse-values (Helm 3.14+; older: helm get values -o yaml > f, upgrade -f f); --reuse-values keeps old chart defaults. From 2.x: volumePermissions.enabled=true where fsGroup is ignored; Helm 4 first upgrade --server-side=false; clear database.dsn/attachmentStorage.mode/supportedEvents. config: becomes buggregator.yaml (projects, webhooks, mocks incl. proxy_to + mocks_proxy_to, smtp_mocks; chart 3.9.0+ values.yaml has commented examples). Ingress = HTTP only; tcpService.enabled=true adds a LoadBalancer for SMTP 1025, VarDumper 9912, Monolog 9913, Xdebug 9003 (no auth: loadBalancerSourceRanges); HTTP proxy 8080 only with tcpService.proxy=true. ingress-nginx timeouts 3600 for WebSocket. SSO auth.* (auth.allowedEmails/allowedDomains lists since chart 3.3.0, server 2.14.0; older chart: extraEnv AUTH_ALLOWED_*); auth.adminEmails → AUTH_ADMIN_EMAILS (audit log readers, empty = every signed-in user) since chart 3.3.0, jwtSecret generated and kept (lookup; set it for Argo CD; Flux keeps it). Values: retention, ui, sentry.sourceFetch, update, xdebug, xdebugTrace, mcp, metrics. Uninstall: chart 3.0.1+ keeps the PVC (helm.sh/resource-policy: keep; storage.keepOnUninstall=false deletes it; PVC <release>-buggregator-data, buggregator-data for release buggregator; reinstall same name+namespace reuses events); chart 3.0.0 deletes it. Server 2.22.0+: browser access only by allowed host names; chart 3.11.0+ sets ALLOWED_HOSTS from ingress.hosts + ingress.tls hosts + value allowedHosts (list or comma string); never ALLOWED_HOSTS in extraEnv (replaces the Ingress hosts); else UI loads but /api and WebSocket give 403 host_not_allowed; IPs, localhost (port-forward) and *.localhost always work; cors.origins * = ingestion only. OpenTelemetry, server 2.23.0+ and the chart released with it: Service ports 4317 (OTLP/gRPC) and 4318 (OTLP/HTTP), on by default; otlp.grpc=false / otlp.http=false drop the port and turn the listener off; service.otlpGrpcPort, service.otlpHttpPort; tcpService also exposes 4317 without auth; Ingress carries OTLP/HTTP on 8000, not gRPC."
 ---
 
 # Configuration — Helm Chart
@@ -61,7 +61,7 @@ retention:
   maxEvents: 10000
 ```
 
-Pinned events are never deleted.
+Events in favorites are never deleted.
 
 ## Projects, webhooks and other file settings
 
@@ -96,6 +96,8 @@ Inside the cluster, use the Service name. For a release `buggregator` in the nam
 | VarDumper | `tcp://buggregator.default.svc:9912` |
 | Monolog (socket handler) | `buggregator.default.svc:9913` |
 | HTTP dumps, Inspector, profiler | `http://buggregator.default.svc:8000` |
+| OpenTelemetry, OTLP/gRPC (server 2.23.0+) | `http://buggregator.default.svc:4317` |
+| OpenTelemetry, OTLP/HTTP (server 2.23.0+) | `http://buggregator.default.svc:4318` |
 | HTTP proxy | `http://buggregator.default.svc:8080` |
 | Xdebug (with `xdebug.enabled=true`) | `buggregator.default.svc:9003` |
 
@@ -120,11 +122,28 @@ LOG_SOCKET_URL=buggregator.default.svc:9913
 
 In the same namespace the short name `buggregator` works too.
 
+### OpenTelemetry
+
+The ports `4317` and `4318` need server 2.23.0 and the chart released with it. Both are on by default. For an app that
+sends OTLP over gRPC, set in its Deployment:
+
+```yaml
+env:
+  - name: OTEL_EXPORTER_OTLP_ENDPOINT
+    value: http://buggregator.default.svc:4317
+  - name: OTEL_EXPORTER_OTLP_PROTOCOL
+    value: grpc
+```
+
+`otlp.grpc=false` or `otlp.http=false` removes the port and turns it off in the server too. Port `8000` still takes
+OTLP/HTTP then. What Buggregator does with the data: [OpenTelemetry](./opentelemetry.md).
+
 ## Access from outside the cluster
 
 ### Web UI: Ingress
 
-An Ingress carries the web UI and everything else on HTTP port 8000 (Sentry, Ray, HTTP dumps, Inspector, profiler).
+An Ingress carries the web UI and everything else on HTTP port 8000 (Sentry, Ray, HTTP dumps, Inspector, profiler,
+OTLP/HTTP).
 
 ```yaml
 ingress:
@@ -170,6 +189,9 @@ with `{"code": "host_not_allowed"}`. An IP address, `localhost` (as with `kubect
 These are plain TCP ports, so an Ingress cannot carry them. `tcpService.enabled=true` adds a second Service,
 `buggregator-tcp`, with only these ports: SMTP 1025, VarDumper 9912, Monolog 9913, and Xdebug 9003 when
 `xdebug.enabled=true`. Its type is `LoadBalancer` by default (`tcpService.type`). The web UI stays behind the Ingress.
+
+With server 2.23.0 and the chart released with it, this Service also has OTLP/gRPC on 4317, unless `otlp.grpc=false`.
+Is `tcpService` already on in your cluster? Then the upgrade opens this port too.
 
 ::: warning
 These ports have no authentication. On most clouds a `LoadBalancer` gets a public IP. Limit who can connect, or use
@@ -342,6 +364,7 @@ stored in memory by the 2.x release are not carried over.
 | `supportedEvents` | Enabled event types (comma-separated) | all |
 | `ui.defaultLimit`, `ui.maxLimit`, `ui.defaultWindow` | Event list limits | server defaults |
 | `sentry.sourceFetch` | Fetch JS sources for stack frames: `private`, `any`, `off` | `private` |
+| `otlp.grpc`, `otlp.http` | OpenTelemetry ports: OTLP/gRPC (4317) and OTLP/HTTP (4318). Server 2.23.0+ | `true`, `true` |
 | `update.checkEnabled`, `update.checkInterval` | New-version notice | on, `12h` |
 | `update.selfUpdate` | Update from the UI: `auto`, `on`, `off`. In Kubernetes `auto` shows the `helm upgrade` command | `auto` |
 | `xdebug.enabled` | Xdebug proxy on port 9003 | `false` |
@@ -362,6 +385,7 @@ stored in memory by the 2.x release are not carried over.
 | `metrics.serviceMonitor.enabled` | Prometheus Operator ServiceMonitor | `false` |
 | `service.type` | Service type | `ClusterIP` |
 | `service.httpPort`, `smtpPort`, `varDumperPort`, `monologPort`, `proxyPort`, `xdebugPort` | Service ports | `8000`, `1025`, `9912`, `9913`, `8080`, `9003` |
+| `service.otlpGrpcPort`, `service.otlpHttpPort` | Service ports for OpenTelemetry. Server 2.23.0+ | `4317`, `4318` |
 | `service.annotations` | Service annotations | `{}` |
 | `tcpService.enabled`, `type`, `proxy`, `annotations`, `extraSpec` | Second Service for the TCP ports; `proxy` adds the HTTP proxy | off, `LoadBalancer`, `false` |
 | `ingress.*` | Ingress for the web UI | off |

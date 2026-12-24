@@ -1,5 +1,5 @@
 ---
-llms_description: "Logs screen (/logs, menu «Logs»), since server 2.14.0 for Monolog; since 2.21.0 one stream of Monolog records, Sentry logs and OpenTelemetry (OTLP) logs. Screen: search (every word, any order; «quoted» = one phrase; in the message and in values of context/extra/attributes, not keys; case-insensitive for Latin letters only), Source filter (Monolog, Sentry, OpenTelemetry, with counts), level chips trace/debug/info/warn/error/fatal with counts (Monolog WARNING→warn, NOTICE→info, CRITICAL/ALERT/EMERGENCY→fatal; old level names in links still work), one Channel / service picker, period (default 1h), chart error vs other, live with pause, row shows time, level, source, channel or service, message; «trace →» only for a stored trace; details: context/extra or attributes, «All lines of this request», Copy line. URL: ?q=&source=&level=&channel=&service=&window=&trace=. API: GET /api/logs (source, level comma lists, else 400; channel, service, trace_id, span_id — drops Monolog, search (same as the screen), project, from/to/window, page, limit 100 max 500) → {data:[{source,id,level,level_name,body,channel,service_name,trace_id,span_id,timestamp,project,attributes}],meta}; GET /api/logs/facets → {source,level,channel,service} counts, a facet ignores its own filter; GET /api/logs/histogram?bucket=60 → {bucket,data:[{t,total,error}]}, empty buckets left out, at most 1440. Live: Monolog as event.received, Sentry/OTel as sentry.stored kinds [log]. Monolog trace id from extra.trace_id or context.trace_id. MCP logs_list (since 2.21.0, read-only): the same stream and filters, search, window 15m/1h/24h/7d, limit 50 max 200, newest first, total. Old Monolog-only API /api/events/preview?type=monolog&q= (every word, also channel and context/extra keys, first 4 KB) still works; MCP events_list query + trace (Monolog only)."
+llms_description: "Logs screen (/logs, menu «Logs»), since server 2.14.0 for Monolog; since 2.21.0 one stream of Monolog records, Sentry logs and OpenTelemetry (OTLP) logs. Screen: search (every word, any order; «quoted» = one phrase; in the message and in values of context/extra/attributes, not keys; case-insensitive for Latin letters only), Source filter (Monolog, Sentry, OpenTelemetry, with counts), level chips trace/debug/info/warn/error/fatal with counts (Monolog WARNING→warn, NOTICE→info, CRITICAL/ALERT/EMERGENCY→fatal; old level names in links still work), one Channel / service picker, period (default 1h), chart error vs other, live, row shows time, level, source, channel or service, message; since 2.23.0 pause = key p or the last item of the menu (/config/navigation); «trace →» only for a stored trace; details: context/extra or attributes, «All lines of this request», Copy line. URL: ?q=&source=&level=&channel=&service=&window=&trace=. API: GET /api/logs (source, level comma lists, else 400; channel, service, trace_id, span_id — drops Monolog, search (same as the screen), project, from/to/window, page, limit 100 max 500) → {data:[{source,id,level,level_name,body,channel,service_name,trace_id,span_id,timestamp,project,attributes}],meta}; GET /api/logs/facets → {source,level,channel,service} counts, a facet ignores its own filter; GET /api/logs/histogram?bucket=60 → {bucket,data:[{t,total,error}]}, empty buckets left out, at most 1440. Live: Monolog as event.received, Sentry/OTel as sentry.stored kinds [log]. Monolog trace id from extra.trace_id or context.trace_id. MCP logs_list (since 2.21.0, read-only): the same stream and filters, search, window 15m/1h/24h/7d, limit 50 max 200, newest first, total. Old Monolog-only API /api/events/preview?type=monolog&q= (every word, also channel and context/extra keys, first 4 KB) still works; MCP events_list query + trace (Monolog only)."
 ---
 
 # Logs Screen
@@ -22,7 +22,7 @@ From any of these, or all of them:
 |---|---|
 | **Monolog** | `SocketHandler` with the JSON formatter: [Monolog](./monolog.md) |
 | **Sentry** | logs turned on in the SDK (JS `enableLogs`, Python `enable_logs`): [Sentry](./sentry.md) |
-| **OpenTelemetry** | the OTLP/HTTP logs exporter to `http://127.0.0.1:8000/v1/logs`: [OpenTelemetry](./opentelemetry.md) |
+| **OpenTelemetry** | the OTLP logs exporter: over HTTP to `http://127.0.0.1:8000/v1/logs`, or over gRPC to `http://127.0.0.1:4317` (since server 2.23.0): [OpenTelemetry](./opentelemetry.md) |
 
 ## What is on the screen
 
@@ -35,7 +35,8 @@ From any of these, or all of them:
 
   Upper or lower case does not matter for Latin letters: `Error` finds `error`, but `Ошибка` does not find `ошибка`.
 - **Source.** **All**, **Monolog**, **Sentry** or **OpenTelemetry**, each with its number of lines.
-- **Levels.** One chip per level with the number of lines, for example `Error 12`. Levels are the same for all
+- **Levels.** One chip per level with the number of lines, for example `Error 12`. Click one to see only that level, and
+  click more to add them. Levels are the same for all
   sources: Trace, Debug, Info, Warn, Error, Fatal. Monolog's `WARNING` is Warn, `NOTICE` is Info, and `CRITICAL`,
   `ALERT` and `EMERGENCY` are Fatal; the line keeps its own level name.
 - **Channel / service.** One list with the Monolog channels (`payments`, `db`…) and the services of Sentry and
@@ -43,8 +44,8 @@ From any of these, or all of them:
 - **Time.** The last hour by default. Pick another period, up to **All time**.
 - **Chart.** Lines per minute, errors apart from the rest (wider bars for long periods). A spike of error bars is a
   burst of errors.
-- **Live stream with pause.** New lines appear as they come. Press pause to read in peace. The screen then counts
-  what came in: «3 new lines while paused (1 match)». **Show them** adds them and goes on.
+- **Live stream.** New lines appear as they come. Press <kbd>p</kbd> to read in peace: see
+  [Pause live updates](./navigation.md#pause-live-updates).
 - **A line.** Its time, level, source, channel or service, and message. Click it to see its details: `context` and
   `extra` for Monolog, attributes for Sentry and OpenTelemetry. **Copy line** copies it.
 

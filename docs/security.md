@@ -1,5 +1,5 @@
 ---
-llms_description: "Security and data (server 2.11.0): what leaves the machine — server: update check GET api.github.com/repos/buggregator/server/releases/latest at start and every 12h (User-Agent buggregator/<version>; UPDATE_CHECK_ENABLED=false turns it off), Sentry JS source context: server GETs http(s) URLs from JS stack-frame filenames (3 s, 2 MiB, TLS not verified, any host in 2.10.0 and older; since server 2.11.0 loopback/private only by default, sentry.source_fetch / SENTRY_SOURCE_FETCH / --sentry-source-fetch = private|any|off); browser: UI fonts ship with the UI since 2.11.0 (2.10.0 and older load Google Fonts on every open); images and styles inside captured HTML emails and HTML dumps load from their hosts when opened (scripts do not run), no switch; only when you turn them on: SSO provider, webhooks, OpenAPI import, HTTP proxy upstreams, Xdebug IDE. Since server 2.11.0: «Check now» calls releases/latest on click (≤1/min); «Update to X» downloads the release binary, checksums.txt, checksums.txt.sig from GitHub release assets (or the UPDATE_RELEASE_URL mirror), UPDATE_SELF=off. No analytics or usage reporting. Listening: binary on all interfaces (:8000, :1025, :9912, :9913, HTTP proxy :8080 = open forward proxy with HTTPS MITM, no auth); opt-in: MCP over HTTP :8001 all interfaces, no auth without MCP_AUTH_TOKEN (MCP_ADDR to bind), METRICS_ADDR; bind with -http-addr/-smtp-addr/-vardumper-addr/-monolog-addr and PROXY_ADDR=127.0.0.1:8080; Docker: publish as 127.0.0.1:port:port. SSO protects UI and UI APIs only: ingestion, TCP ports, HTTP proxy, /mock/, /api/version, /api/settings, attachment links, MCP HTTP, /metrics stay open. Data: in memory by default (lost on restart), DATABASE_DSN file, attachments STORAGE_MODE; no automatic cleanup by default; since server 2.11.0 retention.max_age / RETENTION_MAX_AGE / --retention-max-age (30m, 24h, 7d) and retention.max_events / RETENTION_MAX_EVENTS / --retention-max-events, default keep all, every minute, pinned kept and not counted, attachments go too; max_age also prunes Sentry logs/metrics (received) and traces/spans (start time), max_events counts event cards only; deleting an event also deletes its Sentry error details; manual clear of events keeps Sentry logs/metrics/traces (use DELETE /api/sentry/all). Versions: semver, minor may change behaviour, pin ghcr.io/buggregator/server:2.11.0 (no v), tags latest, 2, 2.11, 2.11.0; fixes only for the latest release line. Browser access since server 2.22.0: other sites may send events (cors_origins * = ingestion) but /api, WebSocket and /auth answer only the UI, localhost pages and listed origins (403 cross_origin); browser must use an IP, localhost, *.localhost, host.docker.internal or an allowed_hosts/ALLOWED_HOSTS name (403 host_not_allowed); see /config/server#browser-access."
+llms_description: "Security and data (server 2.11.0): what leaves the machine — server: update check GET api.github.com/repos/buggregator/server/releases/latest at start and every 12h (User-Agent buggregator/<version>; UPDATE_CHECK_ENABLED=false turns it off), Sentry JS source context: server GETs http(s) URLs from JS stack-frame filenames (3 s, 2 MiB, TLS not verified, any host in 2.10.0 and older; since server 2.11.0 loopback/private only by default, sentry.source_fetch / SENTRY_SOURCE_FETCH / --sentry-source-fetch = private|any|off); browser: UI fonts ship with the UI since 2.11.0 (2.10.0 and older load Google Fonts on every open); images and styles inside captured HTML emails and HTML dumps load from their hosts when opened (scripts do not run), no switch; only when you turn them on: SSO provider, webhooks, OpenAPI import, HTTP proxy upstreams, Xdebug IDE. Since server 2.11.0: «Check now» calls releases/latest on click (≤1/min); «Update to X» downloads the release binary, checksums.txt, checksums.txt.sig from GitHub release assets (or the UPDATE_RELEASE_URL mirror), UPDATE_SELF=off. No analytics or usage reporting. Listening: binary on all interfaces (:8000, :1025, :9912, :9913, since 2.23.0 OTLP :4317 and :4318, HTTP proxy :8080 = open forward proxy with HTTPS MITM, no auth); opt-in: MCP over HTTP :8001 all interfaces, no auth without MCP_AUTH_TOKEN (MCP_ADDR to bind), METRICS_ADDR; bind with -http-addr/-smtp-addr/-vardumper-addr/-monolog-addr/-otlp-grpc-addr/-otlp-http-addr and PROXY_ADDR=127.0.0.1:8080; Docker: publish as 127.0.0.1:port:port. SSO protects UI and UI APIs only: ingestion, TCP ports, HTTP proxy, /mock/, /api/version, /api/settings, attachment links, MCP HTTP, /metrics stay open. Data: in memory by default (lost on restart), DATABASE_DSN file, attachments STORAGE_MODE; no automatic cleanup by default; since server 2.11.0 retention.max_age / RETENTION_MAX_AGE / --retention-max-age (30m, 24h, 7d) and retention.max_events / RETENTION_MAX_EVENTS / --retention-max-events, default keep all, every minute, favorites kept and not counted, attachments go too; max_age also prunes Sentry logs/metrics (received) and traces/spans (start time), max_events counts event cards only; deleting an event also deletes its Sentry error details; manual clear of events keeps Sentry logs/metrics/traces (use DELETE /api/sentry/all). Versions: semver, minor may change behaviour, pin ghcr.io/buggregator/server:2.11.0 (no v), tags latest, 2, 2.11, 2.11.0; fixes only for the latest release line. Browser access since server 2.22.0: other sites may send events (cors_origins * = ingestion) but /api, WebSocket and /auth answer only the UI, localhost pages and listed origins (403 cross_origin); browser must use an IP, localhost, *.localhost, host.docker.internal or an allowed_hosts/ALLOWED_HOSTS name (403 host_not_allowed); see /config/server#browser-access."
 ---
 
 # Security and data
@@ -44,14 +44,15 @@ same host. Details: [Server → Sentry Source Fetch](/config/server#sentry-sourc
 do not run, but its images and stylesheets load from wherever they point. So when you open a captured email, your
 browser requests its images, tracking pixels included, and the sender may see that the email was opened.
 
-### When you click it
+### When you ask for it
 
 | What | Who sends | Where to | When | How to turn it off |
 |------|-----------|----------|------|--------------------|
 | **Check now** (since server 2.11.0) | the server | the same GitHub address as the new-version check | when you click it, at most once a minute | `UPDATE_CHECK_ENABLED=false` |
 | **Update to &lt;version&gt;** (since server 2.11.0) | the server | the release files on GitHub: the program for your system, `checksums.txt`, `checksums.txt.sig` | when you click it | `UPDATE_SELF=off` |
+| [Replay](/config/http-dumps#send-a-request-again) of a captured request (since server 2.23.0) | the server | the captured URL, or the one given in the call | when someone calls the replay API or MCP tool | `HTTP_REPLAY=off` |
 
-`UPDATE_RELEASE_URL` (`update.release_url`) points both at a mirror of GitHub's `releases/latest` instead. The
+`UPDATE_RELEASE_URL` (`update.release_url`) points the update check and the update at a mirror of GitHub's `releases/latest` instead. The
 download is still checked against the signing key built into Buggregator. See [Install → Update](/install#update).
 
 ### Only when you turn it on
@@ -79,6 +80,7 @@ open the UI, read your events and send new ones.
 | `1025` | SMTP | `:1025`, all interfaces |
 | `9912` | VarDumper | `:9912`, all interfaces |
 | `9913` | Monolog | `:9913`, all interfaces |
+| `4317`, `4318` | OpenTelemetry over gRPC and HTTP (since 2.23.0) | `:4317` and `:4318`, all interfaces |
 | `8080` | HTTP proxy | `:8080`, all interfaces |
 | `9003` | Xdebug proxy (off by default) | `127.0.0.1:9003` |
 | `8001` | MCP over HTTP (only with `MCP_ENABLED=true` and `MCP_TRANSPORT=http`) | `:8001`, all interfaces |
@@ -90,6 +92,9 @@ default MCP transport is a local socket file, which opens no port.
 The HTTP proxy deserves a note. It forwards requests to **any host**, also HTTPS, and asks for no password. On all
 interfaces, it is an open proxy for everyone on your network.
 
+Since server 2.23.0 the proxy keeps its CA on disk, private key included (`proxy-ca.pem`). Whoever has this file can read
+the HTTPS traffic of a machine that trusts the CA. See [HTTP Proxy › HTTPS certificate](/config/http-proxy#https-certificate).
+
 To keep everything on your machine:
 
 ```bash
@@ -97,10 +102,15 @@ PROXY_ADDR=127.0.0.1:8080 ./buggregator \
   -http-addr 127.0.0.1:8000 \
   -smtp-addr 127.0.0.1:1025 \
   -vardumper-addr 127.0.0.1:9912 \
-  -monolog-addr 127.0.0.1:9913
+  -monolog-addr 127.0.0.1:9913 \
+  -otlp-grpc-addr 127.0.0.1:4317 \
+  -otlp-http-addr 127.0.0.1:4318
 ```
 
-The same with environment variables: `HTTP_ADDR`, `SMTP_ADDR`, `VAR_DUMPER_ADDR`, `MONOLOG_ADDR`, `PROXY_ADDR`.
+The two `-otlp-…` flags exist since server 2.23.0. An older server does not start with them: leave them out.
+
+The same with environment variables: `HTTP_ADDR`, `SMTP_ADDR`, `VAR_DUMPER_ADDR`, `MONOLOG_ADDR`, `OTLP_GRPC_ADDR`,
+`OTLP_HTTP_ADDR`, `PROXY_ADDR`.
 
 ### Docker
 
@@ -127,8 +137,9 @@ so Sentry JS works on every page of your app. A browser must also open Buggregat
 
 [SSO](/config/sso) puts a login in front of the UI and the APIs the UI uses. These stay **open**, also with SSO on:
 
-- event ingestion (Sentry, Ray, Inspector, profiler, SMS, HTTP dumps) and the SMTP, VarDumper and Monolog ports;
-- the HTTP proxy;
+- event ingestion (Sentry, Ray, Inspector, profiler, SMS, HTTP dumps) and the SMTP, VarDumper, Monolog and
+  OpenTelemetry ports;
+- the HTTP proxy, and its CA certificate at `/api/proxy/ca.crt` (without the key);
 - the mock server under `/mock/`;
 - `/api/version`, `/api/settings` and attachment links;
 - MCP over HTTP on `:8001`: it has its own token, `MCP_AUTH_TOKEN`;
@@ -165,16 +176,27 @@ RETENTION_MAX_AGE=7d RETENTION_MAX_EVENTS=5000 ./buggregator
   newest. `0`: no cap.
 
 Nothing is deleted unless you set one of them. The cleanup runs at start and then every minute. Attachments go
-with their events. Pinned events are never deleted and do not count towards the cap.
+with their events. Events in favorites are never deleted and do not count towards the cap.
 
 What goes with them:
 
 - Deleting an event (in the UI, with `DELETE /api/events`, or by retention) also deletes its Sentry error details.
 - `RETENTION_MAX_AGE` also removes Sentry logs and metrics by the time they arrived, and traces and spans by their
-  start time. The error details of a pinned event stay.
+  start time. The error details of an event in favorites stay.
 - `RETENTION_MAX_EVENTS` counts event cards only. It does not touch Sentry logs, metrics or traces.
 - Clearing events by hand does not remove Sentry logs, metrics and traces. Remove those with **Clear** on the
   Sentry page or `DELETE /api/sentry/all` (see [Sentry → Clearing data](/config/sentry#clearing-data)).
+
+**Calls to language models.** Since server 2.23.0, prompts and answers of [model calls](/config/llm-inspector) are kept as
+they are. The provider's API key is masked in the HTTP dump of such a call. The proxy stores the headers of every other
+request unchanged, keys included.
+
+The same prompt can be kept in up to three places. To remove it, clear each one:
+
+- the LLM inspector: `DELETE /api/genai/calls`;
+- the HTTP dump of a call that went through the proxy: delete the dump;
+- the trace of a call that came as a span: `DELETE /api/sentry/all`. It clears the Sentry and OpenTelemetry
+  data of every project; add `?project=shop` for one. See [Sentry → Clearing data](/config/sentry#clearing-data).
 
 In 2.10.0 and older, deleting an event left its Sentry error details in the database.
 

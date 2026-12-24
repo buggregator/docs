@@ -1,5 +1,5 @@
 ---
-llms_description: "Menu layout, since server 2.21.0: Settings › Menu › Navigation picks one of three layouts of the left menu, stored per browser in localStorage nav_variant (a|b|c, default a; follows the signed-in person with SSO). A «Observe on top»: group Observe with Errors (Sentry), Traces (Sentry), Logs (Monolog or Sentry) from every source, counts capped 999+, SDK groups below. B «By data kind»: groups Your app (Errors, Traces, Logs, Profiles, Dumps, HTTP requests, Function traces, HTML pages, Security reports, Inspector), Messages (Mail, SMS, Broadcast), Sentry extras, Tools (Mock server, Xdebug); the SDK is a source filter on the page (Dumps: Ray / VarDumper switch); /sentry/traces and /sentry/logs redirect to /traces and /logs with source=sentry. C «One Observability screen»: one menu link Observability (/traces) with tabs Errors | Traces | Logs (Traces and Logs share q, service and source; Errors keeps its own filters); at 1280 px and wider a picked trace opens a side panel with its errors and logs (Esc closes, Ctrl/⌘/Shift-click opens the trace page)."
+llms_description: "Menu layout, since server 2.21.0: Settings › Menu › Navigation picks one of three layouts of the left menu, stored per browser in localStorage nav_variant (a|b|c, default a; follows the signed-in person with SSO). A «Observe on top»: group Observe with Errors (Sentry), Traces (Sentry), Logs (Monolog or Sentry) from every source, counts capped 999+, SDK groups below. B «By data kind»: groups Your app (Errors, Traces, Logs, Profiles, Dumps, HTTP requests, Function traces, HTML pages, Security reports, Inspector), Messages (Mail, SMS, Broadcast), Sentry extras, Tools (Mock server, Xdebug); the SDK is a source filter on the page (Dumps: Ray / VarDumper switch); /sentry/traces and /sentry/logs redirect to /traces and /logs with source=sentry. C «One Observability screen»: one menu link Observability (/traces) with tabs Errors | Traces | Logs (Traces and Logs share q, service and source; Errors keeps its own filters); at 1280 px and wider a picked trace opens a side panel with its errors and logs (Esc closes, Ctrl/⌘/Shift-click opens the trace page). In every layout, since 2.23.0: the last item of the menu shows Live, Paused, Reconnecting or Disconnected; a click or key p pauses live updates on every page at once except Xdebug and the server Metrics page (they stay live), again resumes; while paused the page header shows «Paused · 6 new · Resume»; nothing is lost, the server keeps storing; a page reload resumes."
 ---
 
 # Menu Layout
@@ -58,6 +58,21 @@ menu stays by SDK.
   - **Logs of this trace** opens all its logs on the **Logs** tab, over all time.
 
 Pick C when you go from an error to its trace to its logs many times a day.
+
+## Pause live updates
+
+New events come in by themselves. Since server `2.23.0` one switch stops that for every page at once. Only
+**Xdebug** and the server's **Metrics** page stay live. Example: you read one log line while your app writes a hundred
+more.
+
+- Press <kbd>p</kbd>, or click **Live**, the last item of the menu. It then says **Paused**.
+- While paused, the top of every page shows how much came in: **Paused · 6 new · Resume**.
+- Press <kbd>p</kbd> again, or click **Resume**. The new events show up.
+
+Nothing is lost during a pause: Buggregator goes on storing events. Reloading the page ends the pause.
+
+The same menu item says **Reconnecting** or **Disconnected** when the page has no connection to the server. It tries again
+by itself.
 
 ## What does not change
 

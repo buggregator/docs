@@ -1,5 +1,5 @@
 ---
-llms_description: "Feed filters, since server 2.14.0: narrow the event feed by machine (host), environment (env), user, Monolog channel (channel), level, release, Sentry/profiler tag (tag=name:value) and trace id (trace). API: same query params on GET /api/events and /api/events/preview; repeat a param = OR, different params = AND, prefix not. excludes (not.host=ci-1; events without that field stay). Levels match in any case. GET /api/events/facets?<same params> → {data:{host:[{value,count}],tag:feature:[…]},keys:[…]}: up to 50 values per key, most frequent first, a key's counts ignore its own filter. Values come from: Sentry server_name, environment, release, user (email > username > id > ip), level, logger as channel, tags; Monolog channel, level_name, extra.hostname (HostnameProcessor), extra/context trace_id; Ray/Inspector/profiler hostname, Inspector user, profiler tags; VarDumper request host (none for CLI); HTTP dumps Host header, sentry-trace/traceparent; SMTP trace header only. Limit: a tag name containing ':' cannot be filtered. Events stored before the upgrade are indexed in the background. UI: '+ Add filter' above the feed, Enter include, Shift+Enter exclude, filters in the URL. MCP: events_list host/env/user/channel/level/release/tag/trace/exclude_host, events_facets."
+llms_description: "Feed filters, since server 2.14.0: narrow the event feed by machine (host), environment (env), user, Monolog channel (channel), level, release, Sentry/profiler tag (tag=name:value) and trace id (trace). API: same query params on GET /api/events and /api/events/preview; repeat a param = OR, different params = AND, prefix not. excludes (not.host=ci-1; events without that field stay). Levels match in any case. GET /api/events/facets?<same params> → {data:{host:[{value,count}],tag:feature:[…]},keys:[…]}: up to 50 values per key, most frequent first, a key's counts ignore its own filter. Values come from: Sentry server_name, environment, release, user (email > username > id > ip), level, logger as channel, tags; Monolog channel, level_name, extra.hostname (HostnameProcessor), extra/context trace_id; Ray/Inspector/profiler hostname, Inspector user, profiler tags; VarDumper request host (none for CLI); HTTP dumps Host header, X-Trace-Id/sentry-trace/traceparent; SMTP trace header only. Limit: a tag name containing ':' cannot be filtered. Events stored before the upgrade are indexed in the background. UI (since 2.23.0): one line above the feed: search, Type, Host, Environment, '+ Filter' for the rest, Reset, Copy link, period; Enter include, Shift+Enter or «not» exclude; filters in the URL, the search text not. MCP: events_list host/env/user/channel/level/release/tag/trace/exclude_host, events_facets."
 ---
 
 # Feed Filters
@@ -14,17 +14,35 @@ Anna's events.
 
 ## Filter the feed in the UI
 
-1. Click **+ Add filter** above the feed.
-2. Pick a field: Host, Environment, User, Monolog channel, Level, Release or a tag. The list shows which SDKs send
-   each field and how many values it has.
-3. Pick a value. Each value shows how many events have it. **Enter** keeps the matching events, **Shift+Enter** hides
-   them (the chip shows `=` or `≠`). You can also type a value nobody has sent yet.
+The search and the filters are in one line above the feed.
 
-The filters go into the page address, for example `?host=ci-runner-3`. Send that link to a colleague, and they see the
-same feed. **Copy link** and **Clear** sit at the right of the filter bar.
+1. Click a field: **Host** or **Environment**, on **All events** also **Type**. The others are under **+ Filter**: User,
+   Monolog channel, Level, Release and your tags. The list says which SDKs send each field.
+2. Pick one or more values. Each value shows how many events have it. You can also type a value nobody has sent yet.
+3. To hide events instead, click **not** at the end of a value's row.
 
-New events that do not match are not added to the feed. The bar counts them instead: «N new events arrived and are
-hidden by this filter.»
+The filters go into the page address, for example `?host=ci-runner-3`. **Copy link** copies it: send it to a colleague,
+and their feed has the same filters. The search text and the period are not part of the link. **Reset** turns all filters
+off and clears the search text, and **Bring filters back** undoes that.
+
+On a narrow screen some filters move into **+ Filter**. It then says, for example, **2 more on**.
+
+With the keyboard:
+
+| Key | What it does |
+|---|---|
+| <kbd>/</kbd> | go to the search |
+| <kbd>Shift</kbd>+<kbd>F</kbd> | go to the first filter; <kbd>←</kbd> and <kbd>→</kbd> move between filters |
+| <kbd>↓</kbd> | open the list of the filter |
+| <kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>Enter</kbd> | in the list: keep or hide the events with this value |
+| <kbd>Delete</kbd> | turn the filter off |
+| <kbd>Shift</kbd>+<kbd>R</kbd> | turn all filters off |
+
+[Logs](./logs.md), [Traces](./traces.md) and the other lists have the same line and the same keys. Hiding with **not**
+is there only in the feed.
+
+New events that do not match are not added to the feed. A note above the feed counts them
+instead: «3 new events arrived and are hidden by this filter.»
 
 ## Which events have which fields
 
@@ -40,7 +58,7 @@ already send these values.
 | `level`       | Monolog level name; Sentry level                                                                            |
 | `release`     | Sentry `release`                                                                                            |
 | `tag`         | Sentry tags; profiler tags                                                                                  |
-| `trace`       | Trace id: Monolog `extra.trace_id` or `context.trace_id` (see [Logs screen](./logs.md), [Request timeline](./request-timeline.md)); mails and HTTP dumps with a `sentry-trace` or `traceparent` header (mails also `X-Trace-Id`) |
+| `trace`       | Trace id: Monolog `extra.trace_id` or `context.trace_id` (see [Logs screen](./logs.md), [Request timeline](./request-timeline.md)); mails and HTTP dumps with a `sentry-trace`, `traceparent` or `X-Trace-Id` header |
 
 Some things to know:
 

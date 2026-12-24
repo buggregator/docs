@@ -1,5 +1,5 @@
 ---
-llms_description: "Fake SMTP server on port 1025: (since 2.14.0) other body parts kept and shown as tabs — text/watch-html Apple Watch, text/x-amp-html AMP (static, scripts off), text/calendar/application/ics Calendar, delivery-status, read receipt, rfc822-headers, enriched/richtext/markdown, any text/*; payload.parts [{type,label,content,size,truncated}] (1 MB cut per part), payload.calendar {method,summary,start,end,tz,all_day,location,description,url,status,uid,sequence,rrule,organizer,attendees[{name,email,status,role}]} from a text/calendar part or .ics attachment (invite card; CANCEL/CANCELLED = cancelled); list badges Watch/AMP/Invite/Cancelled; only mail received after the upgrade; text/html unchanged; MCP event_get includes them. (since 2.13.0) Send to inbox: release one caught email via a real SMTP relay — smtp_relay: host/port/tls(starttls|tls|none)/username/password/password_file/from/allowed_recipients (globs, *@domain)/insecure_skip_verify or SMTP_RELAY_* env; auth off: localhost only, no proxy headers, allowed_recipients required with exact domains (* or *@* turns it off); auth on: any signed-in user, list optional; another browser page is refused (no Origin, e.g. curl, passes: localhost without SSO, token with SSO); a proxy that adds no X-Forwarded-*/X-Real-IP/Forwarded looks local; insecure_skip_verify with a login only for a loopback relay; POST /api/smtp/release/{uuid} {to, rewrite_to}, GET /api/smtp/relay; raw message sent as caught, rewrite_to replaces To and drops Cc; 20 recipients, 10 mails/min. (since 2.20.0) SMTP mock rules: refuse/pause/drop steps by rule, see /config/smtp-mock-rules; refused mails stay in the feed (payload.rejected, payload.attempt, payload.rejected_recipients). Base: captures outgoing emails with HTML preview (desktop/mobile viewport), plain text, addresses (From/To/CC/BCC), attachments, raw MIME source. Project via the SMTP AUTH user name (any password; since v2.5.0). Config for Laravel (MAIL_HOST/MAIL_PORT), Spiral (MAILER_DSN), Symfony, Magento 2, WordPress (mu-plugin phpmailer_init hook). Testing API for e2e tests: GET /api/smtp/cursor, /api/smtp/messages (filters to, from, cc, subject, subject_contains, subject_regex, body_contains, project, since, until; order, limit, offset), /api/smtp/messages/wait (long poll, timeout max 60s, 408), /api/smtp/stats, DELETE /api/smtp/messages, /api/smtp/message/{uuid}/raw|links|codes; X-Auth-Token with SSO."
+llms_description: "Fake SMTP server on port 1025: (since 2.14.0) other body parts kept and shown as tabs — text/watch-html Apple Watch, text/x-amp-html AMP (static, scripts off), text/calendar/application/ics Calendar, delivery-status, read receipt, rfc822-headers, enriched/richtext/markdown, any text/*; payload.parts [{type,label,content,size,truncated}] (1 MB cut per part), payload.calendar {method,summary,start,end,tz,all_day,location,description,url,status,uid,sequence,rrule,organizer,attendees[{name,email,status,role}]} from a text/calendar part or .ics attachment (invite card; CANCEL/CANCELLED = cancelled); list badges Watch/AMP/Invite/Cancelled; only mail received after the upgrade; text/html unchanged; MCP event_get includes them. (since 2.13.0) Send to inbox: release one caught email via a real SMTP relay — smtp_relay: host/port/tls(starttls|tls|none)/username/password/password_file/from/allowed_recipients (globs, *@domain)/insecure_skip_verify or SMTP_RELAY_* env; auth off: localhost only, no proxy headers, allowed_recipients required with exact domains (* or *@* turns it off); auth on: any signed-in user, list optional; another browser page is refused (no Origin, e.g. curl, passes: localhost without SSO, token with SSO); a proxy that adds no X-Forwarded-*/X-Real-IP/Forwarded looks local; insecure_skip_verify with a login only for a loopback relay; POST /api/smtp/release/{uuid} {to, rewrite_to}, GET /api/smtp/relay; raw message sent as caught, rewrite_to replaces To and drops Cc; 20 recipients, 10 mails/min. (since 2.20.0) SMTP mock rules: refuse/pause/drop steps by rule, see /config/smtp-mock-rules; refused mails stay in the feed (payload.rejected, payload.attempt, payload.rejected_recipients). Base: captures outgoing emails with HTML preview (desktop/mobile viewport), plain text, addresses (From/To/CC/BCC), attachments, raw MIME source. Project via the SMTP AUTH user name (any password; since v2.5.0). Config for Laravel (MAIL_HOST/MAIL_PORT), Spiral (MAILER_DSN), Symfony, Magento 2, WordPress (mu-plugin phpmailer_init hook). Testing API for e2e tests: GET /api/smtp/cursor, /api/smtp/messages (filters to, from, cc, subject, subject_contains, subject_regex, body_contains, project, since, until; order, limit, offset), /api/smtp/messages/wait (long poll, timeout max 60s, 408), /api/smtp/stats, DELETE /api/smtp/messages, /api/smtp/message/{uuid}/raw|links|codes (since 2.23.0 links have entities decoded, codes skip style, script and comments); X-Auth-Token with SSO. MCP since 2.23.0: smtp_list, smtp_get, smtp_wait, smtp_extract."
 ---
 
 # SMTP — Email Testing
@@ -248,6 +248,9 @@ testing API answers that over plain HTTP. Example: your test clicks "Forgot pass
 All routes below need the same login as the rest of `/api` when [SSO](/config/sso) is on: send the
 `X-Auth-Token` header (see [Calling the API from scripts](/config/sso#calling-the-api-from-scripts)).
 
+Since server 2.23.0 a test can wait for any other event too, such as an SMS or a webhook, and check that the app
+reported no errors: see [End-to-End Testing](/guides/testing).
+
 | Method | Path | Answer |
 |--------|------|--------|
 | `GET` | `/api/smtp/cursor` | `{"cursor": "2026-11-07T08:30:09.123456789Z"}`: the server time now |
@@ -256,7 +259,7 @@ All routes below need the same login as the rest of `/api` when [SSO](/config/ss
 | `GET` | `/api/smtp/stats?project=` | `{"count": 3, "last_received_at": "2026-11-07T08:30:09Z"}`; `last_received_at` is `null` with no mail |
 | `DELETE` | `/api/smtp/messages?project=` | deletes the messages (of one project, or all): `{"status": true}` |
 | `GET` | `/api/smtp/message/{uuid}/raw` | the original message source (`Content-Type: message/rfc822`) |
-| `GET` | `/api/smtp/message/{uuid}/links` | links from the HTML and text parts: `{"data": [{"url", "text", "source"}]}`; `source` is `html` or `text` |
+| `GET` | `/api/smtp/message/{uuid}/links` | links from the HTML and text parts: `{"data": [{"url", "text", "source"}]}`; `source` is `html` or `text`. Since server 2.23.0 HTML entities in a URL are decoded: `&`, not `&amp;` |
 | `GET` | `/api/smtp/message/{uuid}/codes?pattern=` | codes found in the text and HTML parts: `{"data": ["482913"], "pattern": "\\b\\d{4,8}\\b"}` |
 
 An `event` is a normal Buggregator event: `uuid`, `type` (`smtp`), `timestamp`, `project` and `payload`. The
@@ -323,9 +326,15 @@ curl -s http://127.0.0.1:8000/api/smtp/message/$UUID/codes
 
 ### Codes
 
-`/codes` looks for a regular expression in the text part and in the HTML part (tags removed). The default
+`/codes` looks for a regular expression in the text part and in the HTML part (tags removed). Since server 2.23.0 it
+skips `<style>`, `<script>` and HTML comments, so a color such as `#123456` is not reported as a code. The default
 `pattern` finds numbers of 4 to 8 digits. Each code is listed once. Pass your own `pattern` for other codes, for
 example `pattern=[A-Z0-9]{6}`. An invalid pattern gets `400`.
+
+### For AI assistants
+
+Since server 2.23.0 the [MCP](./mcp.md#mail) tools `smtp_list`, `smtp_get`, `smtp_wait` and `smtp_extract` do the same
+for an AI agent. See [the example](./mcp.md#example-test-a-mail).
 
 ### Attachments
 

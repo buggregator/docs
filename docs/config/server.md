@@ -1,5 +1,5 @@
 ---
-llms_description: "Server configuration via buggregator.yaml, environment variables, and CLI flags. Covers HTTP address, CORS and browser access (since 2.22.0: cors_origins/CORS_ORIGINS default * = event ingestion only; /api, WebSocket, /auth answer browser pages only from the UI, localhost pages while Buggregator is on localhost, and origins listed by name, else 403 cross_origin; allowed_hosts/ALLOWED_HOSTS: host names a browser may use besides IPs, localhost, *.localhost, host.docker.internal and cors_origins hosts, else 403 host_not_allowed on /api and WebSocket, * = off; non-browser clients unaffected), database (SQLite), storage modes, TCP ports (SMTP, Monolog, VarDumper, HTTP proxy), module enable/disable, metrics, auth, MCP, webhooks, projects, memory limits (90% of the container limit, GOMEMLIMIT override), new-version check (update_check.enabled/interval, env UPDATE_CHECK_ENABLED default true = one GET to api.github.com releases/latest at start and every 12h, false = no network call; result in GET /api/settings update), UI list limits (UI_DEFAULT_LIMIT, UI_MAX_LIMIT, UI_DEFAULT_WINDOW), code editor preset (since 2.18.0; EDITOR_NAME, EDITOR_HOST, EDITOR_LOCAL or yaml editor.name/host/local, env wins, no CLI flag; written into browser Settings on every page load, see /config/var-dumper), DATABASE_MAX_OPEN_CONNS, Xdebug proxy (XDEBUG_PROXY_*), mock rules (mocks:; mocks_openapi_fetch / MOCKS_OPENAPI_FETCH and, since 2.20.0, mocks_proxy_to / MOCKS_PROXY_TO: any|public|off, default any). Priority: CLI flags > env vars > config file > defaults."
+llms_description: "Server configuration via buggregator.yaml, environment variables, and CLI flags. Covers HTTP address, CORS and browser access (since 2.22.0: cors_origins/CORS_ORIGINS default * = event ingestion only; /api, WebSocket, /auth answer browser pages only from the UI, localhost pages while Buggregator is on localhost, and origins listed by name, else 403 cross_origin; allowed_hosts/ALLOWED_HOSTS: host names a browser may use besides IPs, localhost, *.localhost, host.docker.internal and cors_origins hosts, else 403 host_not_allowed on /api and WebSocket, * = off; non-browser clients unaffected), database (SQLite), storage modes, TCP ports (SMTP, Monolog, VarDumper, HTTP proxy; since 2.23.0 OpenTelemetry OTLP_GRPC_ADDR :4317, OTLP_HTTP_ADDR :4318, off = none), module enable/disable, metrics, auth, MCP, webhooks, projects, memory limits (90% of the container limit, GOMEMLIMIT override), new-version check (update_check.enabled/interval, env UPDATE_CHECK_ENABLED default true = one GET to api.github.com releases/latest at start and every 12h, false = no network call; result in GET /api/settings update), UI list limits (UI_DEFAULT_LIMIT, UI_MAX_LIMIT, UI_DEFAULT_WINDOW), code editor preset (since 2.18.0; EDITOR_NAME, EDITOR_HOST, EDITOR_LOCAL or yaml editor.name/host/local, env wins, no CLI flag; written into browser Settings on every page load, see /config/var-dumper), DATABASE_MAX_OPEN_CONNS, Xdebug proxy (XDEBUG_PROXY_*), mock rules (mocks:; mocks_openapi_fetch / MOCKS_OPENAPI_FETCH and, since 2.20.0, mocks_proxy_to / MOCKS_PROXY_TO: any|public|off, default any). Priority: CLI flags > env vars > config file > defaults."
 ---
 
 # Configuration — Server
@@ -12,7 +12,7 @@ Every setting has a sensible default — no configuration file is required to ge
 Settings are resolved in this order (highest priority first):
 
 1. **CLI flags** (e.g., `--http-addr :9000`). Available flags: `--config`, `--http-addr`, `--db`, `--smtp-addr`,
-   `--monolog-addr`, `--vardumper-addr`, `--ui-default-limit`, `--ui-max-limit`.
+   `--monolog-addr`, `--vardumper-addr`, `--otlp-grpc-addr`, `--otlp-http-addr`, `--ui-default-limit`, `--ui-max-limit`.
 2. **Environment variables** (e.g., `HTTP_ADDR=:9000`)
 3. **Config file** (`buggregator.yaml`)
 4. **Defaults**
@@ -72,6 +72,11 @@ tcp:
   proxy:
     addr: ${PROXY_ADDR::8080}             # HTTP proxy
 
+# OpenTelemetry ports (since server 2.23.0), see /config/opentelemetry. "off" turns one off
+otlp:
+  grpc_addr: ${OTLP_GRPC_ADDR::4317}
+  http_addr: ${OTLP_HTTP_ADDR::4318}
+
 # Xdebug proxy (off by default), see /config/xdebug
 # xdebug:
 #   enabled: false
@@ -91,6 +96,15 @@ modules:
   html: true
   http-dump: true
   profiler: true
+  genai: true                         # LLM calls, since server 2.23.0
+
+# Prices of language models the built-in list lacks (since server 2.23.0),
+# USD per million tokens, see /config/llm-inspector#your-own-prices
+# genai:
+#   prices:
+#     - model: my-model*
+#       input: 0.5
+#       output: 1.5
 
 # Prometheus metrics
 metrics:
@@ -135,7 +149,7 @@ metrics:
 #     delay: 150ms
 
 # Retention (since server 2.11.0): delete old events every minute.
-# Unset keeps everything. Pinned events are never deleted and do not count.
+# Unset keeps everything. Events in favorites are never deleted and do not count.
 retention:
   max_age: ${RETENTION_MAX_AGE:}          # e.g. "24h", "7d"; empty or 0 = keep
   max_events: ${RETENTION_MAX_EVENTS:0}   # keep at most this many events; 0 = no cap
@@ -247,7 +261,7 @@ Limits for `/api/events` and `/api/events/preview`, the lists the UI loads. Ther
 | `UI_DEFAULT_WINDOW` | — | (empty) | Default time window when a request has no `from`/`to`, e.g. `24h`. Empty = no window |
 
 Both endpoints accept `limit`, `offset` or `page`, `from`, `to` and `window` (`15m`, `24h`, `7d`; `all` turns the
-default window off). Pinned events come first.
+default window off). Events in favorites come first.
 
 ### Code Editor
 
@@ -275,6 +289,11 @@ opens the UI. Details and a Docker Compose example: [Set the editor on the serve
 | `MONOLOG_ADDR` | `:9913` | Monolog TCP server listen address |
 | `VAR_DUMPER_ADDR` | `:9912` | VarDumper TCP server listen address |
 | `PROXY_ADDR` | `:8080` | [HTTP proxy](/config/http-proxy) listen address |
+| `OTLP_GRPC_ADDR` | `:4317` | [OpenTelemetry](/config/opentelemetry#ports) over gRPC. `off` = no port. Also `otlp.grpc_addr`, `--otlp-grpc-addr`. Since server 2.23.0 |
+| `OTLP_HTTP_ADDR` | `:4318` | OpenTelemetry over HTTP. `off` = no port. Also `otlp.http_addr`, `--otlp-http-addr`. Since server 2.23.0 |
+
+A taken `4317` or `4318` is a warning in the log, and the server starts without that port. A taken
+port of the other rows stops the start.
 
 ### Xdebug Proxy
 
@@ -324,11 +343,23 @@ Mock rules are defined in the `mocks` section of `buggregator.yaml`, in the UI, 
 In `buggregator.yaml`: `mocks_openapi_fetch` and `mocks_proxy_to`. An unknown value counts as `public`. Cloud
 metadata and link-local addresses are refused in every mode.
 
+### HTTP Proxy Rules and Replay
+
+Since server 2.23.0. Rules are set in the `proxy_rules` section of `buggregator.yaml` or through the API. See
+[HTTP Proxy](/config/http-proxy#proxy-rules-fake-answers-delays-broken-connections).
+
+| Variable | CLI flag | Default | Description |
+|----------|----------|---------|-------------|
+| `PROXY_CA_DIR` | `--proxy-ca-dir` | next to the database file, else the user's config folder | Folder of the proxy's [CA certificate](/config/http-proxy#where-it-is-kept) and its private key. `memory` = a new one on every start |
+| `HTTP_REPLAY` | `--http-replay` | `any` | Where a captured request may be [sent again](/config/http-dumps#send-a-request-again) to: `any`, `public` or `off` |
+
+In `buggregator.yaml`: `proxy_ca_dir` and `http_replay`.
+
 ### Modules
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `CLIENT_SUPPORTED_EVENTS` | all | Comma-separated list of enabled module types (e.g., `sentry,ray,smtp`) |
+| `CLIENT_SUPPORTED_EVENTS` | all | Comma-separated list of enabled module types (e.g., `sentry,ray,smtp`). Only these are on: add `genai` for the [LLM Inspector](/config/llm-inspector) (since 2.23.0) |
 
 ### Metrics
 
@@ -381,7 +412,7 @@ Since server 2.11.0. How it works: [Install → Update](/install#update).
 ### Retention
 
 Since server 2.11.0. Nothing is deleted unless you set one of these. The cleanup runs at start and then
-every minute; attachments go with their events; pinned events are never deleted and do not count towards the cap.
+every minute; attachments go with their events; events in favorites are never deleted and do not count towards the cap.
 `RETENTION_MAX_AGE` also removes Sentry logs and metrics (by the time they arrived) and traces and spans (by their
 start time); `RETENTION_MAX_EVENTS` counts event cards only and leaves Sentry logs, metrics and traces alone.
 
@@ -488,6 +519,8 @@ services:
       - 127.0.0.1:1025:1025
       - 127.0.0.1:9912:9912
       - 127.0.0.1:9913:9913
+      - 127.0.0.1:4317:4317
+      - 127.0.0.1:4318:4318
     environment:
       DATABASE_DSN: /data/buggregator.db
       STORAGE_MODE: filesystem

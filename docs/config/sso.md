@@ -357,7 +357,8 @@ is dropped, and the person lands on the start page.
 
 With SSO on, the APIs behind the UI need a login token in the `X-Auth-Token` header. Without it they answer
 `401`. This covers `/api/events`, Sentry (`/api/sentry/*`), the profiler, the SMTP testing API
-(`/api/smtp/*`), attachment lists, `/api/metrics`, mock rules (`/api/mocks*`) and Xdebug (`/api/xdebug*`).
+(`/api/smtp/*`), the [testing API](/guides/testing) for other events, attachment lists, `/api/metrics`, mock rules
+(`/api/mocks*`) and Xdebug (`/api/xdebug*`).
 
 Since v2.6.0 this includes the Sentry, profiler and SMTP testing APIs. Before, they answered without a token.
 A test script that reads captured emails must now send the header:

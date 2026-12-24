@@ -1,5 +1,5 @@
 ---
-llms_description: "MCP (Model Context Protocol) server for AI assistant integration. Two transports: Unix socket (default) and HTTP/SSE. Available tools: events_list (feed filters host/env/user/channel/level/release/tag/trace/exclude_host), events_facets, event_get, event_delete, sentry_event, vardump_get, profiler_summary, profiler_top, profiler_call_graph; with the Xdebug proxy on, xdebug_sessions, xdebug_location, xdebug_stack, xdebug_variables, xdebug_property, xdebug_eval (allow_eval only), xdebug_breakpoints, and with allow_control (default true; a session without an IDE) xdebug_wait, xdebug_step, xdebug_continue, xdebug_stop, xdebug_breakpoint_set, xdebug_breakpoint_remove; mock server: mock_rules_list, mock_rule_get, mock_rule_preview, mock_requests_list, mock_template_helpers, and (mcp.mock_write, default true, env MCP_MOCK_WRITE) mock_rule_create, mock_rule_update, mock_rule_delete, mock_rule_from_request, mock_import_openapi, mock_group_delete. Read-only mode (since 2.15.0; mcp.read_only, env MCP_READ_ONLY, default false; both transports): removes event_delete, the six mock write tools and xdebug_wait/step/continue/stop/breakpoint_set/breakpoint_remove/eval even when mock_write, allow_control or allow_eval are true; a call to a removed tool fails with unknown tool. Queue jobs: queue_jobs. Sentry traces (since 2.17.0, read-only; since 2.21.0 also named traces_list and trace_get, Sentry + OpenTelemetry, span_count includes the root, error_count = failed spans + exceptions + error/fatal logs, row status = summary status, root_status = root's own, errors carry span_id, related_log_count from every source): sentry_traces_list (project, name = root transaction name contains, any case; min_duration_ms = root transaction; n_plus_one = only traces with N+1 groups, newest 1000 traces scanned; window 15m/1h/24h/7d; limit 20, max 100) and sentry_trace_get (trace_id required, project, max_spans 300 max 2000 cuts only the span tree; returns root transaction, span tree with op/description/start_offset_ms/duration_ms/error/origin, N+1 groups query/count/total_ms/origin/3 example span ids, errors with exception_value and frame {file,line,function} of the top in_app frame (else the last frame; full stack via sentry_event uuid=error id), queue job attempts, log count). Logs (since 2.21.0, read-only): logs_list — one stream of Monolog, Sentry and OpenTelemetry logs; source, level, channel, service, trace_id, span_id, search (every word in message or attribute values, «quoted» phrase), project, window, limit 50 max 200; returns data + total. Xdebug traces: xdebug_traces, xdebug_trace_summary, xdebug_trace_calls, xdebug_trace_call. Integration with Claude Code, Cursor, and other MCP-compatible clients."
+llms_description: "MCP (Model Context Protocol) server for AI assistant integration. Two transports: Unix socket (default) and HTTP/SSE. Available tools: events_list (feed filters host/env/user/channel/level/release/tag/trace/exclude_host), events_facets, event_get, event_delete, sentry_event, vardump_get, profiler_summary, profiler_top, profiler_call_graph; with the Xdebug proxy on, xdebug_sessions, xdebug_location, xdebug_stack, xdebug_variables, xdebug_property, xdebug_eval (allow_eval only), xdebug_breakpoints, and with allow_control (default true; a session without an IDE) xdebug_wait, xdebug_step, xdebug_continue, xdebug_stop, xdebug_breakpoint_set, xdebug_breakpoint_remove; mock server: mock_rules_list, mock_rule_get, mock_rule_preview, mock_requests_list, mock_template_helpers, and (mcp.mock_write, default true, env MCP_MOCK_WRITE) mock_rule_create, mock_rule_update, mock_rule_delete, mock_rule_from_request, mock_import_openapi, mock_group_delete; HTTP proxy (since 2.23.0): proxy_rules_list, http_dump_export, and with mcp.mock_write proxy_rule_create, proxy_rule_update, proxy_rule_delete, http_dump_replay (also needs http_replay not off). Read-only mode (since 2.15.0; mcp.read_only, env MCP_READ_ONLY, default false; both transports): removes event_delete, the six mock write tools, smtp_rule_create/update/delete, proxy_rule_create/update/delete, http_dump_replay and xdebug_wait/step/continue/stop/breakpoint_set/breakpoint_remove/eval even when mock_write, allow_control or allow_eval are true; a call to a removed tool fails with unknown tool. Queue jobs: queue_jobs. Sentry traces (since 2.17.0, read-only; since 2.21.0 also named traces_list and trace_get, Sentry + OpenTelemetry, span_count includes the root, error_count = failed spans + exceptions + error/fatal logs, row status = summary status, root_status = root's own, errors carry span_id, related_log_count from every source): sentry_traces_list (project, name = root transaction name contains, any case; min_duration_ms = root transaction; n_plus_one = only traces with N+1 groups, newest 1000 traces scanned; window 15m/1h/24h/7d; limit 20, max 100) and sentry_trace_get (trace_id required, project, max_spans 300 max 2000 cuts only the span tree; returns root transaction, span tree with op/description/start_offset_ms/duration_ms/error/origin, N+1 groups query/count/total_ms/origin/3 example span ids, errors with exception_value and frame {file,line,function} of the top in_app frame (else the last frame; full stack via sentry_event uuid=error id), queue job attempts, log count). Logs (since 2.21.0, read-only): logs_list — one stream of Monolog, Sentry and OpenTelemetry logs; source, level, channel, service, trace_id, span_id, search (every word in message or attribute values, «quoted» phrase), project, window, limit 50 max 200; returns data + total. Xdebug traces: xdebug_traces, xdebug_trace_summary, xdebug_trace_calls, xdebug_trace_call. Since 2.23.0, all read-only: smtp_list (to, from, subject_contains, since, project, limit 20 max 100; returns cursor), smtp_get (uuid, include_html, max_chars 8000 max 100000), smtp_wait (same filters, timeout_sec 20 max 30; found true/false; pass smtp_list's cursor as since), smtp_extract (uuid, code_pattern; links + codes), http_list (method, host, path_contains, status, min_status, is_proxy, project, since, limit), http_get (uuid, max_body_chars 8000 max 200000), ray_list (color, label, project, limit), sms_list (to, gateway, since, project, limit), service_map_get (project, window 15m/1h/24h/7d/all, default 1h), debug_correlate (exactly one of uuid, trace_id, request_id min 6 chars, at; window_sec 5 max 300, 0 = off; project; limit 100 max 300; returns timeline with matched_by anchor/trace/request_id/time, likely_cause, other_traces, omitted, truncated = a read hit its cap of 300 feed events or 200 rows per Sentry kind, failures kept first, counts too low: narrow window_sec or project; trace over 10 min: window goes around the uuid event, else the likely cause). Trace id on signals: Monolog extra.trace_id or context.trace_id; mail and HTTP calls: sentry-trace, traceparent or X-Trace-Id header. Resources with subscriptions (at most one notice per second each): buggregator://projects, buggregator://events/recent. SMTP mock rules: smtp_rules_list, and with mock_write smtp_rule_create, smtp_rule_update, smtp_rule_delete. LLM calls (since 2.23.0, read-only, module genai): genai_chats_list (calls that continue each other as one chat), genai_chat_get (id of the chat or of any call; offset, limit 50 max 200; per call link first|next|retry|fork, new_messages, output), genai_calls_list, genai_call_get, genai_stats. Tool count: 55 by default, 67 with the Xdebug proxy, 68 with allow_eval. Integration with Claude Code, Cursor, and other MCP-compatible clients."
 ---
 
 # Configuration — MCP (Model Context Protocol)
@@ -203,7 +203,9 @@ It works with both transports. These tools are removed:
 | Area | Removed tools |
 |------|---------------|
 | Events | `event_delete` |
+| HTTP proxy | `proxy_rule_create`, `proxy_rule_update`, `proxy_rule_delete`, `http_dump_replay` |
 | Mock server | `mock_rule_create`, `mock_rule_update`, `mock_rule_delete`, `mock_rule_from_request`, `mock_import_openapi`, `mock_group_delete` |
+| SMTP mock rules | `smtp_rule_create`, `smtp_rule_update`, `smtp_rule_delete` |
 | Xdebug | `xdebug_wait`, `xdebug_step`, `xdebug_continue`, `xdebug_stop`, `xdebug_breakpoint_set`, `xdebug_breakpoint_remove`, `xdebug_eval` |
 
 A removed tool is not in the tool list. A call to it fails with `unknown tool`. All other tools stay, including
@@ -228,7 +230,8 @@ Without `auth_token` anyone who reaches the port can use the tools. Then add `ht
 
 ## Available Tools
 
-MCP clients can use the following tools to query Buggregator data:
+MCP clients can use the following tools to query Buggregator data. Since server 2.23.0 there are 55 by default, 67 with
+the [Xdebug proxy](#xdebug) on and 68 with `xdebug.allow_eval` too.
 
 ### Event Management
 
@@ -260,6 +263,119 @@ page. `span_count` now includes the root transaction, and `error_count` adds fai
 |------|-------------|
 | `logs_list` | All [logs](./logs.md) in one stream, newest first: Monolog records, Sentry logs and OpenTelemetry logs. Each row has `source`, `level` (`trace`, `debug`, `info`, `warn`, `error`, `fatal`; Monolog's own name in `level_name`), `body`, `channel` or `service_name`, `trace_id` and `span_id` when known, `timestamp`, `attributes`. Filters: `source`, `level` (comma lists), `channel`, `service`, `trace_id` (all logs of one request), `span_id`, `search` (every word, in the message or a value of the attributes; `"quoted text"` is one phrase), `project`, `window` (`15m`, `1h`, `24h`, `7d`), `limit` (50, max 200). Returns `data` and `total`. Read-only. Since server 2.21.0. |
 
+### Mail
+
+The mail Buggregator's [SMTP server](./smtp.md) caught. Read-only. Since server 2.23.0.
+
+| Tool | Description |
+|------|-------------|
+| `smtp_list` | Caught mail, newest first, without bodies: `uuid`, `time`, `from`, `to`, `subject`. Filters: `to`, `from` (address or name contains the text, any case), `subject_contains` (case matters), `since`, `project`, `limit` (20, max 100). Also returns `cursor`, the server's time now: pass it as `since` later to see only newer mail. |
+| `smtp_get` | One mail by `uuid`: addresses, subject, text and the attachment list. A mail with no text version gets text made from its HTML (`text_from_html: true`). `include_html` adds the HTML source. `max_chars` cuts the text and the HTML, each to this many bytes (8000, max 100000). |
+| `smtp_wait` | Waits until a matching mail arrives. Same filters as `smtp_list`, without `limit`. `timeout_sec`: 20, max 30. Returns `found: true` with the `message`, or `found: false` when the time is up. |
+| `smtp_extract` | All links and codes of one mail by `uuid`. A code is 4 to 8 digits in a row; for other codes pass `code_pattern`, a [Go regular expression](https://pkg.go.dev/regexp/syntax). |
+
+Example: [test a mail](#example-test-a-mail).
+
+### HTTP requests
+
+Requests Buggregator captured: [HTTP dumps](./http-dumps.md), calls your app made through the
+[HTTP proxy](./http-proxy.md) and requests to the [mock server](./mock-server.md). Read-only. Since server 2.23.0.
+
+| Tool | Description |
+|------|-------------|
+| `http_list` | Requests, newest first, without headers and bodies: `method`, `host`, `path`, and when known `status`, `duration_ms`, `error`, `trace_id`. Filters: `method`, `host` and `path_contains` (contain the text, any case), `status`, `min_status` (`400` = every call answered with an error; a call that got no answer has `error` and no `status`, so this filter skips it: find it with `is_proxy: true`), `is_proxy` (`true` = only proxied calls, `false` = the rest), `project`, `since`, `limit` (20, max 100). |
+| `http_get` | One request by `uuid`: headers, query, body and files. A proxied call also has its `response`; the mock server's answer is under `mock`. `max_body_chars` cuts each body to this many bytes (8000, max 200000); `body_total_bytes` then gives the full size. |
+
+### Ray and SMS
+
+Read-only. Since server 2.23.0.
+
+| Tool | Description |
+|------|-------------|
+| `ray_list` | [Ray](./ray.md) dumps, newest first: `label`, `color`, `origin` (file:line) and the dumped values as plain text, long ones cut. Filters: `color`, `label` (contains the text, any case), `project`, `limit` (20, max 100). Full payload: `event_get`. |
+| `sms_list` | [SMS](./sms.md) your app sent, newest first, with the whole text. `warnings` lists fields the gateway would have refused. Filters: `to` (the number contains the text), `gateway` (for example `twilio`), `since`, `project`, `limit` (20, max 100). Returns `cursor`, like `smtp_list`. |
+
+### LLM calls
+
+Calls your app made to OpenAI, Anthropic, Gemini, Ollama and compatible servers: [LLM Inspector](./llm-inspector.md).
+Read-only. Since server 2.23.0.
+
+| Tool | Description |
+|------|-------------|
+| `genai_chats_list` | [Chats](./llm-inspector.md#chats), the last active first: how each began, its last answer, number of calls and errors, models, tokens, cost and time. The filters of `genai_calls_list`. A chat is listed when one of its calls matches: `matched_calls` says how many do. |
+| `genai_chat_get` | One chat by `id` (its own or that of any of its calls) as a conversation, oldest call first. Each call has only what is new in it, and `link`: `first`, `next`, `retry` or `fork`. `offset` and `limit` (50, max 200) count calls; `meta.total` is how many there are. |
+| `genai_calls_list` | Calls, newest first: model, start of the prompt and of the answer, tokens, `cost_usd`, `duration_ms`, `ttft_ms` (time to the first token), number of tool calls, error. Filters: `project`, `provider`, `model`, `trace_id`, `conversation_id`, `chat_id`, `service`, `window` (`15m`, `1h`, `24h`, `7d`), `errors` (`true` = only failed calls), `query` (text in the conversation or the error), `limit` (20, max 500). `null` tokens or cost: not known. |
+| `genai_call_get` | One call by `id`, with its whole conversation: messages, tool definitions, request settings, the answer with its reasoning and tool calls. |
+| `genai_stats` | Totals, overall and by model: calls, errors, tokens, cost, p50 and p95 of the duration and of the time to the first token. The filters of `genai_calls_list`, without `query` and `limit`. With `trace_id`: what one request cost. |
+
+### Service map
+
+| Tool | Description |
+|------|-------------|
+| `service_map_get` | Which services call which, from Sentry and OpenTelemetry [traces](./traces.md). `nodes` are services, databases, caches, queues and external hosts; `edges` are the calls between them. Both have request and error counts, `error_rate`, average and p95 duration. Each edge has up to three example traces, failed ones first: open one with `trace_get`. Inputs: `project`, `window` (`15m`, `1h`, `24h`, `7d`, `all`; default `1h`). Read-only. Since server 2.23.0. |
+
+### One failure, all signals
+
+| Tool | Description |
+|------|-------------|
+| `debug_correlate` | What else happened around one failure, as one timeline: exceptions, failed spans, requests, logs, HTTP calls, mail, SMS, variable dumps, Ray dumps and profiles. Read-only. Since server 2.23.0. |
+
+Give it exactly one starting point:
+
+| Input | Start from |
+|-------|------------|
+| `uuid` | an event of any type |
+| `trace_id` | a trace |
+| `request_id` | an id your app puts into its signals: an `X-Request-Id` header, a log context field, a Sentry tag. At least 6 characters |
+| `at` | a moment, when you have no id: RFC 3339 or unix seconds |
+
+These inputs are optional:
+
+| Input | Default | Meaning |
+|-------|---------|---------|
+| `window_sec` | `5`, max `300` | Also take what happened this many seconds before and after. `0` = only what is tied by an id |
+| `project` | — | Only this project. Without it, items tied by an id come from every project. Items matched by time come from the projects of the tied ones plus `default`; when you start from `at`, or all tied items are in `default`, from every project |
+| `limit` | `100`, max `300` | Timeline items to return. `omitted` says how many were left out |
+
+Each item of the `timeline` has `matched_by`, which says how sure the link is:
+
+| `matched_by` | Meaning |
+|--------------|---------|
+| `anchor` | the event you started from |
+| `trace` | same trace id: the same request |
+| `request_id` | the id was found in it: the same request |
+| `time` | only happened close in time; it may be unrelated |
+
+When a trace is known, items of other traces are left out; `other_traces` counts them. `likely_cause` is the earliest
+failure among the best matches. It is a starting point, not a verdict.
+
+When too much happened, the answer has `truncated: true`. One read takes at most 300 events of the feed. It also takes,
+per trace, 200 each of exceptions, requests, failed spans and logs, and from the time window 200 requests and 200 logs.
+Failures are kept first. `counts` are then too low: narrow `window_sec` or `project`.
+
+In a long trace, over 10 minutes, `window_sec` does not cover the whole trace. It is counted from the event you started
+from (`uuid`). With `trace_id` or `request_id` it is counted from the likely cause, or from the start of the trace when
+nothing failed.
+
+`request_id` is a text search. It looks through the newest 5,000 events, 2,000 transactions and 5,000 logs.
+
+Example: [one failed request](#example-one-failed-request).
+
+#### Send the trace id
+
+Buggregator can tie a signal to a request only when the signal carries the trace id. Errors, spans and logs from the
+Sentry SDK or OpenTelemetry have it when tracing is on. For the rest your app must send it:
+
+| Signal | Where to put the trace id |
+|--------|---------------------------|
+| Monolog logs | `extra.trace_id` or `context.trace_id` ([processor example](./logs.md#all-lines-of-one-request)) |
+| Mail, HTTP calls | a `sentry-trace`, `traceparent` or `X-Trace-Id` header |
+
+`X-Trace-Id` holds the trace id alone, 32 hex digits. Example: `X-Trace-Id: 771a43a4192642f0b136d5159a501700`.
+
+Without the id, a mail or a log can still appear on the timeline, but only with `matched_by: time`. The exceptions: you
+start from it, or from a `request_id` it carries.
+
 ### VarDumper
 
 | Tool | Description |
@@ -273,6 +389,29 @@ page. `span_count` now includes the root transaction, and `error_count` adds fai
 | `profiler_summary` | Quick overview: total CPU/wall time/memory, slowest function, biggest memory consumer, most called function. |
 | `profiler_top` | Top functions sorted by metric (cpu, wt, mu, pmu, ct, and their exclusive variants). Returns inclusive and exclusive metrics with percentages. |
 | `profiler_call_graph` | Filtered call graph showing function relationships. Use `threshold` and `percentage` to control which nodes are shown. |
+
+### HTTP proxy
+
+Rules of the [HTTP proxy](/config/http-proxy#proxy-rules-fake-answers-delays-broken-connections), and
+[replay and export](/config/http-dumps#send-a-request-again) of captured requests. Since server 2.23.0.
+
+| Tool | Description |
+|------|-------------|
+| `proxy_rules_list` | The rules in matching order: config rules first (read-only), then stored ones. |
+| `http_dump_export` | Captured requests (`uuids`, up to 100) as `format` `curl`, `http` or `har`. Captured credentials are included. |
+| `proxy_rule_create` | Makes the proxy answer, delay or break matching calls. The rule works at once and stays until deleted. |
+| `proxy_rule_update` | Changes a stored rule; only the given fields change. |
+| `proxy_rule_delete` | Deletes a stored rule. |
+| `http_dump_replay` | Sends a captured request again, as it was or with another `url`, `method`, `headers` or `body`. A real request with the captured credentials: a `POST` may charge or delete something again. |
+
+The last four are on by default. `mcp.mock_write: false` and [read-only mode](#read-only-mode) remove them.
+`http_replay: off` removes `http_dump_replay` alone.
+
+Example: ask the agent "Make Stripe answer 429 and check that checkout tries again". It calls `proxy_rule_create`:
+
+```json
+{ "host": "api.stripe.com", "path": "/v1/*", "status": 429, "headers": { "Retry-After": "30" } }
+```
 
 ### Mock server
 
@@ -301,6 +440,9 @@ mcp:
   enabled: true
   mock_write: false
 ```
+
+The [SMTP mock rules](./smtp-mock-rules.md#mcp) have their own tools: `smtp_rules_list`, and with `mcp.mock_write` on
+`smtp_rule_create`, `smtp_rule_update` and `smtp_rule_delete`.
 
 ### Xdebug
 
@@ -342,6 +484,74 @@ Uploaded function traces ([Xdebug Trace](/config/xdebug-trace)). Since server v2
 | `xdebug_trace_calls` | `uuid`, `parent`, `from`, `query`, `limit` (50, max 200) | No `parent`: top-level calls. `parent=<offset>`: its direct callees. A non-null `next`: call again with `from=next` and the same `parent`. `query`: calls whose function or file contains the text (case ignored), each with `path` (callers, top-down) |
 | `xdebug_trace_call` | `uuid`, `offset` | One call (arguments, return value, incl/self time, memory change) and its first 50 direct callees. A non-null `from`: get the rest with `xdebug_trace_calls` and the `parent` and `from` of this answer |
 
+### Example: test a mail
+
+The agent checks that "Forgot password" sends a working link and code:
+
+1. `smtp_list` with `limit: 1`. Keep the `cursor`, for example `2026-12-22T20:29:15.027484Z`.
+2. Trigger the action: submit the "Forgot password" form for `alice@example.com`.
+3. `smtp_wait` with that cursor as `since`:
+
+   ```json
+   { "since": "2026-12-22T20:29:15.027484Z", "to": "alice@example.com", "timeout_sec": 30 }
+   ```
+
+   Without `since`, an older mail that matches comes back at once. On `found: false`, call it again with the same
+   `since`.
+4. `smtp_extract` with the `uuid` of the message:
+
+   ```json
+   {
+     "codes": ["482913"],
+     "links": [
+       { "url": "https://shop.example.com/reset?token=abc&user=7", "text": "Reset", "source": "html" }
+     ],
+     "subject": "Reset your password",
+     "uuid": "df3cb196-5b90-4647-80dc-13e71920e8bb"
+   }
+   ```
+
+### Example: one failed request
+
+A checkout failed and you have its trace id. Call `debug_correlate`:
+
+```json
+{ "trace_id": "771a43a4192642f0b136d5159a501700" }
+```
+
+The answer, shortened:
+
+```json
+{
+  "likely_cause": {
+    "kind": "exception",
+    "title": "RuntimeException: Payment gateway timeout",
+    "matched_by": "trace"
+  },
+  "timeline": [
+    { "offset_ms": 0, "kind": "transaction", "title": "http.server POST /checkout", "is_error": true, "matched_by": "trace" },
+    { "offset_ms": 996, "kind": "mail", "title": "Reset your password → alice@example.com", "matched_by": "trace" },
+    { "offset_ms": 1000, "kind": "exception", "title": "RuntimeException: Payment gateway timeout", "is_error": true, "matched_by": "trace" },
+    { "offset_ms": 1002, "kind": "sms", "title": "+5678: code 1234", "matched_by": "time" }
+  ]
+}
+```
+
+The mail belongs to the failed request. The SMS only came at the same moment.
+
+To read an item in full, use the tool for its `kind`:
+
+| `kind` | Tool |
+|--------|------|
+| `exception` | `sentry_event` |
+| `transaction`, `span` | `trace_get` with the item's `trace_id` |
+| `log` | `logs_list` |
+| `http` | `http_get` |
+| `mail` | `smtp_get` |
+| `dump` | `vardump_get` |
+| `profile` | `profiler_top` |
+| others | `event_get` |
+
 ### Example Usage in Claude Code
 
 Once connected, you can ask your AI assistant things like:
@@ -350,3 +560,17 @@ Once connected, you can ask your AI assistant things like:
 - "What's the stack trace for this exception?"
 - "Analyze the profiling data and find the slowest functions"
 - "What value was dumped in the last VarDumper event?"
+- "Request the password reset, wait for the mail and open its link"
+- "What else happened around this error?"
+
+## Resources
+
+Since server 2.23.0. MCP resources are read-only pages that a client can read without calling a tool:
+
+| Resource | Content |
+|----------|---------|
+| `buggregator://projects` | Projects with the number of stored events, in total and per type |
+| `buggregator://events/recent` | The 20 newest events: `uuid`, `type`, `time`, `project`. Read one with `event_get` |
+
+A client can subscribe to both. Buggregator then sends a notice (`notifications/resources/updated`) when events are
+stored or deleted, at most one per second for each resource. The notice has no data: read the resource again.
