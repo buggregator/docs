@@ -1,5 +1,5 @@
 ---
-llms_description: "Prometheus metrics: enable via METRICS_ENABLED=true. Serve on main HTTP server at /metrics or on a separate address via METRICS_ADDR. Event counters by type (sentry, monolog, var-dumper, ray, inspector, http-dump, profiler, smtp). HTTP request metrics, WebSocket connection gauges, TCP server status. Grafana integration."
+llms_description: "Prometheus metrics: enable via METRICS_ENABLED=true. Serve on main HTTP server at /metrics or on a separate address via METRICS_ADDR. Event counters by type (sentry, monolog, var-dump, ray, inspector, http-dump, profiler, smtp). HTTP request metrics, WebSocket connection gauges, TCP server status, webhooks (since 2.23.0 buggregator_webhooks_dropped_total{event,url}: events dropped because the webhook's queue was full; not in GET /api/metrics; url label here and in buggregator_webhooks_sent_total{event,url,success} = scheme://host[:port] only, invalid if unparsable or no scheme/host; up to 2.22.0 sent_total had the full URL). Grafana integration."
 ---
 
 # Configuration — Metrics
@@ -8,7 +8,7 @@ Buggregator collects metrics on how many events it receives. This feature lets y
 Prometheus and Grafana to check on event trends, find issues, and set up alerts.
 
 The metrics system keeps track of how many events Buggregator receives, sorted by their types:
-sentry, monolog, var-dumper, ray, inspector, http-dump, profiler, and smtp. HTTP request metrics,
+sentry, monolog, var-dump, ray, inspector, http-dump, profiler, and smtp. HTTP request metrics,
 WebSocket connection gauges, and webhook delivery attempts are also tracked.
 
 ### How It Works
@@ -48,10 +48,10 @@ docker run --pull always \
 
 Access metrics at `http://127.0.0.1:8000/metrics`.
 
-> **With SSO on**, `/metrics` on the main port stays open: Prometheus scrapes it without a login. It shows only
-> counters and gauges (event counts by type, HTTP requests, connections), no event content. To keep it off the
-> public port, set `metrics.addr` (Option 2) and do not publish that port. The JSON for the UI dashboard,
-> `/api/metrics`, needs a login token when SSO is on.
+> **With SSO on**, `/metrics` on the main port stays open: Prometheus scrapes it without a login. It shows
+> counters and gauges (event counts by type, HTTP requests, connections) and the hosts of your webhooks, but no event
+> content (up to v2.22.0, the full webhook addresses). To keep it off the public port, set `metrics.addr` (Option 2)
+> and do not publish that port. The JSON for the UI dashboard, `/api/metrics`, needs a login token when SSO is on.
 
 ### Option 2: On a Separate Server
 
@@ -81,13 +81,43 @@ Access metrics at `http://127.0.0.1:9090/metrics`.
 Here is what the metric format looks like:
 
 ```plaintext
-# HELP events The total number of received events.
-# TYPE events counter
-events{type="sentry"} 10
-events{type="smtp"} 1
+# HELP buggregator_events_received_total Total number of events received.
+# TYPE buggregator_events_received_total counter
+buggregator_events_received_total{project="default",type="sentry"} 10
+buggregator_events_received_total{project="default",type="smtp"} 1
 ```
 
-Each line shows how many events of a specific type have been received.
+Each line shows how many events of one type a project has received.
+
+### Dropped Webhook Events
+
+Since v2.23.0, `buggregator_webhooks_dropped_total` counts events that a [webhook](/config/webhooks#queue) did not get
+because its queue was full. Labels: `event` (the event type) and `url` (the webhook's scheme and host). Example:
+
+```plaintext
+buggregator_webhooks_dropped_total{event="sentry",url="https://slack.example.com"} 12
+```
+
+The counter is only on the Prometheus endpoint, not in the JSON of `GET /api/metrics`. If nothing was dropped, there
+is no line.
+
+### The `url` Label of Webhook Metrics
+
+Since v2.23.0, the `url` label of `buggregator_webhooks_sent_total` and `buggregator_webhooks_dropped_total` has only
+the scheme and host of the webhook, plus the port when the address has one. The login, path and query are never shown,
+because they often hold a secret:
+
+| Webhook address                            | `url` label               |
+|--------------------------------------------|---------------------------|
+| `https://hooks.slack.com/services/T0/B0/x` | `https://hooks.slack.com` |
+| `http://example.com:8080/hook?token=x`     | `http://example.com:8080` |
+| `example.com/hook` (no scheme)             | `invalid`                 |
+
+An address that cannot be parsed is `invalid` too. Webhooks for the same event type on the same host are counted
+together.
+
+> **Upgrading from v2.22.0 or older:** `buggregator_webhooks_sent_total` had the full address in `url`. If a dashboard
+> or an alert filters by it, change the filter to the new value, for example `url="https://hooks.slack.com"`.
 
 ## Grafana Integration
 
