@@ -1,5 +1,5 @@
 ---
-llms_description: "Helm chart 3.x (3.11.0: server 2.22.0) for Kubernetes: helm install oci://ghcr.io/buggregator/helm-chart/buggregator. One replica only (SQLite, ReadWriteOnce; other replicaCount fails to render), Recreate strategy. PVC 5Gi at /data (DB /data/buggregator.db, attachments /data/storage); storage.enabled=false = in memory. Non-root 65532, read-only root FS, /tmp emptyDir. Upgrade with --reset-then-reuse-values (Helm 3.14+; older: helm get values -o yaml > f, upgrade -f f); --reuse-values keeps old chart defaults. From 2.x: volumePermissions.enabled=true where fsGroup is ignored; Helm 4 first upgrade --server-side=false; clear database.dsn/attachmentStorage.mode/supportedEvents. config: becomes buggregator.yaml (projects, webhooks, mocks incl. proxy_to + mocks_proxy_to, smtp_mocks; chart 3.9.0+ values.yaml has commented examples). Ingress = HTTP only; tcpService.enabled=true adds a LoadBalancer for SMTP 1025, VarDumper 9912, Monolog 9913, Xdebug 9003 (no auth: loadBalancerSourceRanges); HTTP proxy 8080 only with tcpService.proxy=true. ingress-nginx timeouts 3600 for WebSocket. SSO auth.* (auth.allowedEmails/allowedDomains lists since chart 3.3.0, server 2.14.0; older chart: extraEnv AUTH_ALLOWED_*); auth.adminEmails → AUTH_ADMIN_EMAILS (audit log readers, empty = every signed-in user) since chart 3.3.0, jwtSecret generated and kept (lookup; set it for Argo CD; Flux keeps it). Values: retention, ui, sentry.sourceFetch, update, xdebug, xdebugTrace, mcp, metrics. Uninstall: chart 3.0.1+ keeps the PVC (helm.sh/resource-policy: keep; storage.keepOnUninstall=false deletes it; PVC <release>-buggregator-data, buggregator-data for release buggregator; reinstall same name+namespace reuses events); chart 3.0.0 deletes it. Server 2.22.0+: browser access only by allowed host names; chart 3.11.0+ sets ALLOWED_HOSTS from ingress.hosts + ingress.tls hosts + value allowedHosts (list or comma string); never ALLOWED_HOSTS in extraEnv (replaces the Ingress hosts); else UI loads but /api and WebSocket give 403 host_not_allowed; IPs, localhost (port-forward) and *.localhost always work; cors.origins * = ingestion only. OpenTelemetry, server 2.23.0+ and the chart released with it: Service ports 4317 (OTLP/gRPC) and 4318 (OTLP/HTTP), on by default; otlp.grpc=false / otlp.http=false drop the port and turn the listener off; service.otlpGrpcPort, service.otlpHttpPort; tcpService also exposes 4317 without auth; Ingress carries OTLP/HTTP on 8000, not gRPC."
+llms_description: "Helm chart 3.x (3.12.0: server 2.23.0) for Kubernetes: helm install oci://ghcr.io/buggregator/helm-chart/buggregator. One replica only (SQLite, ReadWriteOnce; other replicaCount fails to render), Recreate strategy. PVC 5Gi at /data (DB /data/buggregator.db, attachments /data/storage); storage.enabled=false = in memory. Non-root 65532, read-only root FS, /tmp emptyDir. Upgrade with --reset-then-reuse-values (Helm 3.14+; older: helm get values -o yaml > f, upgrade -f f); --reuse-values keeps old chart defaults. From 2.x: volumePermissions.enabled=true where fsGroup is ignored; Helm 4 first upgrade --server-side=false; clear database.dsn/attachmentStorage.mode/supportedEvents. config: becomes buggregator.yaml (projects, webhooks, mocks incl. proxy_to + mocks_proxy_to, smtp_mocks; chart 3.9.0+ values.yaml has commented examples). Ingress = HTTP only; tcpService.enabled=true adds a LoadBalancer for SMTP 1025, VarDumper 9912, Monolog 9913, Xdebug 9003 (no auth: loadBalancerSourceRanges); HTTP proxy 8080 only with tcpService.proxy=true. ingress-nginx timeouts 3600 for WebSocket. SSO auth.* (auth.allowedEmails/allowedDomains lists since chart 3.3.0, server 2.14.0; older chart: extraEnv AUTH_ALLOWED_*); auth.adminEmails → AUTH_ADMIN_EMAILS (audit log readers, empty = every signed-in user) since chart 3.3.0, jwtSecret generated and kept (lookup; set it for Argo CD; Flux keeps it). Values: retention, ui, sentry.sourceFetch, update, xdebug, xdebugTrace, mcp, metrics. Uninstall: chart 3.0.1+ keeps the PVC (helm.sh/resource-policy: keep; storage.keepOnUninstall=false deletes it; PVC <release>-buggregator-data, buggregator-data for release buggregator; reinstall same name+namespace reuses events); chart 3.0.0 deletes it. Server 2.22.0+: browser access only by allowed host names; chart 3.11.0+ sets ALLOWED_HOSTS from ingress.hosts + ingress.tls hosts + value allowedHosts (list or comma string); never ALLOWED_HOSTS in extraEnv (replaces the Ingress hosts); else UI loads but /api and WebSocket give 403 host_not_allowed; IPs, localhost (port-forward) and *.localhost always work; cors.origins * = ingestion only. OpenTelemetry, server 2.23.0+ and the chart released with it: Service ports 4317 (OTLP/gRPC) and 4318 (OTLP/HTTP), on by default; otlp.grpc=false / otlp.http=false drop the port and turn the listener off; service.otlpGrpcPort, service.otlpHttpPort; tcpService also exposes 4317 without auth; Ingress carries OTLP/HTTP on 8000, not gRPC."
 ---
 
 # Configuration — Helm Chart
@@ -7,7 +7,7 @@ llms_description: "Helm chart 3.x (3.11.0: server 2.22.0) for Kubernetes: helm i
 Deploy Buggregator on Kubernetes with the official Helm chart. The chart runs one Go binary with an embedded SQLite
 database: no other services are needed.
 
-This page describes chart **3.11.0** (server 2.22.0). Coming from chart 2.x? Read
+This page describes chart **3.12.0** (server 2.23.0). Coming from chart 2.x? Read
 [Upgrade from chart 2.x](#upgrade-from-chart-2-x) first.
 
 ## Prerequisites
@@ -30,7 +30,7 @@ kubectl port-forward svc/buggregator 8000:8000
 
 Then go to http://localhost:8000.
 
-A specific chart version: add `--version 3.11.0`. A specific server image: `--set image.tag=2.22.0`. By default the
+A specific chart version: add `--version 3.12.0`. A specific server image: `--set image.tag=2.23.0`. By default the
 chart uses the server version it was released with (its `appVersion`).
 
 ## Data
@@ -124,7 +124,7 @@ In the same namespace the short name `buggregator` works too.
 
 ### OpenTelemetry
 
-The ports `4317` and `4318` need server 2.23.0 and the chart released with it. Both are on by default. For an app that
+The ports `4317` and `4318` need server 2.23.0 and chart 3.12.0. Both are on by default. For an app that
 sends OTLP over gRPC, set in its Deployment:
 
 ```yaml
@@ -190,7 +190,7 @@ These are plain TCP ports, so an Ingress cannot carry them. `tcpService.enabled=
 `buggregator-tcp`, with only these ports: SMTP 1025, VarDumper 9912, Monolog 9913, and Xdebug 9003 when
 `xdebug.enabled=true`. Its type is `LoadBalancer` by default (`tcpService.type`). The web UI stays behind the Ingress.
 
-With server 2.23.0 and the chart released with it, this Service also has OTLP/gRPC on 4317, unless `otlp.grpc=false`.
+With server 2.23.0 and chart 3.12.0, this Service also has OTLP/gRPC on 4317, unless `otlp.grpc=false`.
 Is `tcpService` already on in your cluster? Then the upgrade opens this port too.
 
 ::: warning
