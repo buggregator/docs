@@ -112,7 +112,8 @@ curl 'http://127.0.0.1:8000/api/kinds?project=shop'
 ```
 
 One row per kind that has data. Kinds are the event types above, plus `traces`, `logs` (Monolog included), `metrics`,
-`feedback`, `queues`, `crons` and `llm`. Without `project` you get every project.
+`feedback`, `queues`, `crons` and `llm`. Without `project` you get every project. With the Sentry module off,
+`traces`, `logs`, `metrics`, `feedback`, `queues` and `crons` are left out.
 
 To get everything about one request, call `GET /api/related`: see
 [Traces](./config/traces.md#everything-about-one-request).
