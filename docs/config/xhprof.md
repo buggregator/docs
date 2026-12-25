@@ -24,9 +24,11 @@ Using the Sentry PHP SDK? With the Excimer extension, its profiles show up here 
 
 ## Analysis modes
 
-### Call Graph
+### Call graph
 
-Function calls as a tree. Nodes colored from white to dark red — the darker, the more resources consumed.
+Function calls as a tree. The bar in a node shows its part of the whole. **Longest path** marks the way to the function where
+the most is spent; click a node to see its numbers and who calls it. Switch between wall time, CPU, memory and calls above
+the graph.
 
 ![XHProf call graph](/images/xhprof-callgraph.webp)
 
@@ -52,13 +54,13 @@ The same in the API: `GET /api/profiler/{uuid}/call-graph?recursion=collapsed`. 
 the graph has a node per level (`recursion=levels`). The answer says which one it is in the field `recursion`:
 `"levels"` or `"collapsed"`.
 
-### Flame Graph
+### Flame graph
 
-Stacked function calls showing where time is spent. Useful for spotting repetitive or time-consuming operations.
+Tab **Flame**. Stacked function calls showing where time is spent. Useful for spotting repetitive or time-consuming operations.
 
 ![XHProf flame graph](/images/xhprof-flamegraph.webp)
 
-### Top Functions
+### Top functions
 
 Ranked table of the most expensive function calls — CPU time, wall time, memory, and call count.
 
@@ -66,8 +68,8 @@ Ranked table of the most expensive function calls — CPU time, wall time, memor
 
 ### Profile Comparison
 
-Compare two profiler runs side-by-side. For each function, see wall time, memory and calls in both runs and the
-change, as a value and in percent: green is faster or less, red is slower or more.
+Compare two profiler runs: click **Compare with another** on a profile, or **Compare** on two cards in the list. For each
+function, see its own time, its memory and its calls before and after, and the difference: green is less, red is more.
 
 ## Setup
 

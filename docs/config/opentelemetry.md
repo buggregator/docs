@@ -132,9 +132,8 @@ created.
 
 Next to the data from Sentry SDKs:
 
-- **[Traces](./traces.md)** (since server `2.21.0`): one row per trace. The **Source** column shows where the data
-  came from (**OTel** or **Sentry SDK**), next to the services the trace went through (`checkout → payments`). Pick
-  **Source: OTel** to see only OpenTelemetry traces. Open a trace to see its spans as a waterfall, with a
+- **[Traces](./traces.md)** (since server `2.21.0`): one row per trace, with the services it went through
+  (`checkout, payments`). Pick **Source: OTel** to see only OpenTelemetry traces. Open a trace to see its spans as a waterfall, with a
   **Service** column.
 - **[Logs](./logs.md)** (since server `2.21.0`): OTel logs in one stream with Monolog and Sentry logs, with their
   level, service and attributes. Pick **Source: OpenTelemetry** to see only them. A log written inside a span links
@@ -180,8 +179,9 @@ too.
 | Distribution | three lines: p50, p95 and p99. A p95 of `200 ms` means that 95 of 100 requests took 200 ms or less |
 
 - **Filters**: search by name, source, type and service.
-- **Click a chart** to open the metric in a panel: a large chart, **Split by** an attribute (for example one line per
-  route), and the single values below. Click a step in the chart to see the traces and values of that moment.
+- **Click a chart** to open the metric in a window: a large chart, **Split by** an attribute (for example one line per
+  route), and tabs under it: the numbers of each step, the traces and the single values. Click a step in the chart to see
+  the traces and values of that moment. The arrows at the top go to the previous and the next metric.
 - **A gap** in a chart means that no values came. A counter sent as a
   [running total](#how-the-values-are-stored) may start its chart one value later: if the app was already running
   before Buggregator got its first values, the first one is only the starting point, and the bars start with the second.

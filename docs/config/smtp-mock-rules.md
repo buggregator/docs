@@ -1,5 +1,5 @@
 ---
-llms_description: "SMTP mock rules (since v2.20.0): Buggregator's SMTP server answers one step of a session with an error, a pause or a dropped connection, by rule, to test how an app handles mail failures. Stages: auth (AUTH; only when the client signs in), mail (MAIL FROM), rcpt (RCPT TO, once per recipient), data (after the message; default; only stage that sees subject and headers). Rules tried in order: config rules (buggregator.yaml smtp_mocks:, read-only, id config-N) first, then stored ones (UI, REST /api/smtp/rules, MCP) by position; an enabled rule whose stage, project and all conditions match rolls its probability (1-100, default 100) per step (each MAIL, each RCPT, each message); the first that matches and wins answers; a lost roll skips the rule and the next is tried; none = the step goes as usual (lost-roll fallthrough since server#536). action: reply (default; reply.code 400-599, reply.enhanced e.g. 4.2.2 starting with the code's first digit, reply.message one line ≤512 B, default «Rejected by a Buggregator SMTP rule»), disconnect (closes the connection), accept (only the delay; needs delay). delay_ms 0-60000 (yaml delay: 2s or delay_ms). Conditions: field from (stage mail on), to (rcpt: the recipient checked; data: any accepted recipient), subject and header (data only; header needs name); op equals (default), not_equals, contains, exists, not_exists; equals/not_equals take * as any text; case-insensitive; max 20 conditions, value 4 KB. yaml match: {from, to, subject} = equals; header: {Name: value} or {Name: {op: value}}; conditions: full form. project = SMTP AUTH user name (part before @), no AUTH = default (rules with project default answer it, server#536); rule project empty = every project. Max 500 stored rules per project. Refused mail still in the feed: refused at data → stored whole with payload.rejected {stage, action, code, enhanced, message, rule_id, rule_name}; refused before data → an attempt (payload.attempt true, envelope only, no body); refused recipients in payload.rejected_recipients [{email, …rejection}]. UI: SMTP section tabs Inbox / «Rules · N on», rule editor with «Would match N of the last 20 mails» check (header conditions not checked in the browser), «Make rule from this mail» on a mail page (stage rcpt, sender and recipient filled), feed filter All / Accepted / Rejected (some recipients refused counts as rejected). REST: GET/POST /api/smtp/rules, GET/PUT/DELETE /api/smtp/rules/{id} (PUT replaces the whole rule; enabled defaults true when absent), POST /api/smtp/rules/order {ids}; 422 {errors: {field: msg}}, 404, 409 for config rules. MCP: smtp_rules_list; smtp_rule_create/update/delete need mcp.mock_write (default true) and not read_only. Mailpit Chaos (--enable-chaos, triggers Sender/Recipient/Authentication with code and probability) users: the same plus conditions, the data stage, delays and disconnects."
+llms_description: "SMTP mock rules (since v2.20.0): Buggregator's SMTP server answers one step of a session with an error, a pause or a dropped connection, by rule, to test how an app handles mail failures. Stages: auth (AUTH; only when the client signs in), mail (MAIL FROM), rcpt (RCPT TO, once per recipient), data (after the message; default; only stage that sees subject and headers). Rules tried in order: config rules (buggregator.yaml smtp_mocks:, read-only, id config-N) first, then stored ones (UI, REST /api/smtp/rules, MCP) by position; an enabled rule whose stage, project and all conditions match rolls its probability (1-100, default 100) per step (each MAIL, each RCPT, each message); the first that matches and wins answers; a lost roll skips the rule and the next is tried; none = the step goes as usual (lost-roll fallthrough since server#536). action: reply (default; reply.code 400-599, reply.enhanced e.g. 4.2.2 starting with the code's first digit, reply.message one line ≤512 B, default «Rejected by a Buggregator SMTP rule»), disconnect (closes the connection), accept (only the delay; needs delay). delay_ms 0-60000 (yaml delay: 2s or delay_ms). Conditions: field from (stage mail on), to (rcpt: the recipient checked; data: any accepted recipient), subject and header (data only; header needs name); op equals (default), not_equals, contains, exists, not_exists; equals/not_equals take * as any text; case-insensitive; max 20 conditions, value 4 KB. yaml match: {from, to, subject} = equals; header: {Name: value} or {Name: {op: value}}; conditions: full form. project = SMTP AUTH user name (part before @), no AUTH = default (rules with project default answer it, server#536); rule project empty = every project. Max 500 stored rules per project. Refused mail still in the feed: refused at data → stored whole with payload.rejected {stage, action, code, enhanced, message, rule_id, rule_name}; refused before data → an attempt (payload.attempt true, envelope only, no body); refused recipients in payload.rejected_recipients [{email, …rejection}]. UI: Mail page tabs Inbox / «Rules · N on» (look Calm: a button), rule editor with the check «On the last 20 mails: N of 20 would be refused» (cut off / held back for disconnect / accept; probability below 100: «N of 20 match, about 30 % of them would be refused»; header conditions not checked in the browser), «Make a rule» on a mail page (stage rcpt, sender and recipient filled), feed filter All / Accepted / Rejected (some recipients refused counts as rejected). REST: GET/POST /api/smtp/rules, GET/PUT/DELETE /api/smtp/rules/{id} (PUT replaces the whole rule; enabled defaults true when absent), POST /api/smtp/rules/order {ids}; 422 {errors: {field: msg}}, 404, 409 for config rules. MCP: smtp_rules_list; smtp_rule_create/update/delete need mcp.mock_write (default true) and not read_only. Mailpit Chaos (--enable-chaos, triggers Sender/Recipient/Authentication with code and probability) users: the same plus conditions, the data stage, delays and disconnects."
 ---
 
 # SMTP Mock Rules — Mail Errors on Purpose
@@ -8,7 +8,7 @@ Make Buggregator's SMTP server refuse, slow down or drop a mail, so you can test
 example: «every mail to `*@full.example.com` gets `452 Mailbox full`», or «30% of mails fail with `451 Try again
 later`».
 
-> Available since server v2.20.0. The **Rules** tab of the SMTP page comes with the frontend bundled with v2.20.0.
+> Available since server v2.20.0. The **Rules** tab of the **Mail** page comes with the frontend bundled with v2.20.0.
 
 Without rules, the SMTP server accepts every mail, as before.
 
@@ -98,7 +98,7 @@ Every mail a rule answered is stored and marked, so you see what happened:
   answer, no body.
 - **Some recipients refused** — the mail is stored for the others, with the refused ones listed.
 
-The feed filter **All · Accepted · Rejected** at the top of the SMTP page shows only one kind. A mail with some
+The feed filter **All · Accepted · Rejected** at the top of the **Mail** page shows only one kind. A mail with some
 recipients refused counts as rejected.
 
 In the event payload: `payload.rejected` (stage, action, code, enhanced, message, rule id and name),
@@ -114,13 +114,15 @@ In the event payload: `payload.rejected` (stage, action, code, enhanced, message
 
 ## The Rules tab
 
-The SMTP page has two tabs: **Inbox** and **Rules**. When rules are on, the tab says how many, e.g. **Rules · 2 on**.
+The **Mail** page has two tabs: **Inbox** and **Rules**. When rules are on, the tab says how many, e.g. **Rules · 2 on**.
 
-- **+ New rule** opens the editor: stage, conditions, action, reply, delay, probability. **Create rule** saves it.
-- The editor checks the rule against your stored mails: «Would match N of the last 20 mails». Header conditions
-  cannot be checked in the browser; such a rule says so.
+- **New rule** opens the editor: stage, conditions, action, reply, delay, probability. **Create rule** saves it.
+- The editor checks the rule against your stored mails: «On the last 20 mails: 3 of 20 would be refused». A rule that hangs
+  up says «cut off», one that only waits says «held back». With a probability below 100 % it says, for example, «3 of 20
+  match, about 30 % of them would be refused».
+- Header conditions cannot be checked in the browser; such a rule says so.
 - Rules from `buggregator.yaml` are listed first and cannot be changed here.
-- **Make rule from this mail**, on a mail's page, opens a new `rcpt` rule with that mail's sender and recipient
+- **Make a rule**, on a mail's page, opens a new `rcpt` rule with that mail's sender and recipient
   filled in. Pick the stage and the reply, then save.
 
 ## Rules in `buggregator.yaml`

@@ -52,7 +52,7 @@ Access metrics at `http://127.0.0.1:8000/metrics`. To see the text yourself, use
 curl http://127.0.0.1:8000/metrics
 ```
 
-Since v2.23.0, a browser that opens this address gets the **Metrics** page of the UI instead of the text. Prometheus,
+Since v2.23.0, a browser that opens this address gets the **Server metrics** page of the UI instead of the text. Prometheus,
 `curl` and other clients still get the text, so your scrape config stays the same.
 
 > **With SSO on**, `/metrics` on the main port stays open: Prometheus scrapes it without a login. It shows

@@ -7,14 +7,14 @@ llms_description: "Multi-project support: configured in buggregator.yaml with ke
 Buggregator lets you use "projects" to help organize your data. Projects are useful for keeping events from
 different teams, applications, or environments separate.
 
-![Project switcher in the sidebar](/images/projects-switcher.webp)
+![Project switcher in the menu](/images/projects-switcher.webp)
 
 **Here's why you might want to use projects:**
 
 1. Projects help you keep data from different teams or parts of your app separate. This means it's easier to find what
    you're looking for and keep track of changes.
 2. Teams won't get mixed up with data that isn't relevant to them, which makes their work faster and less confusing.
-3. The sidebar displays a project selector dropdown, allowing you to quickly switch between projects and view only
+3. The menu has a project switcher at the top, allowing you to quickly switch between projects and view only
    the events relevant to the selected project.
 
 Projects split events by app. To narrow one project's feed further, by machine, environment, user or Monolog

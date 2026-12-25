@@ -178,14 +178,17 @@ RETENTION_MAX_AGE=7d RETENTION_MAX_EVENTS=5000 ./buggregator
 Nothing is deleted unless you set one of them. The cleanup runs at start and then every minute. Attachments go
 with their events. Events in favorites are never deleted and do not count towards the cap.
 
+Since server 2.24.0, **Clear** and **Delete** in the UI offer [**Undo**](/config/navigation#clear-and-delete) for 8 seconds. The
+server deletes only after that. The exception is **Clear** on **LLM calls**: it asks first, deletes at once and has no **Undo**.
+
 What goes with them:
 
 - Deleting an event (in the UI, with `DELETE /api/events`, or by retention) also deletes its Sentry error details.
 - `RETENTION_MAX_AGE` also removes Sentry logs and metrics by the time they arrived, and traces and spans by their
   start time. The error details of an event in favorites stay.
 - `RETENTION_MAX_EVENTS` counts event cards only. It does not touch Sentry logs, metrics or traces.
-- Clearing events by hand does not remove Sentry logs, metrics and traces. Remove those with **Clear** on the
-  Sentry page or `DELETE /api/sentry/all` (see [Sentry → Clearing data](/config/sentry#clearing-data)).
+- Clearing the events of one type, Sentry errors too, does not remove Sentry logs, metrics and traces. Remove those with
+  **Clear** on **All events**, which takes every event of the project, or `DELETE /api/sentry/all` (see [Sentry → Clearing data](/config/sentry#clearing-data)).
 
 **Calls to language models.** Since server 2.23.0, prompts and answers of [model calls](/config/llm-inspector) are kept as
 they are. The provider's API key is masked in the HTTP dump of such a call. The proxy stores the headers of every other

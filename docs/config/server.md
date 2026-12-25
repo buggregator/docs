@@ -480,9 +480,8 @@ A failed check keeps the last good result.
 
 With the check off, `update` is `null`.
 
-**In the UI**, **Settings → About** shows «Buggregator 2.7.0 is available (you run 2.6.0)» with a **Release notes**
-link. When you run the newest release, the server version is marked **Up to date**. Before the first successful
-check, or with the check off, it shows neither.
+**In the UI**, **Settings › Updates** shows «2.7.0 is available» with a **Release notes** link, or **Up to date**. Before the
+first check it says «Not checked yet», and with the check off, that update checks are off. More: [Update](/install#update).
 
 ## Docker Examples
 

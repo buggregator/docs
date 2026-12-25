@@ -56,8 +56,8 @@ Send it to a colleague, and they see the same lines.
 
 A line with a trace id has two links:
 
-- **All lines of this request** shows only the lines with the same trace id, from every source, over all time.
-- **trace →** opens the request's [trace](./traces.md). It shows only when the trace is stored. There the
+- **All lines of this request**, in the line's details, shows only the lines with the same trace id, from every source, over all time.
+- The **trace** link at the end of the line opens the request's [trace](./traces.md). It shows only when the trace is stored. There the
   [Request timeline](./request-timeline.md) shows the log next to the queries, mails and errors of the same request.
 
 Sentry and OpenTelemetry logs carry the trace id by themselves. Monolog does not: Buggregator reads it from
