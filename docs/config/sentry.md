@@ -324,7 +324,7 @@ Errors, traces, logs and metrics all land in the same project, however you set i
 ## Traces, logs and metrics
 
 Besides errors, Buggregator stores what the Sentry SDK sends as traces (transactions and spans), logs and
-metrics. The **Sentry** page has a tab for each:
+metrics. The **Sentry** page has a tab for each. **How to connect** at the top shows the setup:
 
 - **Exceptions** — errors, as a list or grouped by fingerprint.
 - **Traces** — transactions with their spans. A trace opens on the [Request timeline](./request-timeline.md):
@@ -332,6 +332,8 @@ metrics. The **Sentry** page has a tab for each:
   [Sentry Profiles](./sentry-profiles.md).
 - **Logs** — Sentry structured logs.
 - **Metrics** — Sentry metrics and, since server 2.23.0, [OpenTelemetry metrics](./opentelemetry.md#metrics).
+- **Feedback** — what your users wrote: see [User feedback](#user-feedback).
+- **Crons** — scheduled jobs: see [Cron Monitoring](./crons.md).
 - **Queues** — jobs of your queue worker: attempts, failures, the request that queued them. See
   [Queue Jobs](./queues.md).
 
@@ -430,9 +432,10 @@ notifications** (since server 2.13.0). The browser asks for permission once and 
 
 ## Clearing data
 
-**Clear** on the Sentry page deletes the Sentry data of the current project only: errors, traces, logs, metrics,
+**Clear** on the **Sentry** page, tab **Exceptions**, deletes the Sentry data of the current project only: errors, traces, logs, metrics,
 user feedback and the run history of [cron monitors](/config/crons). Errors in favorites stay, and so does their feedback.
 The cron monitors stay with their settings; their last status starts over. Other projects are not touched.
+Since server 2.24.0 you have 8 seconds for [**Undo**](./navigation.md#clear-and-delete).
 
 The same through the API:
 

@@ -90,16 +90,16 @@ Errors come back as `400` with a plain-text reason. No file is left behind.
 
 ## In the UI
 
-Traces have their own page: **Xdebug traces** in the sidebar. Each card shows the duration, peak memory, number of
-calls and depth. A **cut** badge means the trace hit the size limit or has no end.
+Traces have their own page: **Function traces** in the menu. Each card shows the time, the number of calls, peak memory
+and depth. A trace that hit the size limit or has no end is marked as cut on its page.
 
 Open a trace to see two tabs:
 
 - **Call tree.** The calls, one level at a time: click the arrow (▸) next to a call to see the calls it made. A long level ends with
-  **Show more calls**. The **args** button, on calls that have them, shows the arguments and return value. Search with **Find a
+  **Show more calls**. Each call has its time **With children**, its **Own time** and its memory. The **args** button, on calls that have them, shows the arguments and return value. Search with **Find a
   function or file**, e.g. `PDO->query`; click a hit and the tree opens down to it.
-- **Slowest & top.** **Top self-time** lists functions by the time spent in their own code, callees left out.
-  **Slowest calls** lists single calls by their time with callees.
+- **Slowest and most called.** **Functions by own time** lists functions by the time spent in their own code, without the
+  calls they made. **Slowest calls** lists single calls by their time with the calls they made.
 
 ## Limits and storage
 
@@ -130,8 +130,8 @@ to the default and logs a warning.
   **Several containers share one `/tmp` volume?** Give each its own `TMPDIR`. Each container's server is usually
   process 1, so they would all use the same folder and remove each other's traces at start. The `TMPDIR` folder
   must exist: Buggregator also unpacks its VarDumper parser there, and with a missing folder it does not start.
-  With the VarDumper module off, it starts, but the trace module stays off and logs an error. Then **Xdebug traces**
-  is not in the sidebar. Example: `-v /tmp/buggregator-a:/srv/tmp -e TMPDIR=/srv/tmp`.
+  With the VarDumper module off, it starts, but the trace module stays off and logs an error. Then **Function traces**
+  is not in the menu. Example: `-v /tmp/buggregator-a:/srv/tmp -e TMPDIR=/srv/tmp`.
 
 Deleting the trace event deletes its files.
 

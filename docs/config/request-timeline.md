@@ -1,5 +1,5 @@
 ---
-llms_description: "Request timeline, since server 2.14.0: the Request tab of a Sentry trace (/sentry/traces/<id>, default view; others Waterfall, Flame graph, Call graph, Sequence) shows everything one request did on one time scale, in lanes: request, SQL queries, cache, logs, errors, HTTP dumps, outgoing calls, mail, jobs, views, other. Summary on top (e.g. 23 queries · 41 ms, 2 logs · 1 error). 5+ identical spans of a lane collapse into one block. N+1 hint: server finds 5+ identical normalized SQL queries in one transaction, trace API field n_plus_one [{transaction_id, query, count, total_ms, origin, span_ids}]; origin (file:line) only when the SDK sends it (sentry-laravel: queries over SENTRY_TRACE_SQL_ORIGIN_THRESHOLD_MS, default 100; set 0 on dev; lazy relations still have none). Linked by trace id (GET /api/events?trace=<id>&window=all): Monolog extra.trace_id/context.trace_id, mails with X-Trace-Id/sentry-trace/traceparent header (app adds it), HTTP dumps with X-Trace-Id/sentry-trace/traceparent (Laravel Http:: adds it); plus the trace's Sentry errors and logs. Ray and VarDumper are not linked. Needs tracing on (SENTRY_TRACES_SAMPLE_RATE=1.0). Since 2.21.0 traces are listed at /traces (see /config/traces)."
+llms_description: "Request timeline, since server 2.14.0: the Request tab of a Sentry trace (/sentry/traces/<id>, default view; others Waterfall, Flame, Services, Sequence, Errors, Logs) shows everything one request did on one time scale, in lanes: request, SQL queries, cache, logs, errors, HTTP dumps, outgoing calls, mail, jobs, views, other. Summary on top (e.g. 23 queries · 41 ms, 2 logs · 1 error). 5+ identical spans of a lane collapse into one block. N+1 hint: server finds 5+ identical normalized SQL queries in one transaction, trace API field n_plus_one [{transaction_id, query, count, total_ms, origin, span_ids}]; origin (file:line) only when the SDK sends it (sentry-laravel: queries over SENTRY_TRACE_SQL_ORIGIN_THRESHOLD_MS, default 100; set 0 on dev; lazy relations still have none). Linked by trace id (GET /api/events?trace=<id>&window=all): Monolog extra.trace_id/context.trace_id, mails with X-Trace-Id/sentry-trace/traceparent header (app adds it), HTTP dumps with X-Trace-Id/sentry-trace/traceparent (Laravel Http:: adds it); plus the trace's Sentry errors and logs. Ray and VarDumper are not linked. Needs tracing on (SENTRY_TRACES_SAMPLE_RATE=1.0). Since 2.21.0 traces are listed at /traces (see /config/traces)."
 ---
 
 # Request Timeline
@@ -42,16 +42,16 @@ id to them, as shown [below](#logs-mails-and-http-dumps).
 - **List** under the lanes: every item by time. Click one to see its details on the right; a log, mail or HTTP dump
   links to its own page. On a phone, only the list is shown.
 
-The other tabs (**Waterfall**, **Flame graph**, **Call graph**, **Sequence**) are still there. Since server 2.21.0 the waterfall also
-shows work done after the response, and the call graph opens the details of a span: see
+The other tabs are **Waterfall**, **Flame**, **Services**, **Sequence**, **Errors** and **Logs**. The waterfall also
+shows work done after the response and opens the details of a span: see
 [Traces › The trace page](./traces.md#the-trace-page).
 
 ## N+1 hint
 
 When one request runs the same SQL query five or more times, the page shows a hint above the timeline:
 
-> **N+1** 20 identical queries `select * from users where id = ?` took 4.2 ms, from `app/Http/Controllers/PostController.php:31`.
-> Load them in one query (eager loading).
+> The same query ran 20 times, 4.2 ms together. `select * from users where id = ?` from
+> `app/Http/Controllers/PostController.php:31` Load them in one query (eager loading).
 
 **Show the queries** selects them on the timeline. Queries count as the same when only their numbers, strings and
 `IN (…)` lists differ: `where id = 1` and `where id = 2` are one query.
@@ -71,6 +71,9 @@ Buggregator puts other events on the timeline when they carry the same trace id:
 | [HTTP dump](./http-dumps.md) | An `X-Trace-Id`, `sentry-trace` or `traceparent` header. Laravel's `Http::` client adds `sentry-trace` by itself when Sentry tracing is on |
 
 Sentry errors and Sentry logs of the trace are shown too. Ray and VarDumper events are not linked.
+
+The same trace id also ties the pages of these events together: see
+[The same request on other pages](./traces.md#the-same-request-on-other-pages).
 
 Add the header to a mail in Laravel:
 
@@ -109,4 +112,4 @@ queries, `sentry_trace_get` returns one trace with its span tree and N+1 groups.
 
 - Only Monolog logs, mails and HTTP dumps are linked by trace id. Mails and HTTP dumps stored before the upgrade are
   not.
-- The logs lane shows the first page of the trace's Sentry logs. The **Related logs** tab has all of them.
+- The logs lane shows the first page of the trace's Sentry logs. The **Logs** tab has all of them.

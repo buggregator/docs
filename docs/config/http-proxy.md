@@ -30,7 +30,7 @@ Proxied requests appear as HTTP dump events with additional data:
 - **Request and response** — headers, body, and status code for both directions.
 - **Status code** — color-coded badge (green for 2xx, amber for 4xx, red for 5xx).
 - **Response time** — duration in milliseconds.
-- **Proxy label** — purple badge to distinguish proxied requests from regular HTTP dumps.
+- **Proxy label** — a badge to distinguish proxied requests from regular HTTP dumps.
 - **Response body viewer** — JSON tree view with collapsible nodes, HTML preview in a sandboxed iframe, syntax highlighting for XML/CSS/JS.
 - **Tab navigation** — Response, Request, and Raw tabs on the detail page.
 
@@ -274,7 +274,8 @@ curl -i -k -x http://127.0.0.1:8080 -X POST https://api.stripe.com/v1/charges -d
 # {"error": {"type": "rate_limit_error"}}
 ```
 
-You can also make rules in the UI: open **HTTP Dumps**, tab **Proxy rules**, and click **New rule**. Rules from
+You can also make rules in the UI: open **HTTP**, tab **Proxy rules**, and click **New rule**. **Make a rule** on the page of a
+proxied request starts one from that request. Rules from
 `buggregator.yaml` are listed there too. They are read-only, but you can copy one and change the copy.
 
 ### Which rule acts

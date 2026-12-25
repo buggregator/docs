@@ -108,11 +108,11 @@ Microservices, monorepos, multiple teams — one dashboard.
 
 ### [XHProf Profiler](/config/xhprof) — Performance
 
-Find slow functions and memory leaks. Visualize profiling data as a **Call Graph**, **Flame Graph**,
-and **Top Functions** table. **Compare two runs** side-by-side to verify your optimizations actually helped.
+Find slow functions and memory leaks. Visualize profiling data as a **call graph**, a **flame graph**
+and a table of **top functions**. **Compare two runs** side-by-side to verify your optimizations actually helped.
 Using the Sentry PHP SDK with Excimer? Its [profiles](/config/sentry-profiles) land here too, linked from the trace.
 
-<img src="/images/xhprof.webp" alt="xhprof" width="1399" height="803" loading="lazy">
+<img src="/images/xhprof.webp" alt="xhprof" width="1400" height="804" loading="lazy">
 
 ### [Sentry Compatibility](/config/sentry) — Exceptions
 
@@ -124,7 +124,7 @@ have their own [Traces](/config/traces) section; how the menu groups them is up 
 Also user feedback, [cron monitoring](/config/crons): missed and hung scheduled jobs, and [queue jobs](/config/queues):
 failed and retried jobs with the request that queued them.
 
-<img src="/images/sentry.webp" alt="sentry" width="1399" height="803" loading="lazy">
+<img src="/images/sentry.webp" alt="sentry" width="1400" height="804" loading="lazy">
 
 ### [Fake SMTP Server](/config/smtp) — Emails
 
@@ -132,7 +132,7 @@ Intercept outgoing emails during development. Preview HTML (with mobile/desktop 
 plain text, all addresses, attachments, and raw source. No emails actually sent, unless you
 [send one to a real inbox](/config/smtp#send-to-a-real-inbox) yourself.
 
-<img src="/images/smtp.webp" alt="smtp" width="1399" height="803" loading="lazy">
+<img src="/images/smtp.webp" alt="smtp" width="1400" height="804" loading="lazy">
 
 ### [Broadcast Events](/config/broadcast) — Pusher, Laravel Reverb
 
@@ -159,7 +159,7 @@ iPhone or Android phone: as a notification, in the list of messages, and opened.
 Capture and inspect HTTP requests: method, URI, headers, cookies, POST data, uploaded files. Get a ready-to-use
 **cURL command** for any captured request.
 
-<img src="/images/http-dumps.webp" alt="http dumps" width="1399" height="803" loading="lazy">
+<img src="/images/http-dumps.webp" alt="http dumps" width="1400" height="804" loading="lazy">
 
 ### [Monolog Server](/config/monolog) — Logs
 
@@ -167,28 +167,28 @@ Aggregate application logs in real time. See log level, channel, message, contex
 location. Filter by level, search by message. Supports all PSR-3 levels. The [Logs screen](/config/logs) shows them as
 one stream with Sentry and OpenTelemetry logs, with search, a per-minute chart and all lines of one request.
 
-<img src="/images/monolog.webp" alt="monolog" width="1399" height="803" loading="lazy">
+<img src="/images/monolog.webp" alt="monolog" width="1400" height="804" loading="lazy">
 
 ### [Symfony VarDumper](/config/var-dumper) — Variable Dumps
 
 Inspect variables with `dump()`. See object properties, array contents, and types — right in the browser.
 Click on file paths to open them in your IDE.
 
-<img src="/images/var-dumper.webp" alt="var-dumper" width="1399" height="803" loading="lazy">
+<img src="/images/var-dumper.webp" alt="var-dumper" width="1400" height="804" loading="lazy">
 
 ### [Spatie Ray](/config/ray) — Debug Tool
 
 Debug with `ray()` — tables, queries, models, jobs, mail, counters, and 18 more payload types.
 A free alternative to the Ray app. Works with PHP, JavaScript, Ruby, Go, and Bash.
 
-<img src="/images/ray.webp" alt="ray" width="1399" height="803" loading="lazy">
+<img src="/images/ray.webp" alt="ray" width="1400" height="804" loading="lazy">
 
 ### [Inspector Compatibility](/config/inspector) — Transactions
 
 Monitor application performance with transaction tracing, memory tracking, and timeline breakdowns
 to identify bottlenecks. Local APM alternative.
 
-<img src="/images/inspector.webp" alt="inspector" width="1399" height="803" loading="lazy">
+<img src="/images/inspector.webp" alt="inspector" width="1400" height="804" loading="lazy">
 
 ## Works with your framework
 
@@ -246,11 +246,12 @@ Enterprise features when you need them:
 
 ## Also included
 
-- **Favorites** — click the star on an important event, and **Clear** does not remove it. [Sticky events](/config/sticky-events) also stay
+- **Favorites** — click the star on an important event, and **Clear** does not remove it. Cleared something by mistake? [**Undo**](/config/navigation#clear-and-delete) brings it back. [Sticky events](/config/sticky-events) also stay
   on top of the list while new events arrive, and a [replace key](/config/replace-key) updates one event in place.
 - **Event screenshots** — export any event as an image to share with your team.
 - **Keyboard shortcuts** — press `?` to see all shortcuts. Navigate with `j`/`k`, switch modules with `1`-`9`, `0` for all events, pause live updates with `p`. Single-key shortcuts can be turned off in Settings.
 - **IDE integration** — click file paths to open them in VS Code, PhpStorm, or [14 other IDEs](/config/var-dumper). Custom path mappings for Docker.
+- **[Three looks](/config/looks)** — Classic by default; Calm and Desk as previews, one click away in Settings.
 - **Dark / Light themes** — follows your system preference or set manually.
 - **[Installable app](/config/pwa)** — install the UI as a desktop app with a new-events badge on its icon.
 

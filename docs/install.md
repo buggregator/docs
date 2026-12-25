@@ -246,7 +246,7 @@ exist there. Without `MCP_ADDR`, the MCP server listens on `:8001`, on all netwo
 ### From the UI
 
 Since server 2.11.0, Buggregator can update itself. When a new release is out, open
-**Settings › About & updates**. **Check now** asks GitHub at once. What you see depends on how you run it:
+**Settings › Updates**. **Check now** asks GitHub at once. What you see depends on how you run it:
 
 | You run it as | What the UI offers |
 |---------------|--------------------|

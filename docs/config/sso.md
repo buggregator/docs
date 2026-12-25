@@ -246,7 +246,7 @@ sign in. If everything is set up right, clicking this option will take you to th
 
 After logging in successfully, users will be redirected back to the Buggregator server and logged in. Click your
 picture in the bottom left corner to open the user menu. It shows your name and email, **Audit log** (admins only,
-see [Audit log](#audit-log)) and **Logout**. The name is the full name from the provider, or the login when the
+see [Audit log](#audit-log)) and **Sign out**. The name is the full name from the provider, or the login when the
 profile has no name (since `2.14.0`). Example: `Anna Petrova`, or `anna-p` on GitHub without a name.
 
 ![User menu with the signed-in user](/images/sso-user-menu.webp)
@@ -257,7 +257,7 @@ Since server `2.14.0`, Buggregator remembers who signs in. It keeps, in its data
 
 - **users**: name, email and picture from the provider. They are updated on every sign-in. Example: rename yourself
   at the provider, sign in again, and Buggregator shows the new name.
-- **sessions**: one per sign-in, so that **Logout** really signs out;
+- **sessions**: one per sign-in, so that **Sign out** really signs out;
 - **personal settings** of each user;
 - the **audit log**: who changed or deleted what.
 
@@ -272,7 +272,7 @@ server, so they stop working.
 
 ### Sign out
 
-**Logout** in the user menu ends the session on the server. The token stops working at once, even if someone copied it:
+**Sign out** in the user menu ends the session on the server. The token stops working at once, even if someone copied it:
 
 - the API answers `401`;
 - open live-feed connections of this session are closed, and a new one is refused.
@@ -287,7 +287,7 @@ Without sign-out, a session ends after 30 days, like its token.
 Your settings are stored on the server, not only in the browser. Sign in from another browser or computer, and your
 settings are there. Example: switch to the light theme at work, sign in at home, and the light theme is on.
 
-Saved this way: the theme, the period of the event list, the fixed header, the menu (hidden items, collapsed sidebar,
+Saved this way: the [look](./looks.md), the theme, the period of the event list, the fixed header, the menu (hidden items, collapsed sidebar,
 event counters), the code editor and file path mapping, keyboard shortcuts and key hints, desktop notifications,
 Monolog context display, and the Sentry filters, views and the paused service map. The feed filters are not saved:
 they are part of the page address, so share the link instead.
@@ -312,8 +312,9 @@ The audit log lists what people did:
 | the route, e.g. `POST /api/mocks` | any other change: mock rules, crons, Xdebug `eval` |
 
 Admins open it from the user menu (**Audit log**) or the command palette. It lists the newest rows first; **Show
-older** loads more. Each row has the time (in your time zone), who, the action with the address that was called, the
-answer's status code (red when it failed) and the IP address. A person who is not an admin sees «Only admins can see
+older** loads more. Each row has the time (in your time zone), who, what they did in plain words («Cleared
+events») with the address that was called, the result (**done**, **refused** or **failed**) and the IP address. **Save as CSV**
+saves the log to a file. A person who is not an admin sees «Only admins can see
 the audit log».
 
 ![Audit log page](/images/sso-audit-log.webp)

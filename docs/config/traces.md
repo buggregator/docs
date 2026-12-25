@@ -1,5 +1,5 @@
 ---
-llms_description: "Traces section (/traces, menu «Traces»), since server 2.21.0: one list of traces from the Sentry SDK and OpenTelemetry (OTLP); trace page stays /sentry/traces/<id>. Filters in the URL: source=sentry|otel, q (route or transaction name), slower=100|500|1000|2000 ms, errors=1, sort=duration, service (the period is not in the URL). Sort by a click on the column Duration or When. Pause = key p or the last item of the menu (since 2.23.0, /config/navigation). Columns: Status, Request, Service, Source (Sentry SDK / OTel), Spans, Errors, Duration, When. One summary everywhere (list, trace page, exception header, MCP): span_count = spans + the root transaction; error_count = failed spans/transactions + exceptions + error/fatal logs of the trace; status error when error_count > 0. Waterfall axis runs to the latest span end, dashed mark «request ended at N ms», header «request 3009 ms · trace 5.9 s». Call graph: click a node → «Selected span» panel (Overview, Attributes; OTel: Events, Links, Resource; self_time) with Related: the span's errors, «N logs in this span» inline, Profile on the root. API: GET /api/traces (= /api/sentry/traces; + has_errors=1, sort=recent|duration, page, limit 50 max 500; row status is now the summary status, the root's own status is root_status), GET /api/traces/{id} (+ summary), GET /api/traces/{id}/related (exceptions + logs of all sources, at most 200, logs_total; project; span_id narrows only the logs). List Duration (duration_ms) = the whole trace, first start to last span end; min_duration, «Slower than» and sort=duration go by the root transaction's duration, which can be shorter, GET /api/traces/known?ids= (max 200). Since 2.24.0: GET /api/traces?ids=a,b (rows of up to 100 given traces) and GET /api/related?uuid=|trace_id= (everything of one request: items tied by an id, nearby = only close in time to the start or the end of one of items and not from another host; each item has host when known; other_hosts, other_traces = left out; project, window_sec 2 max 300, limit 100 max 300). MCP traces_list / trace_get (aliases of sentry_traces_list / sentry_trace_get)."
+llms_description: "Traces section (/traces, menu «Traces»), since server 2.21.0: one list of traces from the Sentry SDK and OpenTelemetry (OTLP); trace page stays /sentry/traces/<id>. Filters in the URL (UI: Source, Status «Failed» = errors=1, Slower than, Service, Sort, Period): source=sentry|otel, q (route or transaction name), slower=100|500|1000|2000 ms, errors=1, sort=duration, service (the period is not in the URL). Views List | Map (service map). A row since 2.24.0: time, request, services, spans, duration, failed. Pause = key p or the last item of the menu (since 2.23.0, /config/navigation). One summary everywhere (list, trace page, exception header, MCP): span_count = spans + the root transaction; error_count = failed spans/transactions + exceptions + error/fatal logs of the trace; status error when error_count > 0. Waterfall axis runs to the latest span end, dashed mark «request ended at N ms», header Request 3.0 s. Trace views since 2.24.0: Request, Waterfall, Flame, Services (was Call graph), Sequence, Errors, Logs. Waterfall: click a row → span details (Overview, Attributes; OTel: Events, Links, Resource; self_time) with «Also about this span»: its errors, «N logs in this span» inline, Profile on the root. Event pages show «Same request» (tied by trace id) and «Around the same time» (a guess by time). API: GET /api/traces (= /api/sentry/traces; + has_errors=1, sort=recent|duration, page, limit 50 max 500; row status is now the summary status, the root's own status is root_status), GET /api/traces/{id} (+ summary), GET /api/traces/{id}/related (exceptions + logs of all sources, at most 200, logs_total; project; span_id narrows only the logs). List Duration (duration_ms) = the whole trace, first start to last span end; min_duration, «Slower than» and sort=duration go by the root transaction's duration, which can be shorter, GET /api/traces/known?ids= (max 200). Since 2.24.0: GET /api/traces?ids=a,b (rows of up to 100 given traces) and GET /api/related?uuid=|trace_id= (everything of one request: items tied by an id, nearby = only close in time to the start or the end of one of items and not from another host; each item has host when known; other_hosts, other_traces = left out; project, window_sec 2 max 300, limit 100 max 300). MCP traces_list / trace_get (aliases of sentry_traces_list / sentry_trace_get)."
 ---
 
 # Traces
@@ -41,33 +41,33 @@ trace** with the setup for the OTel SDK, the OTel Collector and the Sentry SDKs,
 
 ## The list
 
-One row per trace:
+One row per trace. Example: `01:21:45 · POST /checkout · checkout, payments · 3 spans · 118 ms · 2 failed`. From left to
+right:
 
-| Column | What it shows |
-|---|---|
-| **Status** | `✓` ok, `⊗` error, `·` no status |
-| **Request** | the operation, the method and the route, for example `http.server POST /checkout` |
-| **Service** | the services the trace went through: `checkout → payments` |
-| **Source** | **Sentry SDK** or **OTel** |
-| **Spans** | how many spans the trace has |
-| **Errors** | how many errors it has, or `—` |
-| **Duration** | the whole trace, from its first start to the end of its last span. [Work after the response](#work-after-the-response) counts too |
-| **When** | how long ago it arrived |
+- when it started;
+- the request: the method and the route;
+- the services the trace went through;
+- how many spans it has;
+- how long the whole trace took, from its first start to the end of its last span.
+  [Work after the response](#work-after-the-response) counts too;
+- how many errors it has, when there are any.
+
+**List** and **Map** at the top switch between this list and a map of your services. On a wide screen, **Show a trace beside
+the list** opens the trace you click in a [panel](./navigation.md) on the right.
 
 Search and filters are in one line above the list:
 
 - **Search**: a part of the route or the transaction name.
 - **Source**: All, Sentry or OTel.
-- **With errors**: only traces with a failed span, an exception or an error log.
+- **Failed**: only traces with a failed span, an exception or an error log.
 - **Slower than**: 100 ms, 500 ms, 1 s or 2 s. It looks at the request (the root transaction), not at the whole trace.
 - **Service**: only the traces this service took part in. Pick one from the list or type its name.
 - **Period**: the last hour, the last 24 hours, … all time.
 
-**Sort** with a click on a column name: **Duration** puts the slowest request first, **When** the newest. On a narrow screen
-there is a **Sort** field instead.
+**Sort** puts the newest or the slowest request first.
 
-Example: a request took 1 s, and its queued job ended 2 s later. **Duration** shows 3 s. **Slower than** 2 s leaves the
-trace out, and the sort places it by 1 s.
+Example: a request took 1 s, and its queued job ended 2 s later. The row shows 3 s. **Slower than** 2 s leaves the
+trace out, and **Slowest first** places it by 1 s.
 
 New traces come in by themselves. Press <kbd>p</kbd> to hold the list still: see
 [Pause live updates](./navigation.md#pause-live-updates).
@@ -77,8 +77,7 @@ colleague, and their list has the same filters. The period is not part of the ad
 
 ## One summary everywhere
 
-The span and error counts are the same in the list, on the trace page, in the trace link on an exception
-(`Trace · 4 spans · 2.4 s →`) and in [MCP](#for-ai-assistants):
+The span and error counts are the same in the list, on the trace page and in [MCP](#for-ai-assistants):
 
 - **Spans**: every span of the trace, the root transaction included.
 - **Errors**: failed spans and transactions, plus exceptions with this trace id, plus logs of level `error` or
@@ -90,30 +89,54 @@ Example: a request with 12 spans, one failed SQL span and one exception shows `1
 ## The trace page
 
 Click a row. The trace opens on the [Request timeline](./request-timeline.md): everything the request did on one time
-scale. The other views are **Waterfall**, **Flame graph**, **Call graph** and **Sequence**.
+scale. The other views:
+
+| View | What it shows |
+|---|---|
+| **Waterfall** | the spans one under another, each as a bar on the time scale |
+| **Flame** | the spans as stacked bars: the wider, the longer |
+| **Services** | which service called which, and where the time went, by service and by operation |
+| **Sequence** | the calls between services in order |
+| **Errors**, **Logs** | the trace's errors and its logs from every source |
+
+Before server 2.24.0, **Flame** was called **Flame graph** and **Services** was **Call graph**.
 
 ### Work after the response
 
 Some spans end after the response went out: a queued job, a mail sent at shutdown. The waterfall then runs to the
-end of the last span. A dashed line marks where the request ended, with the note `request ended at 3009 ms`. The
-header shows both times: `request 3009 ms · trace 5.9 s`.
+end of the last span. A dashed line marks where the request ended, and the note under the waterfall says when.
 
-### Span details in the call graph
+### Span details
 
-In the **Call graph**, click a node. The **Selected span** panel opens on the right:
+In the **Waterfall**, click a row. The details of the span open under it. A click in **Services** and **Show in waterfall** in
+**Flame** lead to the same place.
 
 - **Overview**: ids, kind, status, start, duration and **self time** (the span's own time, without its children).
 - **Attributes**: everything the SDK sent with the span. OpenTelemetry spans also have **Events**, **Links** and
   **Resource**.
-- **Related**: the span's own errors, and its own logs: **N logs in this span** opens them right in the panel. The
+- **Also about this span**: the span's own errors, and its own logs: **N logs in this span** opens them right there. The
   root span links to its [profile](./sentry-profiles.md), if there is one.
 
-Press `Esc` to close the panel.
+## The same request on other pages
+
+Since server 2.24.0, every event page shows on its right side what belongs together:
+
+- **Same request**: the trace, errors, logs, mail and HTTP calls that carry the same trace id. Example: an error on checkout
+  lists the mail «Your payment did not go through» that the same request sent.
+- **Around the same time**: what only came in at about the same moment. It is a guess, and the page says so.
+
+Errors and traces have a trace id by themselves. Mail, logs and HTTP calls have one only when your app sends it. How to add it:
+
+- to a mail: [Request timeline](./request-timeline.md#logs-mails-and-http-dumps);
+- to a Monolog line: [Logs](./logs.md#all-lines-of-one-request);
+- where the id goes for each signal: [Send the trace id](./mcp.md#send-the-trace-id).
+
+The same data over HTTP: [`GET /api/related`](#everything-about-one-request).
 
 ## Logs and errors of a trace
 
 All logs of a trace, from Monolog, Sentry and OpenTelemetry, are on the [Logs](./logs.md) page:
-`/logs?trace=<trace id>&window=all`. A log line with a stored trace has a **trace →** link back.
+`/logs?trace=<trace id>&window=all`. A log line with a stored trace has a link back to it.
 
 ## API
 
