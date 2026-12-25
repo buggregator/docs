@@ -1,5 +1,5 @@
 ---
-llms_description: "Looks of the UI, since server 2.24.0: Settings › Appearance › Look picks one of three: Classic (default), Calm (preview), Desk (preview). Changes at once, no reload; back = pick Classic. Events, filters, keys, URLs and the API are the same in every look. Stored per browser; follows the signed-in person with SSO. Classic: collapsible left menu, menu layouts A/B/C (/config/navigation). Calm: one left menu, Observe on top (Errors, Traces, Logs, Metrics, «Crons, queues», LLM calls), below «Events by type» in two columns (Mail, SMS, HTTP, Ray, Dumps, HTML, Monolog, Broadcast, Profiler, Inspector, CSP, Fn traces, Mock API); mail and proxy rules behind a button in the page header. Desk: a line of words on top (Stream, Errors, Traces, Logs, Metrics, Mail, SMS, HTTP, Dumps, LLM, Profiles, Jobs, Broadcast, Inspector, CSP, Mock), only for data that is there; list on the left, the open request on the right. Desk keys: j/k next/previous, e next error not opened, n show new events, w wide list, [ and ] sections of the open event, 0-9 words of the line. Calm and Desk have no Navigation (A/B/C) and no Pin header setting, Desk also no Event counts."
+llms_description: "Looks of the UI, since server 2.24.0: Settings › Appearance › Look picks one of three: Classic (default), Calm (preview), Desk (preview). Changes at once, no reload; back = pick Classic. Events, filters, URLs and the API are the same in every look. Stored per browser; follows the signed-in person with SSO. Classic: collapsible left menu, menu layouts A/B/C (/config/navigation). Calm: one left menu, Observe on top (Errors, Traces, Logs, Metrics, «Crons, queues», LLM calls), below «Events by type» in two columns (Mail, SMS, HTTP, Ray, Dumps, HTML, Monolog, Broadcast, Profiler, Inspector, CSP, Fn traces, Mock API); mail and proxy rules behind a button in the page header. Desk: a line of words on top (Stream, Errors, Traces, Logs, Metrics, Mail, SMS, HTTP, Dumps, LLM, Profiles, Jobs, Broadcast, Inspector, CSP, Mock), only for data that is there; list on the left, the open request on the right. Desk keys: j/k next/previous, e next error not opened, n show new events, w wide list, [ and ] sections of the open event, 0-9 words of the line. Calm and Desk have no Navigation (A/B/C) and no Pin header setting, Desk also no Event counts."
 ---
 
 # Looks: Classic, Calm, Desk
@@ -33,7 +33,7 @@ has three layouts: see [Menu Layout](./navigation.md).
 The same pages, redrawn, with one menu:
 
 - **Observe** on top: Errors, Traces, Logs, Metrics, Crons and queues, LLM calls.
-- **Events by type** below, in two columns: Mail, SMS, HTTP, Ray, Dumps and the rest. Each says how many there are.
+- **Events by type** below, in two columns: Mail, SMS, HTTP, Ray, Dumps and the rest. A type with events says how many.
 - The rules for mail and for the proxy are behind a button at the top of the **Mail** and **HTTP** pages.
 
 ![Calm: Observe and Events by type in the menu](/images/look-calm.webp)
@@ -45,7 +45,8 @@ Pick Calm when you want every section in sight.
 The list stands on the left, and what you open from it on the right. You go through events without leaving the list.
 
 - **One line of words on top** is the menu: Stream (all events), Errors, Traces, Logs, Mail and so on. A word stands there
-  once Buggregator has such data. Example: with no SMS stored, **SMS** waits behind a button at the end of the line.
+  once Buggregator has such data. Example: with no SMS stored, **SMS** waits behind a button at the end of the line. **Mock** is always there. Words that do not
+  fit are under **More**.
 - **The whole request in one place.** Open an error of a request with a trace, and tabs lead to its trace, logs,
   queries, HTTP calls and mail.
 
@@ -79,6 +80,8 @@ A few sections have shorter names in Calm and Desk:
 | Profiler | Profiler | Profiles |
 | Function traces | Fn traces | Profiles, tab **Functions** |
 | Sentry › Crons, Queues | Crons, queues | Jobs |
+| CSP reports | CSP | CSP |
+| LLM calls | LLM calls | LLM |
 | Mock server | Mock API | Mock |
 
 These docs use the names of Classic.

@@ -93,6 +93,8 @@ bottom says what is gone, with **Undo**.
 - After that the events are gone for good. Closing the page ends the wait too.
 - Events in **favorites** stay. So do events that come in after your click.
 - **Clear** takes all events of the page and the project, also those a filter or a search hides. The line then says so.
+- **Clear** on **All events** also deletes the project's Sentry and OpenTelemetry traces, logs and metrics. On the page of one
+  type they stay: see [Clearing data](./sentry.md#clearing-data).
 
 Since server `2.24.0`. **Clear** on **LLM calls** is different: it asks first and cannot be undone.
 

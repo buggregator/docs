@@ -125,7 +125,9 @@ Since server 2.24.0, every event page shows on its right side what belongs toget
   lists the mail «Your payment did not go through» that the same request sent.
 - **Around the same time**: what only came in at about the same moment. It is a guess, and the page says so.
 
-Errors and traces have a trace id by themselves. Mail, logs and HTTP calls have one only when your app sends it. How to add it:
+With tracing on, errors, traces and the logs of Sentry and OpenTelemetry have a trace id by themselves. Mail and Monolog lines have
+one only when your app adds it. An HTTP call needs it in a header; Laravel's `Http::` client adds that by itself when Sentry
+tracing is on. How to add it:
 
 - to a mail: [Request timeline](./request-timeline.md#logs-mails-and-http-dumps);
 - to a Monolog line: [Logs](./logs.md#all-lines-of-one-request);
@@ -221,8 +223,8 @@ and variable dumps do not say it.
 When a request took longer than 10 minutes, `nearby` is looked for around one moment only: the event you started from, or
 the likely cause of the failure.
 
-An unknown uuid or trace gives `404`. Mail, logs and HTTP calls carry a trace id only when your app sends it: see
-[Send the trace id](./mcp.md#send-the-trace-id).
+An unknown uuid or trace gives `404`. Mail, Monolog lines and HTTP calls carry a trace id only when your app or its
+HTTP client sends it: see [Send the trace id](./mcp.md#send-the-trace-id).
 
 ## For AI assistants
 

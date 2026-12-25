@@ -138,7 +138,7 @@ Runs make no cards in the event feed. The same data through the API:
 A change with `PUT` lasts until the job sends its own settings again: from its Sentry SDK, or a ping with
 `schedule`, `tz`, `margin` or `max_runtime`.
 
-Clearing Sentry data deletes the runs and keeps the jobs with their settings.
+Clearing [all Sentry data](./sentry.md#clearing-data) deletes the runs and keeps the jobs with their settings.
 
 ## Limits
 

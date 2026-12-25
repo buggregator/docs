@@ -415,7 +415,7 @@ Sentry.captureFeedback({
 - Screenshots attached to feedback are not stored.
 - API: `GET /api/sentry/feedback` (filters `event_id`, `project`, `from`, `to`, `window`).
 
-Clearing Sentry data clears feedback too, except the feedback of errors in favorites.
+Clearing [all Sentry data](#clearing-data) clears feedback too, except the feedback of errors in favorites.
 
 ## Desktop notifications
 
@@ -432,12 +432,18 @@ notifications** (since server 2.13.0). The browser asks for permission once and 
 
 ## Clearing data
 
-**Clear** on the **Sentry** page, tab **Exceptions**, deletes the Sentry data of the current project only: errors, traces, logs, metrics,
-user feedback and the run history of [cron monitors](/config/crons). Errors in favorites stay, and so does their feedback.
-The cron monitors stay with their settings; their last status starts over. Other projects are not touched.
-Since server 2.24.0 you have 8 seconds for [**Undo**](./navigation.md#clear-and-delete).
+What **Clear** deletes depends on the page:
 
-The same through the API:
+- On the **Sentry** page, tab **Exceptions**: the errors of the current project. Traces, logs, metrics, user feedback and the
+  runs of [cron monitors](/config/crons) stay.
+- On **All events**: every event of the current project, not only Sentry's, and with them its Sentry and OpenTelemetry
+  traces, logs and metrics, the user feedback and the runs of cron monitors. The monitors stay with their settings; their
+  last status starts over.
+
+Errors in favorites stay, and so does their feedback. With **All projects** picked, **Clear** takes every project. Since server
+2.24.0 you have 8 seconds for [**Undo**](./navigation.md#clear-and-delete).
+
+To delete only the Sentry and OpenTelemetry data, traces and logs included, use the API:
 
 | Call | Deletes |
 |------|---------|
