@@ -1,5 +1,5 @@
 ---
-llms_description: "Fake SMTP server on port 1025: (since 2.14.0) other body parts kept and shown as tabs — text/watch-html Apple Watch, text/x-amp-html AMP (static, scripts off), text/calendar/application/ics Calendar, delivery-status, read receipt, rfc822-headers, enriched/richtext/markdown, any text/*; payload.parts [{type,label,content,size,truncated}] (1 MB cut per part), payload.calendar {method,summary,start,end,tz,all_day,location,description,url,status,uid,sequence,rrule,organizer,attendees[{name,email,status,role}]} from a text/calendar part or .ics attachment (invite card; CANCEL/CANCELLED = cancelled); list badges Watch/AMP/Invite/Cancelled; only mail received after the upgrade; text/html unchanged; MCP event_get includes them. (since 2.13.0) Send to inbox: release one caught email via a real SMTP relay — smtp_relay: host/port/tls(starttls|tls|none)/username/password/password_file/from/allowed_recipients (globs, *@domain)/insecure_skip_verify or SMTP_RELAY_* env; auth off: localhost only, no proxy headers, allowed_recipients required with exact domains (* or *@* turns it off); auth on: any signed-in user, list optional; another browser page is refused (no Origin, e.g. curl, passes: localhost without SSO, token with SSO); a proxy that adds no X-Forwarded-*/X-Real-IP/Forwarded looks local; insecure_skip_verify with a login only for a loopback relay; POST /api/smtp/release/{uuid} {to, rewrite_to}, GET /api/smtp/relay; raw message sent as caught, rewrite_to replaces To and drops Cc; 20 recipients, 10 mails/min. (since 2.20.0) SMTP mock rules: refuse/pause/drop steps by rule, see /config/smtp-mock-rules; refused mails stay in the feed (payload.rejected, payload.attempt, payload.rejected_recipients). Base: captures outgoing emails with HTML preview (desktop/mobile viewport), plain text, addresses (From/To/CC/BCC), attachments, raw MIME source. Project via the SMTP AUTH user name (any password; since v2.5.0). Config for Laravel (MAIL_HOST/MAIL_PORT), Spiral (MAILER_DSN), Symfony, Magento 2, WordPress (mu-plugin phpmailer_init hook). Testing API for e2e tests: GET /api/smtp/cursor, /api/smtp/messages (filters to, from, cc, subject, subject_contains, subject_regex, body_contains, project, since, until; order, limit, offset), /api/smtp/messages/wait (long poll, timeout max 60s, 408), /api/smtp/stats, DELETE /api/smtp/messages, /api/smtp/message/{uuid}/raw|links|codes (since 2.23.0 links have entities decoded, codes skip style, script and comments); X-Auth-Token with SSO. MCP since 2.23.0: smtp_list, smtp_get, smtp_wait, smtp_extract."
+llms_description: "Fake SMTP server on port 1025: (since 2.14.0) other body parts kept and shown as tabs — text/watch-html Apple Watch, text/x-amp-html AMP (static, scripts off), text/calendar/application/ics Calendar, delivery-status, read receipt, rfc822-headers, enriched/richtext/markdown, any text/*; payload.parts [{type,label,content,size,truncated}] (1 MB cut per part), payload.calendar {method,summary,start,end,tz,all_day,location,description,url,status,uid,sequence,rrule,organizer,attendees[{name,email,status,role}]} from a text/calendar part or .ics attachment (invite card; CANCEL/CANCELLED = cancelled); list badges Watch/AMP/Invite/Cancelled; only mail received after the upgrade; text/html unchanged; MCP event_get includes them. (since 2.13.0) Send to inbox: release one caught email via a real SMTP relay — smtp_relay: host/port/tls(starttls|tls|none)/username/password/password_file/from/allowed_recipients (globs, *@domain)/insecure_skip_verify or SMTP_RELAY_* env; auth off: localhost only, no proxy headers, allowed_recipients required with exact domains (* or *@* turns it off); auth on: any signed-in user, list optional; another browser page is refused (no Origin, e.g. curl, passes: localhost without SSO, token with SSO); a proxy that adds no X-Forwarded-*/X-Real-IP/Forwarded looks local; insecure_skip_verify with a login only for a loopback relay; POST /api/smtp/release/{uuid} {to, rewrite_to}, GET /api/smtp/relay; raw message sent as caught, rewrite_to replaces To and drops Cc; 20 recipients, 10 mails/min. (since 2.20.0) SMTP mock rules: refuse/pause/drop steps by rule, see /config/smtp-mock-rules; refused mails stay in the feed (payload.rejected, payload.attempt, payload.rejected_recipients). Base: captures outgoing emails with HTML preview (desktop/mobile viewport), plain text, addresses (From/To/CC/BCC), attachments, raw MIME source. Project via the SMTP AUTH user name (any password; since v2.5.0). Config for Laravel (MAIL_HOST/MAIL_PORT), Spiral (MAILER_DSN), Symfony, Magento 2, WordPress (mu-plugin phpmailer_init hook). Testing API for e2e tests: GET /api/smtp/cursor, /api/smtp/messages (filters to, from, cc, subject, subject_contains, subject_regex, body_contains, project, since, until; order, limit, offset), /api/smtp/messages/wait (long poll, timeout max 60s, 408), /api/smtp/stats, DELETE /api/smtp/messages, /api/smtp/message/{uuid}/raw|links|codes (since 2.23.0 links have entities decoded, codes skip style, script and comments); X-Auth-Token with SSO. Since 2.24.0 feed search and GET /api/events?q= find mails by the first 2-4 KB of their text (HTML as text when there is no text part; older mails indexed in the background); preview payload has excerpt (600 characters), has_html, attachments {count,names≤5}. MCP since 2.23.0: smtp_list, smtp_get, smtp_wait, smtp_extract."
 ---
 
 # SMTP — Email Testing
@@ -73,6 +73,41 @@ time in one line.
 - Only emails received after the upgrade have these tabs. Older emails stay as they were.
 - Each version is kept up to 1 MB. A longer one is cut, the tab says so, and the whole email stays in **Raw**.
 - The `text` and `html` fields do not change: codes, links and `body_contains` read them as before.
+
+## Find an email by its text
+
+Since server 2.24.0 the search field above the list finds an email by the words of its text, not only by subject and
+addresses. Example: type `half price` to find the newsletter that says it. An email without a plain-text part is searched
+by its HTML as text: styles and hidden elements are left out.
+
+`q` does the same through the API, for emails stored before the upgrade too. They are indexed in the background after the
+first start:
+
+```bash
+curl "http://127.0.0.1:8000/api/events/preview?type=smtp&window=all&q=half+price"
+```
+
+Only the beginning of a long email is searched, about 2 to 4 KB of text. The search looks for every word of `q`, the
+search field for the text as you typed it.
+
+### The email in a list
+
+`GET /api/events/preview` and live events carry the beginning of the email since server 2.24.0:
+
+```json
+{
+  "subject": "Your order is on its way",
+  "from": [{"email": "orders@shop.test", "name": "Shop"}],
+  "to": [{"email": "anna@example.com", "name": "Anna"}],
+  "excerpt": "Hi Anna,\n\nyour order left our warehouse today.",
+  "has_html": true,
+  "attachments": {"count": 1, "names": ["invoice.pdf"]}
+}
+```
+
+- `excerpt`: up to 600 characters, with `…` at the end when the email goes on. Absent when the email has no text.
+- `attachments`: at most 5 names, `count` has them all. Pictures shown inside the HTML are not counted. Absent when there
+  are none.
 
 ## Configuration
 
