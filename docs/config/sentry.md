@@ -359,7 +359,7 @@ The REST API accepts more filters than the page shows:
 
 | Endpoint | Filters |
 |----------|---------|
-| `GET /api/sentry/exceptions` | `project`, `environment`, `level`, `handled`, `grouped=true`, `from`, `to`, `window` |
+| `GET /api/sentry/exceptions` | `project`, `environment`, `level`, `handled`, `grouped=true`, `sort` (only with `grouped=true`, since 2.24.0: `count`, the most frequent first, or `last_seen`, the group with the newest error first), `from`, `to`, `window` |
 | `GET /api/sentry/traces` | `project`, `environment`, `release`, `name` (the root transaction name contains it, any case), `min_duration` (ms the root transaction took at least; not a whole number → `400`), `source` (`sentry` or `otel`), `service`, `has_errors=1`, `sort` (`recent` or `duration`), `from`, `to`, `window` |
 | `GET /api/sentry/logs` | `project`, `level` (several, comma-separated), `trace_id`, `span_id`, `from`, `to`, `window` |
 | `GET /api/sentry/metrics` | `project`, `name`, `type`, `trace_id`, `source` (`sentry` or `otel`) and `service` (both since server 2.23.0), `search` (part of the name), `from`, `to`, `window` |
