@@ -138,7 +138,8 @@ Since server 2.23.0, `q` finds SMS by sender, recipient and text. Write `+` as `
 curl "http://127.0.0.1:8000/api/events/preview?type=sms&window=all&q=%2B15550002222"
 ```
 
-If you upgrade from 2.14.0 or later, SMS stored before the upgrade are not found this way.
+SMS stored before an upgrade to 2.23.0 are not found this way. Server 2.24.0 finds them too: it indexes them in the
+background after its first start.
 
 ## Wait for an SMS in a test
 
