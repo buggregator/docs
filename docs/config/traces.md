@@ -140,6 +140,10 @@ curl 'http://127.0.0.1:8000/api/traces/5b8efff798038103d269b633813fc60c/related'
 Since server 2.24.0, `GET /api/traces?ids=a,b` lists only the given traces, at most 100. An id that is not stored has no
 row. The other filters still apply.
 
+Since server 2.24.0, each row and the single trace have `has_root`: `true` once the root transaction (the one without a
+parent span) has arrived. While it is `false`, the request may still be running. It stays `false` when whatever started
+the trace does not send its own spans to Buggregator.
+
 Each row and each `summary` has `span_count`, `error_count`, `failed_spans`, `exceptions`, `error_logs` and `status`.
 
 ::: warning Changed in 2.21.0
