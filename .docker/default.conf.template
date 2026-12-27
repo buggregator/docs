@@ -4,6 +4,9 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
+    # TLS ends at the proxy in front: a full address in Location would say http://
+    absolute_redirect off;
+
     charset utf-8;
     charset_types text/plain text/markdown text/css application/javascript application/xml;
 
@@ -31,6 +34,11 @@ server {
 
     # Unknown paths answer 404, never the home page (no duplicate pages for search engines)
     location / {
+        # Old addresses without .html (/config/sso), only when that page exists.
+        # Before try_files: /contributing is a page and a folder.
+        if (-f $request_filename.html) {
+            return 301 $uri.html$is_args$args;
+        }
         try_files $uri $uri/ =404;
     }
 
