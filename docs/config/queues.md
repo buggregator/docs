@@ -95,8 +95,10 @@ How attempts become one job: sentry-laravel sends one transaction per attempt, w
 **Waited** is the time from queuing to the start of the first attempt. Retries do not add to it. Example: a job starts
 0.2 s after it was queued, fails, and runs again 30 s later. It waited 0.2 s; the 30 s are the pause before **Try 2**.
 
+A delay you set yourself counts as wait: a Laravel job sent with `->delay(60)` waits at least 60 s.
+
 If the first attempt is not stored in Buggregator, for example because you cleared the data between two attempts, the wait
-is not known: the list shows «—».
+is not known: the list shows «—», the job page leaves **Waited** out.
 
 Before server 2.24.0, **Waited** was the value of the last attempt. sentry-laravel counts it from the first queuing, so for a
 job with retries it also held the earlier attempts and the pauses. Jobs stored before the update show the right wait too.
