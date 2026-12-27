@@ -1,5 +1,5 @@
 ---
-llms_description: "XHProf profiling integration: Call Graph (since 2.16.0 a Collapse recursion toolbar toggle, remembered in the browser: one node per function instead of foo, foo@1, foo@2 per XHProf recursion level, label like foo (3x, 2 recursive) = calls of all levels and calls from deeper levels, cost of the outermost call, self-loop for direct recursion, a cycle's call back up drawn beside the nodes; API GET /api/profiler/{uuid}/call-graph?recursion=collapsed|levels, default levels, any other value = levels, response field recursion), Flame Graph, Top Functions table, profile comparison. Setup: pecl install xhprof, packages for Laravel (maantje/xhprof-buggregator-laravel), Spiral (spiral/profiler), generic PHP (spiral-packages/profiler). XHPROF_ENABLED=true (Laravel package, off by default), PROFILER_ENDPOINT (default path /api/profiler/store), Symfony bundle enabled: true, custom client via HTTP auth, X-Buggregator-Event header, or /api/profiler/store endpoint."
+llms_description: "XHProf profiling integration: Call Graph (since 2.16.0 a Collapse recursion toolbar toggle, remembered in the browser: one node per function instead of foo, foo@1, foo@2 per XHProf recursion level, label like foo (3x, 2 recursive) = calls of all levels and calls from deeper levels, cost of the outermost call, self-loop for direct recursion, a cycle's call back up drawn beside the nodes; API GET /api/profiler/{uuid}/call-graph?recursion=collapsed|levels, default levels, any other value = levels, response field recursion), Flame Graph, Top Functions table, profile comparison. Setup: pecl install xhprof, packages for Laravel (maantje/xhprof-buggregator-laravel), Spiral (spiral/profiler), generic PHP (spiral-packages/profiler). PHP built-in functions (PDOStatement::execute) are not in the profile by default: the client's XhprofDriver sets XHPROF_FLAGS_NO_BUILTINS; to see them pass an own DriverInterface class that calls xhprof_enable(XHPROF_FLAGS_CPU | XHPROF_FLAGS_MEMORY, ...) itself; do not wrap XhprofDriver with other flags: PHP can crash (segfault) when one process has made profiles with both. XHPROF_ENABLED=true (Laravel package, off by default), PROFILER_ENDPOINT (default path /api/profiler/store), Symfony bundle enabled: true, custom client via HTTP auth, X-Buggregator-Event header, or /api/profiler/store endpoint."
 ---
 
 # XHProf — Performance Profiling
@@ -136,6 +136,60 @@ $profiler->start();
 
 $profiler->end();
 ```
+
+##### See PHP's own functions
+
+The example above profiles only the functions written in PHP: yours and those of your packages. PHP's built-in
+functions, such as `PDOStatement::execute` or `NumberFormatter::__construct`, get no row. Their time counts as the own
+time of the function that called them. The reason: the client's XHProf driver starts with the flag
+`XHPROF_FLAGS_NO_BUILTINS`.
+
+To see them, give the profiler a driver without that flag:
+
+```php
+use SpiralPackages\Profiler\Driver\DriverInterface;
+use SpiralPackages\Profiler\Profiler;
+
+final class BuiltinsDriver implements DriverInterface
+{
+    public function start(array $context = []): void
+    {
+        // The flags of the client's XhprofDriver, without XHPROF_FLAGS_NO_BUILTINS
+        \xhprof_enable(XHPROF_FLAGS_CPU | XHPROF_FLAGS_MEMORY, [
+            'ignored_functions' => [
+                'xhprof_disable',
+                self::class . '::end',
+                ...$context[Profiler::IGNORED_FUNCTIONS_KEY] ?? [],
+            ],
+        ]);
+    }
+
+    public function end(): array
+    {
+        return \xhprof_disable() ?? [];
+    }
+}
+```
+
+Then change one line of the example:
+
+```php
+$profiler = new Profiler(
+    storage: $storage,
+    driver: new BuiltinsDriver(), // was DriverFactory::detect()
+    appName: 'My app',
+    tags: ['env' => 'local'],
+);
+```
+
+Example: a function `price()` that creates a `NumberFormatter` on every call. Without the built-in functions you see
+that `price()` is slow. With them you see that the time goes to `NumberFormatter::__construct`.
+
+Every call to a built-in function is now recorded too, so code that makes many small ones (`ord`, `trim`) runs much
+slower while it is profiled. Compare two profiles only when both were made with the same driver.
+
+The Laravel, Spiral and Symfony packages use the client's driver too, so their profiles have no built-in functions
+either. None of them has a setting for it in `.env` or its config file.
 
 ### 3. Turn profiling on and set the endpoint
 
