@@ -360,7 +360,7 @@ In `buggregator.yaml`: `proxy_ca_dir` and `http_replay`.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `CLIENT_SUPPORTED_EVENTS` | all | Comma-separated list of enabled module types (e.g., `sentry,ray,smtp`). Only these are on: add `genai` for the [LLM Inspector](/config/llm-inspector) (since 2.23.0) |
+| `CLIENT_SUPPORTED_EVENTS` | all | Comma-separated list of enabled module types (e.g., `sentry,ray,smtp`). Only these are on: add `genai` for the [LLM Inspector](/config/llm-inspector) (since 2.23.0). The [HTTP proxy](/config/http-proxy#turn-it-off) is also on with `http-dump` or `genai` in the list (a switch since 2.24.0) |
 
 ### Metrics
 
@@ -599,6 +599,7 @@ modules:
   sms: false         # Disable SMS
   http-dump: true
   profiler: true
+  proxy: false       # No HTTP proxy port, since server 2.24.0
 ```
 
 Or via environment variable:
