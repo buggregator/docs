@@ -1,5 +1,5 @@
 ---
-llms_description: "Spatie Ray compatibility: free self-hosted alternative supporting 18 payload types (Log, Caller, Carbon, Trace, Exception, Table, Measure, Query, Eloquent, View, Event, Job, Lock, Mailable, Notify, Origin). Config: RAY_HOST=ray@host, RAY_PORT=8000. Setup for Laravel (ray:publish-config), PHP (ray.php config file), JavaScript, Ruby, Go, Bash SDKs."
+llms_description: "Spatie Ray compatibility: free self-hosted alternative supporting 19 payload types (Log, Custom, Caller, Carbon, Trace, Exception, Table, Measure, Query, Eloquent, Application Log, View, Event, Job, Lock, Mailable, Notify, Separator, New Screen). Config: RAY_HOST=ray@host, RAY_PORT=8000. Setup for Laravel (ray:publish-config), PHP (ray.php config file), JavaScript, Ruby, Go, Bash SDKs."
 ---
 
 # Ray — Debug Tool
@@ -19,7 +19,7 @@ your exceptions, logs, emails, and profiling. One place for everything.
 
 ## Supported payload types
 
-Buggregator renders 18 Ray payload types:
+Buggregator renders 19 Ray payload types:
 
 | Type | What it shows |
 |---|---|
@@ -40,9 +40,10 @@ Buggregator renders 18 Ray payload types:
 | **Lock** | Lock status |
 | **Mailable** | Laravel Mail preview |
 | **Notify** | Notification data |
-| **Origin** | Call origin info |
+| **Separator** | A line between dumps, `ray()->separator()` |
+| **New Screen** | A double line with the name of the new screen, `ray()->newScreen('Checkout')` |
 
-Each payload shows its origin (file, line, function). Click file paths to open in your IDE.
+The bottom of the card shows the file, line and host of the call. Click the file to open it in your IDE.
 
 ## Configuration
 
