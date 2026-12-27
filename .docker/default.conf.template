@@ -32,7 +32,7 @@ server {
         try_files $uri =404;
     }
 
-    # A folder has no page of its own: open its first page in the sidebar.
+    # A folder has no page of its own: open its first page (/config: Server, the first of Configuration).
     # /contributing (no slash) is a page, `location /` handles it.
     rewrite ^/guides/?$ /guides/laravel-sail.html permanent;
     rewrite ^/trap/?$ /trap/what-is-trap.html permanent;
@@ -40,8 +40,8 @@ server {
     rewrite ^/cookbook/?$ /cookbook/docker-install.html permanent;
     rewrite ^/contributing/$ /contributing.html permanent;
 
+    # Empty on purpose: `index` redirects inside to /index.html, so the .html location adds its Link header
     location = / {
-        try_files /index.html =404;
     }
 
     # Unknown paths answer 404, never the home page (no duplicate pages for search engines)
