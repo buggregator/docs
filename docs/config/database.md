@@ -47,6 +47,15 @@ docker run --pull always \
   ghcr.io/buggregator/server:latest
 ```
 
+Since server 2.24.0 the container serves as a non-root user (uid 10001). Volumes written by earlier versions keep
+working: at the start it gives that user access to Buggregator's own files. To never have root in the container, start
+it with `--user 10001` (`runAsNonRoot: true` with `runAsUser: 10001` in Kubernetes); a volume that belongs to root then
+needs `chown -R 10001` once. `BUGGREGATOR_USER=0` keeps the server running as root. The [Helm chart](./helm-chart.md)
+runs as non-root already.
+
+The image has a health check: `docker ps` shows `healthy` while the server can store events. For your own monitor use
+`GET /healthz` (no login: 200 or 503) or `buggregator healthcheck`.
+
 ### Docker Compose Example
 
 ```yaml
