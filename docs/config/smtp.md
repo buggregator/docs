@@ -1,5 +1,5 @@
 ---
-llms_description: "Fake SMTP server on port 1025: (since 2.14.0) other body parts kept and shown as tabs — text/watch-html Apple Watch, text/x-amp-html AMP (static, scripts off), text/calendar/application/ics Calendar, delivery-status, read receipt, rfc822-headers, enriched/richtext/markdown, any text/*; payload.parts [{type,label,content,size,truncated}] (1 MB cut per part), payload.calendar {method,summary,start,end,tz,all_day,location,description,url,status,uid,sequence,rrule,organizer,attendees[{name,email,status,role}]} from a text/calendar part or .ics attachment (invite card; CANCEL/CANCELLED = cancelled); list badges Watch/AMP/Invite/Cancelled; only mail received after the upgrade; text/html unchanged; MCP event_get includes them. (since 2.13.0) Send to inbox: release one caught email via a real SMTP relay — smtp_relay: host/port/tls(starttls|tls|none)/username/password/password_file/from/allowed_recipients (globs, *@domain)/insecure_skip_verify or SMTP_RELAY_* env; auth off: localhost only, no proxy headers, allowed_recipients required with exact domains (* or *@* turns it off); auth on: any signed-in user, list optional; another browser page is refused (no Origin, e.g. curl, passes: localhost without SSO, token with SSO); a proxy that adds no X-Forwarded-*/X-Real-IP/Forwarded looks local; insecure_skip_verify with a login only for a loopback relay; POST /api/smtp/release/{uuid} {to, rewrite_to}, GET /api/smtp/relay; raw message sent as caught, rewrite_to replaces To and drops Cc; 20 recipients, 10 mails/min. (since 2.20.0) SMTP mock rules: refuse/pause/drop steps by rule, see /config/smtp-mock-rules; refused mails stay in the feed (payload.rejected, payload.attempt, payload.rejected_recipients). Base: captures outgoing emails with HTML preview (desktop/mobile viewport), plain text, addresses (From/To/CC/BCC), attachments, raw MIME source. Project via the SMTP AUTH user name (any password; since v2.5.0). Config for Laravel (MAIL_HOST/MAIL_PORT), Spiral (MAILER_DSN), Symfony, Magento 2, WordPress (mu-plugin phpmailer_init hook). Testing API for e2e tests: GET /api/smtp/cursor, /api/smtp/messages (filters to, from, cc, subject, subject_contains, subject_regex, body_contains, project, since, until; order, limit, offset), /api/smtp/messages/wait (long poll, timeout max 60s, 408), /api/smtp/stats, DELETE /api/smtp/messages, /api/smtp/message/{uuid}/raw|links|codes (since 2.23.0 links have entities decoded, codes skip style, script and comments); X-Auth-Token with SSO. Since 2.24.0 feed search and GET /api/events?q= find mails by the first 2-4 KB of their text (HTML as text when there is no text part; older mails indexed in the background); preview payload has excerpt (600 characters), has_html, attachments {count,names≤5}. MCP since 2.23.0: smtp_list, smtp_get, smtp_wait, smtp_extract."
+llms_description: "Fake SMTP server on port 1025: (since 2.14.0) other body parts kept and shown as tabs — text/watch-html Apple Watch, text/x-amp-html AMP (static, scripts off), text/calendar/application/ics Calendar, delivery-status, read receipt, rfc822-headers, enriched/richtext/markdown, any text/*; payload.parts [{type,label,content,size,truncated}] (1 MB cut per part), payload.calendar {method,summary,start,end,tz,all_day,location,description,url,status,uid,sequence,rrule,organizer,attendees[{name,email,status,role}]} from a text/calendar part or .ics attachment (CANCEL/CANCELLED = cancelled; since 2.24.0 end is counted from DURATION when there is no DTEND; all_day end = day after the last one; absent when neither is readable); list badges Watch/AMP/Invite/Cancelled; only mail received after the upgrade; text/html unchanged; MCP event_get includes them. Since 2.24.0 the UI draws the invite in a calendar (day/week/month, first event only, approximate) and text/watch-html on an Apple Watch (notification, opened, scrolled to the end; 41/45 mm, approximate); before: invite card and phone width. (since 2.13.0) Send to inbox: release one caught email via a real SMTP relay — smtp_relay: host/port/tls(starttls|tls|none)/username/password/password_file/from/allowed_recipients (globs, *@domain)/insecure_skip_verify or SMTP_RELAY_* env; auth off: localhost only, no proxy headers, allowed_recipients required with exact domains (* or *@* turns it off); auth on: any signed-in user, list optional; another browser page is refused (no Origin, e.g. curl, passes: localhost without SSO, token with SSO); a proxy that adds no X-Forwarded-*/X-Real-IP/Forwarded looks local; insecure_skip_verify with a login only for a loopback relay; POST /api/smtp/release/{uuid} {to, rewrite_to}, GET /api/smtp/relay; raw message sent as caught, rewrite_to replaces To and drops Cc; 20 recipients, 10 mails/min. (since 2.20.0) SMTP mock rules: refuse/pause/drop steps by rule, see /config/smtp-mock-rules; refused mails stay in the feed (payload.rejected, payload.attempt, payload.rejected_recipients). Base: captures outgoing emails with HTML preview (desktop/mobile viewport), plain text, addresses (From/To/CC/BCC), attachments, raw MIME source. Project via the SMTP AUTH user name (any password; since v2.5.0). Config for Laravel (MAIL_HOST/MAIL_PORT), Spiral (MAILER_DSN), Symfony, Magento 2, WordPress (mu-plugin phpmailer_init hook). Testing API for e2e tests: GET /api/smtp/cursor, /api/smtp/messages (filters to, from, cc, subject, subject_contains, subject_regex, body_contains, project, since, until; order, limit, offset), /api/smtp/messages/wait (long poll, timeout max 60s, 408), /api/smtp/stats, DELETE /api/smtp/messages, /api/smtp/message/{uuid}/raw|links|codes (since 2.23.0 links have entities decoded, codes skip style, script and comments); X-Auth-Token with SSO. Since 2.24.0 feed search and GET /api/events?q= find mails by the first 2-4 KB of their text (HTML as text when there is no text part; older mails indexed in the background); preview payload has excerpt (600 characters), has_html, attachments {count,names≤5}. MCP since 2.23.0: smtp_list, smtp_get, smtp_wait, smtp_extract."
 ---
 
 # SMTP — Email Testing
@@ -39,29 +39,118 @@ as usual.
 
 | Part in the email | Tab |
 |-------------------|-----|
-| `text/watch-html` | **Apple Watch**: shown at phone width, with a **Source** view |
+| `text/watch-html` | **Apple Watch**: the email [on a watch](#on-an-apple-watch), with a **Source** view |
 | `text/x-amp-html` | **AMP**: a static view, AMP scripts do not run; with a **Source** view |
-| `text/calendar`, `application/ics` | **Calendar** |
+| `text/calendar`, `application/ics` | **Calendar**: the event [in a calendar](#calendar-invites) |
 | `message/delivery-status` | **Delivery status** (a bounce report) |
 | `message/disposition-notification` | **Read receipt** |
 | `text/rfc822-headers` | **Original headers** |
 | `text/enriched`, `text/richtext`, `text/markdown` | **Enriched text**, **Rich text**, **Markdown** |
 | any other `text/*` | the media type, e.g. `text/x-custom` |
 
-The tabs come after the main preview and before **Raw**. The email's info also lists them under **Other versions**.
+**Calendar** and **Apple Watch** stand right after **HTML Preview** (after **Text** when the email has no HTML), the
+other versions before **Raw**. The tree of all parts is on the same page, under **Message › Parts**.
+
+> The drawings of a calendar and a watch come with server 2.24.0. Before it, the watch version was shown at phone width,
+> the invite as a card above the email, and the **Calendar** tab had only the source.
 
 ### Calendar invites
 
-When an email has a `text/calendar` part or an `.ics` attachment, an invite card shows above the email: what, when,
-where, the organizer and the guests with their answers (**Accepted**, **Declined**, **Maybe**, **No answer**).
-Example: your app invites to «Release sync» on 1 December 2026 from 09:00 to 09:30 UTC. A viewer in Berlin sees
-«Tue, 1 Dec 2026, 10:00 – 10:30 (CET)», the organizer and who has answered.
+When an email has a `text/calendar` part or an `.ics` attachment with an event, a strip above the email says what it
+invites to and when. **See in the calendar** opens the **Calendar** tab: the event in its place, and opened, with the
+place, the organizer, the guests and their answers (**Accepted**, **Declined**, **Maybe**, **No answer**).
 
+![An invite in the week of its receiver, with the event opened](/images/smtp-calendar.webp)
+
+Example: your app invites to «Release sync» on 1 December 2026 from 09:00 to 09:30 UTC. A viewer in Berlin sees it on
+Tuesday, from 10:00 to 10:30 (CET).
+
+- **Day**, **Week** and **Month** change the view. A narrow window has no **Week**. The sun or moon button shows the
+  calendar in the other theme.
+- The event looks like the receiver's answer: filled when accepted, an outline with no answer, hatched for «Maybe»,
+  struck through when declined. A cancelled event (`METHOD:CANCEL` or `STATUS:CANCELLED`) is struck through and marked
+  **Cancelled**.
 - The time is shown in your time zone. When the invite names a zone the server does not know (Outlook names such as
-  `W. Europe Standard Time`), the card shows the sender's time with that name.
-- A cancelled invite (`METHOD:CANCEL` or `STATUS:CANCELLED`) is struck out and marked **Cancelled**.
-- The card reads only the first event of the invite. A link in the invite is clickable only when it is `http` or
-  `https`.
+  `W. Europe Standard Time`), you see the sender's time with that name, and the line under the calendar says so.
+- The end comes from `DTEND`, or from the start and `DURATION` (since server 2.24.0). Example: 14:00 and `PT1H30M` give
+  15:30. With neither, the event is drawn half an hour long and the line under the calendar says that it has no end time.
+- **Source** shows the text of a `text/calendar` part. An invite that came only as an `.ics` file has no **Source**: the
+  file is under **Files**.
+- **Yes**, **Maybe** and **No** in the opened event are a picture: they send nothing.
+
+What is approximate: the drawing is a calendar in general, not Google Calendar or Outlook. Only the first event of the
+invite is read. A repeating event is drawn on its first date, with its rule in words. Reminders and skipped dates are not
+read. A link in the invite is clickable only when it is `http` or `https`.
+
+### On an Apple Watch
+
+The **Apple Watch** tab is there when the email has a `text/watch-html` part. It shows three watches: the
+**Notification**, the email **Opened**, and the email **Scrolled to the end**. Scroll the second one as on the wrist.
+**41 mm** and **45 mm** change the size of the watch.
+
+![An email on three watches: notification, opened, scrolled to the end](/images/smtp-watch.webp)
+
+The notification has the sender, the subject and the beginning of the plain text. Without a plain-text part, the text
+comes from the HTML.
+
+What is approximate: a real watch may look different. It depends on the watch, its version and the text size its owner
+chose. What is wider than the screen is cut off here. Scripts in the email do not run.
+
+### Try it
+
+One email with both parts. Save it as `mail.eml`:
+
+```text
+From: Shop <orders@shop.test>
+To: Anna <anna@example.com>
+Subject: Your delivery on 1 December
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="mail"
+
+--mail
+Content-Type: text/plain; charset=utf-8
+
+Hi Anna, your order comes on Tuesday, 1 December, from 14:00.
+
+--mail
+Content-Type: text/watch-html; charset=utf-8
+
+<p>Your order comes on <b>Tuesday at 14:00</b>.</p>
+
+--mail
+Content-Type: text/html; charset=utf-8
+
+<h1>Your order is on its way</h1>
+<p>It comes on Tuesday, 1 December, from 14:00.</p>
+
+--mail
+Content-Type: text/calendar; charset=utf-8; method=REQUEST
+
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Shop//Delivery//EN
+METHOD:REQUEST
+BEGIN:VEVENT
+UID:delivery-1@shop.test
+DTSTAMP:20261127T090000Z
+DTSTART;TZID=Europe/Berlin:20261201T140000
+DURATION:PT1H30M
+SUMMARY:Delivery of your order
+LOCATION:Lindenstr. 5, Berlin
+ORGANIZER;CN=Shop:mailto:orders@shop.test
+ATTENDEE;CN=Anna;PARTSTAT=NEEDS-ACTION:mailto:anna@example.com
+END:VEVENT
+END:VCALENDAR
+--mail--
+```
+
+Send it:
+
+```bash
+curl --crlf smtp://127.0.0.1:1025 --mail-from orders@shop.test --mail-rcpt anna@example.com --upload-file mail.eml
+```
+
+Open the email: the tabs **Calendar** and **Apple Watch** are next to **HTML Preview**.
 
 ### In the list
 
@@ -70,7 +159,8 @@ time in one line.
 
 ### Limits
 
-- Only emails received after the upgrade have these tabs. Older emails stay as they were.
+- Only emails received by server 2.14.0 or newer have these tabs. Older emails stay as they were.
+- An end counted from `DURATION` is there only for emails received by server 2.24.0 or newer.
 - Each version is kept up to 1 MB. A longer one is cut, the tab says so, and the whole email stays in **Raw**.
 - The `text` and `html` fields do not change: codes, links and `body_contains` read them as before.
 
@@ -306,7 +396,9 @@ An `event` is a normal Buggregator event: `uuid`, `type` (`smtp`), `timestamp`, 
 - `calendar`: the invite, `{"method", "summary", "start", "end", "tz", "all_day", "location", "description", "url",
   "status", "uid", "sequence", "rrule", "organizer": {"name", "email"}, "attendees": [{"name", "email", "status",
   "role"}]}`. `start` and `end` are RFC 3339 when the zone is known (`2026-12-01T09:00:00Z`); a local time plus `tz`
-  when it is not (`2026-12-03T14:00:00`, `W. Europe Standard Time`); a date when `all_day` is `true`.
+  when it is not (`2026-12-03T14:00:00`, `W. Europe Standard Time`); a date when `all_day` is `true`, and `end` is then
+  the day after the last one. Since server 2.24.0 `end` is counted from `DURATION` when the invite has no `DTEND`. `end`
+  is absent when the invite has neither, or the duration cannot be read.
 
 The MCP tool `event_get` returns the same payload, so an AI assistant sees the other versions and the invite too.
 
