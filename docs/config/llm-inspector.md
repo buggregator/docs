@@ -472,8 +472,8 @@ modules:
   genai: false
 ```
 
-If you set `CLIENT_SUPPORTED_EVENTS`, only the modules named there are on. Add `genai` to keep the inspector, and
-`sentry` to read spans:
+If you set `CLIENT_SUPPORTED_EVENTS`, only the modules named there are on. Add `genai` to keep the inspector (the
+[HTTP proxy](/config/http-proxy#turn-it-off) stays on with it), and `sentry` to read spans:
 
 ```dotenv
 CLIENT_SUPPORTED_EVENTS=sentry,http-dump,genai

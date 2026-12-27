@@ -186,7 +186,7 @@ and each integration page has its own (for example [Sentry](/config/sentry) or [
 | `9913` | Monolog | `-monolog-addr` or `MONOLOG_ADDR` |
 | `4317` | OpenTelemetry over gRPC (since 2.23.0) | `-otlp-grpc-addr` or `OTLP_GRPC_ADDR` |
 | `4318` | OpenTelemetry over HTTP (since 2.23.0) | `-otlp-http-addr` or `OTLP_HTTP_ADDR` |
-| `8080` | HTTP proxy | `PROXY_ADDR` |
+| `8080` | HTTP proxy | `PROXY_ADDR` or, since 2.24.0, `-proxy-addr` |
 
 If a port is already taken, Buggregator stops at start. The log names the port and says `address already in use`:
 `failed to start HTTP server` for `8000`, `failed to start TCP servers` for the others. Example: another mail tool holds `1025`. Move
@@ -216,7 +216,8 @@ the UI and your captured data. To keep it on your machine only:
 
 The two `-otlp-…` flags exist since server 2.23.0. An older server does not start with them: leave them out.
 
-Add `PROXY_ADDR=127.0.0.1:8080` in front for the HTTP proxy: it has no flag.
+For the HTTP proxy, put `PROXY_ADDR=127.0.0.1:8080` in front. Since server 2.24.0 there is also a flag,
+`-proxy-addr 127.0.0.1:8080`, and the proxy [can be turned off](/config/http-proxy#turn-it-off).
 
 ## Keep events after a restart
 
