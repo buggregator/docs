@@ -19,7 +19,7 @@ export const llmsConfig = {
    * Brief project summary — rendered as blockquote after H1
    */
   summary:
-    'Buggregator is a free, open-source debugging server. Debug everything — install nothing. One docker run (or a single binary) gives you exceptions, dumps, emails, profiling, and logs in a single real-time UI. Written in Go with an embedded SQLite database. Runs beside your app, not inside it.',
+    'Buggregator is a free, open-source debugging server. Debug everything — install nothing. One docker run (or a single binary) gives you exceptions, OpenTelemetry traces, LLM calls, dumps, emails, profiling, cron jobs, and logs in a single real-time UI, plus an HTTP API for end-to-end tests. Written in Go with an embedded SQLite database. Runs beside your app, not inside it.',
 
   /**
    * Key facts about the project — rendered as a list before doc sections.
@@ -27,11 +27,14 @@ export const llmsConfig = {
    */
   details: [
     'Install (binary, no Docker): download https://github.com/buggregator/server/releases/latest/download/buggregator-<os>-<arch> (linux-amd64, linux-arm64, darwin-arm64, darwin-amd64, windows-amd64.exe, windows-arm64.exe), chmod +x, run. AI agents: follow /agent-setup.md',
-    'Install (Docker): `docker run --pull always -p 127.0.0.1:8000:8000 -p 127.0.0.1:1025:1025 -p 127.0.0.1:9912:9912 ghcr.io/buggregator/server:latest`',
+    'Install (Docker): `docker run --pull always -p 127.0.0.1:8000:8000 -p 127.0.0.1:1025:1025 -p 127.0.0.1:9912:9912 -p 127.0.0.1:9913:9913 -p 127.0.0.1:4317:4317 -p 127.0.0.1:4318:4318 ghcr.io/buggregator/server:latest`',
     'GitHub: https://github.com/buggregator/server',
     'Lightweight CLI alternative (no Docker): `composer require --dev buggregator/trap`',
     'JetBrains IDE plugin: https://plugins.jetbrains.com/plugin/26344-buggregator',
-    'Supported integrations: Sentry SDK, Symfony VarDumper, Monolog, Spatie Ray, Inspector, SMTP, HTTP dumps, XHProf, SMS',
+    'Supported integrations: Sentry SDK, OpenTelemetry (OTLP: gRPC :4317, HTTP :4318), Symfony VarDumper, Monolog, Spatie Ray, Inspector, SMTP, HTTP dumps, XHProf, SMS',
+    'LLM calls (OpenAI, Anthropic, Gemini, Ollama): prompts, answers, tools, tokens, estimated cost; through the HTTP proxy :8080 or gen_ai spans. See /config/llm-inspector.md',
+    'Cron monitoring: missed, failed and stuck jobs, through Sentry Crons or a ping URL (/ping/<slug>). See /config/crons.md',
+    'Testing API: wait for an event, email or SMS, then assert that there were no errors (/api/events/wait, /api/smtp/messages/wait, /api/sms/messages/wait, /api/assert/no-errors). See /guides/testing.md',
     'Also built in: HTTP proxy, mock server under /mock/, Xdebug proxy (off by default), MCP server for AI assistants',
     'Works with: Laravel, Symfony, Spiral, WordPress, Yii, Drupal — and JS, Python, Ruby, Go via Sentry SDK',
   ],

@@ -1,5 +1,5 @@
 ---
-llms_description: "HTTP API reference: full OpenAPI 3.1 spec api/openapi.yaml in buggregator/server (80 paths of v2.11.0: Server, Events, Projects, Auth, Metrics, Sentry, Traces and Logs (since 2.21.0: /api/traces, /api/traces/{id}, /api/traces/{id}/related, /api/traces/known, /api/logs, /api/logs/facets, /api/logs/histogram), SMTP, Attachments, Mocks, Xdebug, Xdebug traces, Profiler, Ingestion; ingestion paths marked x-ingestion: true). Calls for tests: GET /api/version (health, no auth); DELETE /api/events (no body = all; JSON {type, project, uuids, keep_pinned, until} narrows; until (since 2.24.0) = unix seconds, newer events stay; since server 2.11.0 a malformed body or wrong field type → 400, nothing deleted); DELETE /api/smtp/messages?project=; GET /api/smtp/messages/wait?subject=&to=&timeout=10s → 200 message or 408 (max 60s); GET /api/events?type=sentry → {data:[…]}. Since 2.23.0: GET /api/events/cursor, /api/events/wait, /api/assert/no-errors, /api/sms/messages/wait, see /guides/testing. Since 2.24.0: GET /api/kinds?project= → {data:[{project,kind,count,last_at}]}, GET /api/related, GET /api/traces?ids= (/config/traces). Auth only with SSO on: header X-Auth-Token."
+llms_description: "HTTP API reference: full OpenAPI 3.1 spec api/openapi.yaml in buggregator/server (140 paths in v2.23.0: Server, Events, Testing, Explain, Projects, Auth, Metrics, Traces and Logs (since 2.21.0: /api/traces, /api/traces/{id}, /api/traces/{id}/related, /api/traces/known, /api/logs, /api/logs/facets, /api/logs/histogram), GenAI (LLM calls), Crons, Sentry, SMTP, Attachments, Mocks, HTTP proxy, Xdebug, Xdebug traces, Profiler, Ray, Ingestion; ingestion paths marked x-ingestion: true). Calls for tests: GET /api/version (health, no auth); DELETE /api/events (no body = all; JSON {type, project, uuids, keep_pinned, until} narrows; until (since 2.24.0) = unix seconds, newer events stay; since server 2.11.0 a malformed body or wrong field type → 400, nothing deleted); DELETE /api/smtp/messages?project=; GET /api/smtp/messages/wait?subject=&to=&timeout=10s → 200 message or 408 (max 60s); GET /api/events?type=sentry → {data:[…]}. Since 2.23.0: GET /api/events/cursor, /api/events/wait, /api/assert/no-errors, /api/sms/messages/wait, see /guides/testing. Since 2.24.0: GET /api/kinds?project= → {data:[{project,kind,count,last_at}]}, GET /api/related, GET /api/traces?ids= (/config/traces). Auth only with SSO on: header X-Auth-Token."
 ---
 
 # API reference
@@ -19,10 +19,14 @@ It covers every route of the server, grouped by area:
 |------|---------------|
 | Server, Projects | version, settings, project list |
 | Events | list, read, pin, delete events of every type |
+| Testing | wait for an event or an SMS, check that there were no errors (since server 2.23.0: [End-to-end testing](/guides/testing)) |
 | SMTP, Attachments | email testing API, attachment download |
 | Sentry | errors, traces, logs, metrics, counts, clear |
 | Traces, Logs | traces of Sentry and OpenTelemetry; one log stream of Monolog, Sentry and OpenTelemetry (since server 2.21.0: [Traces](/config/traces#api), [Logs](/config/logs#api)) |
+| GenAI | calls to language models (since server 2.23.0: [LLM Inspector](/config/llm-inspector#api)) |
+| Crons | scheduled jobs and their runs, the ping URL ([Cron Monitoring](/config/crons)) |
 | Mocks | mock server rules, OpenAPI import |
+| HTTP proxy | proxy rules, its CA certificate, sending a captured request again ([HTTP Proxy](/config/http-proxy)) |
 | Profiler, Xdebug, Xdebug traces | profiles, the Xdebug proxy, traces |
 | Auth, Metrics | SSO login, Prometheus |
 | Ingestion | routes the SDKs send to (marked `x-ingestion: true`) |

@@ -20,6 +20,38 @@ function extractH1(content: string): string | null {
   return match ? match[1].trim() : null
 }
 
+/**
+ * Point links to docs pages at their Markdown copies: `/config/sso#roles` and `./sso.md#roles`
+ * become `/config/sso.md#roles`. From the root, because llms-full.txt has every page in one file.
+ * Links to anything that is not a page, and code blocks, stay as they are.
+ */
+function linkToMarkdown(content: string, srcDir: string, relPath: string): string {
+  let fence = ''
+
+  return content
+    .split('\n')
+    .map(line => {
+      const mark = line.match(/^\s*(?:>\s*)*(`{3,}|~{3,})(.*)$/)
+      if (mark) {
+        if (!fence) fence = mark[1]
+        else if (mark[1].startsWith(fence) && !mark[2].trim()) fence = ''
+        return line
+      }
+      if (fence) return line
+
+      return line.replace(/\]\(([^)\s#?]+)([^)\s]*)\)/g, (link, target: string, rest: string) => {
+        if (/^([a-z][a-z\d+.-]*:|\/\/)/i.test(target)) return link
+        const page =
+          path.posix
+            .join('/', target.startsWith('/') ? '' : path.posix.dirname(relPath), target)
+            .replace(/\/$/, '/index')
+            .replace(/\.(md|html)$/, '') + '.md'
+        return existsSync(path.join(srcDir, page)) ? `](${page}${rest})` : link
+      })
+    })
+    .join('\n')
+}
+
 function readPages(srcDir: string): PageInfo[] {
   const pages: PageInfo[] = []
   if (!existsSync(srcDir)) return pages
@@ -43,7 +75,7 @@ function readPages(srcDir: string): PageInfo[] {
           llms_description: fm.llms_description,
           url,
           srcPath: relPath,
-          content: content.trim(),
+          content: linkToMarkdown(content.trim(), srcDir, relPath),
           section: llmsValue === 'optional' ? 'optional' : 'docs',
         })
       }
@@ -145,11 +177,10 @@ function buildLlmsFullTxt(pages: PageInfo[]): string {
   return lines.join('\n')
 }
 
-/** Strip frontmatter from a .md file and return clean content */
-function stripFrontmatter(filePath: string): string {
-  const raw = readFileSync(filePath, 'utf-8')
-  const { content } = matter(raw)
-  return content.trim() + '\n'
+/** The Markdown copy of a page: no frontmatter, links to the other copies */
+function markdownCopy(srcDir: string, relPath: string): string {
+  const { content } = matter(readFileSync(path.join(srcDir, relPath), 'utf-8'))
+  return linkToMarkdown(content.trim(), srcDir, relPath) + '\n'
 }
 
 // Build-time generation (called from buildEnd)
@@ -160,7 +191,7 @@ export async function generateLlms(config: SiteConfig) {
   for (const page of config.pages) {
     const outPath = path.join(outDir, page)
     mkdirSync(path.dirname(outPath), { recursive: true })
-    writeFileSync(outPath, stripFrontmatter(path.join(srcDir, page)))
+    writeFileSync(outPath, markdownCopy(srcDir, page))
   }
 
   // llms.txt and llms-full.txt (filtered by llms frontmatter)
@@ -201,12 +232,12 @@ export function llmsPlugin(): Plugin {
           return
         }
 
-        // Serve per-page .md files (strip frontmatter)
+        // Serve per-page .md files
         if (url.endsWith('.md')) {
           const filePath = path.join(docsRoot, url.slice(1))
           if (existsSync(filePath)) {
             res.setHeader('Content-Type', 'text/markdown; charset=utf-8')
-            res.end(stripFrontmatter(filePath))
+            res.end(markdownCopy(docsRoot, url.slice(1)))
             return
           }
         }
