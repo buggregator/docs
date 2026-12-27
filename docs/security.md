@@ -90,7 +90,8 @@ MCP over HTTP asks for no token unless you set `MCP_AUTH_TOKEN`. Bind it with `M
 default MCP transport is a local socket file, which opens no port.
 
 The HTTP proxy deserves a note. It forwards requests to **any host**, also HTTPS, and asks for no password. On all
-interfaces, it is an open proxy for everyone on your network.
+interfaces, it is an open proxy for everyone on your network. You do not use it? Since server 2.24.0 you can
+[turn it off](/config/http-proxy#turn-it-off).
 
 Since server 2.23.0 the proxy keeps its CA on disk, private key included (`proxy-ca.pem`). Whoever has this file can read
 the HTTPS traffic of a machine that trusts the CA. See [HTTP Proxy › HTTPS certificate](/config/http-proxy#https-certificate).

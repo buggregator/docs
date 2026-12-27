@@ -1,5 +1,5 @@
 ---
-llms_description: "HTTP forward proxy on port 8080 with MITM for HTTPS. Since 2.23.0: proxy_rules in buggregator.yaml (read-only), /api/proxy/rules CRUD + /order, MCP proxy_rules_list, proxy_rule_create/update/delete; first enabled match acts (config rules first), no match = real API; match host (* = any text), method, path (default /*), conditions (header/body, first 512 KB), probability 1-100 (a miss tries the next rule); action respond (default; status, headers, body, template) | pass | reset | timeout (held max 5 min); delay + jitter max 60s each (delay_ms, jitter_ms in the API); dump field proxy_rule {rule_id, rule_name, action, delay_ms}. CA kept on disk: proxy-ca next to the database file, else the user's config directory; proxy_ca_dir / PROXY_CA_DIR / --proxy-ca-dir, memory = new on every start; buggregator proxy trust [--url] [--out] saves the certificate and prints trust commands; GET /api/proxy/ca.crt needs no login; proxy-ca.pem holds the private key. UI for the rules: HTTP Dumps, tab Proxy rules (/http-dump/rules). An API that cuts its answer in the middle is an error for the app at once (before 2.23.0 the app hung); the dump keeps the part that came, status as sent, no mark. Plain http:// answers carry Connection: close since 2.23.0. Replay and export of captured calls: see HTTP Dumps. Captures full request+response pairs (method, URL, headers, body, status code, timing) as http-dump events. Clients set proxy URL and disable SSL verification or trust the CA. Works with any language: PHP Guzzle (proxy+verify), Go (http.Transport Proxy+InsecureSkipVerify), JavaScript fetch/axios (https-proxy-agent), Python requests (proxies+verify), curl (-x -k), env vars (HTTP_PROXY/HTTPS_PROXY). UI shows response body with JSON tree view, HTML preview, syntax highlighting."
+llms_description: "HTTP forward proxy on port 8080 with MITM for HTTPS. Since 2.23.0: proxy_rules in buggregator.yaml (read-only), /api/proxy/rules CRUD + /order, MCP proxy_rules_list, proxy_rule_create/update/delete; first enabled match acts (config rules first), no match = real API; match host (* = any text), method, path (default /*), conditions (header/body, first 512 KB), probability 1-100 (a miss tries the next rule); action respond (default; status, headers, body, template) | pass | reset | timeout (held max 5 min); delay + jitter max 60s each (delay_ms, jitter_ms in the API); dump field proxy_rule {rule_id, rule_name, action, delay_ms}. CA kept on disk: proxy-ca next to the database file, else the user's config directory; proxy_ca_dir / PROXY_CA_DIR / --proxy-ca-dir, memory = new on every start; buggregator proxy trust [--url] [--out] saves the certificate and prints trust commands; GET /api/proxy/ca.crt needs no login; proxy-ca.pem holds the private key. UI for the rules: HTTP Dumps, tab Proxy rules (/http-dump/rules). An API that cuts its answer in the middle is an error for the app at once (before 2.23.0 the app hung); the dump keeps the part that came, status as sent, no mark. Plain http:// answers carry Connection: close since 2.23.0. Since 2.24.0: --proxy-addr flag (also PROXY_ADDR, tcp.proxy.addr); modules.proxy: false = nothing listens on the port; with CLIENT_SUPPORTED_EVENTS the proxy is on when the list has proxy, http-dump or genai (modules.proxy: false in the file still turns it off unless proxy is listed). Replay and export of captured calls: see HTTP Dumps. Captures full request+response pairs (method, URL, headers, body, status code, timing) as http-dump events. Clients set proxy URL and disable SSL verification or trust the CA. Works with any language: PHP Guzzle (proxy+verify), Go (http.Transport Proxy+InsecureSkipVerify), JavaScript fetch/axios (https-proxy-agent), Python requests (proxies+verify), curl (-x -k), env vars (HTTP_PROXY/HTTPS_PROXY). UI shows response body with JSON tree view, HTML preview, syntax highlighting."
 ---
 
 # HTTP Proxy — Request & Response Capture
@@ -36,7 +36,8 @@ Proxied requests appear as HTTP dump events with additional data:
 
 ## Configuration
 
-The proxy listens on port **8080** by default. Configure it via environment variable or config file:
+The proxy listens on port **8080** by default. Configure it via environment variable, config file or, since
+server 2.24.0, the flag `--proxy-addr`:
 
 ```dotenv
 PROXY_ADDR=:8080
@@ -59,6 +60,19 @@ services:
       - "127.0.0.1:8000:8000"   # UI + API
       - "127.0.0.1:8080:8080"   # HTTP Proxy, only this machine: it forwards to any host
 ```
+
+### Turn it off
+
+Since server 2.24.0 the proxy is a module you can turn off. Nothing listens on its port then:
+
+```yaml
+# buggregator.yaml
+modules:
+  proxy: false
+```
+
+With `CLIENT_SUPPORTED_EVENTS` set, the proxy is on when the list has `proxy`, `http-dump` or `genai`: its calls go
+there. To keep one of these without the proxy, leave `proxy` out of the list and set `modules.proxy: false` in the file.
 
 ## Client setup
 

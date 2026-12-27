@@ -12,7 +12,7 @@ Every setting has a sensible default — no configuration file is required to ge
 Settings are resolved in this order (highest priority first):
 
 1. **CLI flags** (e.g., `--http-addr :9000`). Available flags: `--config`, `--http-addr`, `--db`, `--smtp-addr`,
-   `--monolog-addr`, `--vardumper-addr`, `--otlp-grpc-addr`, `--otlp-http-addr`, `--ui-default-limit`, `--ui-max-limit`.
+   `--monolog-addr`, `--vardumper-addr`, `--proxy-addr` (since server 2.24.0), `--otlp-grpc-addr`, `--otlp-http-addr`, `--ui-default-limit`, `--ui-max-limit`.
 2. **Environment variables** (e.g., `HTTP_ADDR=:9000`)
 3. **Config file** (`buggregator.yaml`)
 4. **Defaults**
@@ -97,6 +97,7 @@ modules:
   http-dump: true
   profiler: true
   genai: true                         # LLM calls, since server 2.23.0
+  proxy: true                         # HTTP proxy port, a switch since server 2.24.0
 
 # Prices of language models the built-in list lacks (since server 2.23.0),
 # USD per million tokens, see /config/llm-inspector#your-own-prices
@@ -288,7 +289,7 @@ opens the UI. Details and a Docker Compose example: [Set the editor on the serve
 | `SMTP_ADDR` | `:1025` | SMTP server listen address |
 | `MONOLOG_ADDR` | `:9913` | Monolog TCP server listen address |
 | `VAR_DUMPER_ADDR` | `:9912` | VarDumper TCP server listen address |
-| `PROXY_ADDR` | `:8080` | [HTTP proxy](/config/http-proxy) listen address |
+| `PROXY_ADDR` | `:8080` | [HTTP proxy](/config/http-proxy) listen address. Also `--proxy-addr`, since server 2.24.0. [Turn it off](/config/http-proxy#turn-it-off) |
 | `OTLP_GRPC_ADDR` | `:4317` | [OpenTelemetry](/config/opentelemetry#ports) over gRPC. `off` = no port. Also `otlp.grpc_addr`, `--otlp-grpc-addr`. Since server 2.23.0 |
 | `OTLP_HTTP_ADDR` | `:4318` | OpenTelemetry over HTTP. `off` = no port. Also `otlp.http_addr`, `--otlp-http-addr`. Since server 2.23.0 |
 

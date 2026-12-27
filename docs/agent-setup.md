@@ -72,7 +72,7 @@ Rules:
   | `9913` | Monolog | `-monolog-addr 127.0.0.1:9923` |
   | `4317` | OpenTelemetry over gRPC | `-otlp-grpc-addr 127.0.0.1:14317` |
   | `4318` | OpenTelemetry over HTTP | `-otlp-http-addr 127.0.0.1:14318` |
-  | `8080` | HTTP proxy | environment only: `PROXY_ADDR=127.0.0.1:8081` (there is no flag) |
+  | `8080` | HTTP proxy | `PROXY_ADDR=127.0.0.1:8081` (since v2.24.0 also `-proxy-addr`) |
   | `8001` | MCP over HTTP (Windows) | environment only: `MCP_ADDR=127.0.0.1:8002` |
 
   Use the new port in step 3 and step 4. Tell the user which port you moved.
