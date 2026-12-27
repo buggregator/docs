@@ -49,7 +49,8 @@ as usual.
 | any other `text/*` | the media type, e.g. `text/x-custom` |
 
 **Calendar** and **Apple Watch** stand right after **HTML Preview** (after **Text** when the email has no HTML), the
-other versions before **Raw**. The tree of all parts is on the same page, under **Message › Parts**.
+other versions before **Raw**. The tree of all parts is on the same page, under **Message › Parts**. A calendar part
+without an event is not drawn: its tab stands before **Raw** and has only the source.
 
 > The drawings of a calendar and a watch come with server 2.24.0. Before it, the watch version was shown at phone width,
 > the invite as a card above the email, and the **Calendar** tab had only the source.
@@ -65,8 +66,8 @@ place, the organizer, the guests and their answers (**Accepted**, **Declined**, 
 Example: your app invites to «Release sync» on 1 December 2026 from 09:00 to 09:30 UTC. A viewer in Berlin sees it on
 Tuesday, from 10:00 to 10:30 (CET).
 
-- **Day**, **Week** and **Month** change the view. A narrow window has no **Week**. The sun or moon button shows the
-  calendar in the other theme.
+- **Day**, **Week** and **Month** change the view. The sun or moon button shows the calendar in the other theme. A
+  narrow window has neither **Week** nor this button.
 - The event looks like the receiver's answer: filled when accepted, an outline with no answer, hatched for «Maybe»,
   struck through when declined. A cancelled event (`METHOD:CANCEL` or `STATUS:CANCELLED`) is struck through and marked
   **Cancelled**.
@@ -74,7 +75,8 @@ Tuesday, from 10:00 to 10:30 (CET).
   `W. Europe Standard Time`), you see the sender's time with that name, and the line under the calendar says so.
 - The end comes from `DTEND`, or from the start and `DURATION` (since server 2.24.0). Example: 14:00 and `PT1H30M` give
   15:30. With neither, the event is drawn half an hour long and the line under the calendar says that it has no end time.
-- **Source** shows the text of a `text/calendar` part. An invite that came only as an `.ics` file has no **Source**: the
+  An all-day event without an end takes one day.
+- **Source** shows the text of the calendar part. An invite that came only as an attached `.ics` file has no **Source**: the
   file is under **Files**.
 - **Yes**, **Maybe** and **No** in the opened event are a picture: they send nothing.
 
