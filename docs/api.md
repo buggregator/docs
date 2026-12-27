@@ -28,6 +28,7 @@ It covers every route of the server, grouped by area:
 | Mocks | mock server rules, OpenAPI import |
 | HTTP proxy | proxy rules, its CA certificate, sending a captured request again ([HTTP Proxy](/config/http-proxy)) |
 | Profiler, Xdebug, Xdebug traces | profiles, the Xdebug proxy, traces |
+| Ray | continue or stop a script paused by `ray()->pause()` |
 | Auth, Metrics | SSO login, Prometheus |
 | Ingestion | routes the SDKs send to (marked `x-ingestion: true`) |
 

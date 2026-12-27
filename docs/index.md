@@ -80,7 +80,7 @@ Microservices, monorepos, multiple teams — one dashboard.
 |---|---|
 | Sentry (cloud) | Exceptions with full stack traces |
 | Mailhog / Mailtrap | Email capture and preview |
-| Ray (paid app) | Variable dumps with 18+ payload types |
+| Ray (paid app) | Variable dumps with 19 payload types |
 | Blackfire / XHProf UI | Performance profiling with flame graphs |
 | Kibana / Log viewers | Real-time application logs |
 | RequestBin | HTTP request inspection |
@@ -178,7 +178,7 @@ Click on file paths to open them in your IDE.
 
 ### [Spatie Ray](/config/ray) — Debug Tool
 
-Debug with `ray()` — tables, queries, models, jobs, mail, counters, and 18 more payload types.
+Debug with `ray()` — tables, queries, models, jobs, mail and more: 19 payload types.
 A free alternative to the Ray app. Works with PHP, JavaScript, Ruby, Go, and Bash.
 
 <img src="/images/ray.webp" alt="ray" width="1399" height="803" loading="lazy">
