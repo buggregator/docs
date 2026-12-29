@@ -27,7 +27,7 @@ services, no infrastructure to manage.
 - **~40 MB** — the entire server with the embedded web UI weighs less than a typical node_modules folder.
 - **Zero dependencies** — no PHP, no Go runtime, no database server, no message broker. Everything is inside.
 - **Embedded SQLite** — in-memory by default for instant startup, or file-based for persistence.
-- **MCP server** — AI assistants (Claude Code, Cursor) can query your debugging data directly.
+- **Ready for AI agents** — one command connects Claude Code, Codex or Cursor over [MCP](/config/mcp), and the agent reads your errors, mail and logs itself.
 
 ## Get started in 60 seconds
 
@@ -238,7 +238,7 @@ Enterprise features when you need them:
 - **[Webhooks](/config/webhooks)** — trigger external actions on incoming events.
 - **[Prometheus Metrics](/config/metrics)** — monitor event counts with Grafana.
 - **[Multi-project Support](/config/projects)** — separate events by project or team.
-- **[MCP Server](/config/mcp)** — let AI assistants (Claude Code, Cursor) query your debugging data.
+- **[MCP Server](/config/mcp)** — connect an AI agent (Claude Code, Codex, Cursor) with one command.
 - **[Mock Server](/config/mock-server)** — answer API calls with fixed responses and capture every request.
   Mock a few calls and [forward the rest](/config/mock-server#forward-to-the-real-api) to the real API.
 - **[Mock Popular Services](/config/mock-services)** — Stripe, OpenAI, PayPal, Twilio, GitHub and others answer from your

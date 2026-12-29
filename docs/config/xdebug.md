@@ -63,7 +63,7 @@ Or with environment variables:
 | `XDEBUG_PROXY_ALLOW_CONTROL` | `true` | Let MCP clients drive a session Buggregator drives (see [MCP tools](#mcp-tools)); `false` = Xdebug tools only read (except `xdebug_eval` with `allow_eval`) |
 | `XDEBUG_PROXY_IDLE_TIMEOUT` | `10m` | A session paused by Buggregator with no command this long is released, and the script runs to the end. A Go duration (`90s`, `10m`); `0` = never. A bad value keeps `10m`, with a warning |
 
-For the MCP tools, also turn on [MCP](/config/mcp) (`mcp.enabled: true`).
+For the MCP tools, [connect your agent](/config/mcp). Before server 2.24.0, also turn MCP on (`mcp.enabled: true`).
 
 ### 2. Free the port for the proxy
 
@@ -284,7 +284,7 @@ Values can be read only while the script is paused. While it runs, the page show
 
 ## MCP tools
 
-With `mcp.enabled: true`, MCP clients get these tools. These read; `xdebug_sessions` and `xdebug_breakpoints` work
+A [connected agent](/config/mcp) gets these tools. These read; `xdebug_sessions` and `xdebug_breakpoints` work
 without a pause, the others need a paused session:
 
 | Tool | What it returns |

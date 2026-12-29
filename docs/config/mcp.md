@@ -1,183 +1,218 @@
 ---
-llms_description: "MCP (Model Context Protocol) server for AI assistant integration. Two transports: Unix socket (default) and HTTP/SSE. Available tools: events_list (feed filters host/env/user/channel/level/release/tag/trace/exclude_host), events_facets, event_get, event_delete, sentry_event, vardump_get, profiler_summary, profiler_top, profiler_call_graph; with the Xdebug proxy on, xdebug_sessions, xdebug_location, xdebug_stack, xdebug_variables, xdebug_property, xdebug_eval (allow_eval only), xdebug_breakpoints, and with allow_control (default true; a session without an IDE) xdebug_wait, xdebug_step, xdebug_continue, xdebug_stop, xdebug_breakpoint_set, xdebug_breakpoint_remove; mock server: mock_rules_list, mock_rule_get, mock_rule_preview, mock_requests_list, mock_template_helpers, and (mcp.mock_write, default true, env MCP_MOCK_WRITE) mock_rule_create, mock_rule_update, mock_rule_delete, mock_rule_from_request, mock_import_openapi, mock_group_delete, since 2.24.0 mock_services_list and mock_openapi_operations (popular services, see /config/mock-services); HTTP proxy (since 2.23.0): proxy_rules_list, http_dump_export, and with mcp.mock_write proxy_rule_create, proxy_rule_update, proxy_rule_delete, http_dump_replay (also needs http_replay not off). Read-only mode (since 2.15.0; mcp.read_only, env MCP_READ_ONLY, default false; both transports): removes event_delete, the eight mock write tools (since 2.24.0; six before), smtp_rule_create/update/delete, proxy_rule_create/update/delete, http_dump_replay and xdebug_wait/step/continue/stop/breakpoint_set/breakpoint_remove/eval even when mock_write, allow_control or allow_eval are true; a call to a removed tool fails with unknown tool. Queue jobs: queue_jobs. Sentry traces (since 2.17.0, read-only; since 2.21.0 also named traces_list and trace_get, Sentry + OpenTelemetry, span_count includes the root, error_count = failed spans + exceptions + error/fatal logs, row status = summary status, root_status = root's own, errors carry span_id, related_log_count from every source): sentry_traces_list (project, name = root transaction name contains, any case; min_duration_ms = root transaction; n_plus_one = only traces with N+1 groups, newest 1000 traces scanned; window 15m/1h/24h/7d; limit 20, max 100) and sentry_trace_get (trace_id required, project, max_spans 300 max 2000 cuts only the span tree; returns root transaction, span tree with op/description/start_offset_ms/duration_ms/error/origin, N+1 groups query/count/total_ms/origin/3 example span ids, errors with exception_value and frame {file,line,function} of the top in_app frame (else the last frame; full stack via sentry_event uuid=error id), queue job attempts, log count). Logs (since 2.21.0, read-only): logs_list — one stream of Monolog, Sentry and OpenTelemetry logs; source, level, channel, service, trace_id, span_id, search (every word in message or attribute values, «quoted» phrase), project, window, limit 50 max 200; returns data + total. Xdebug traces: xdebug_traces, xdebug_trace_summary, xdebug_trace_calls, xdebug_trace_call. Since 2.23.0, all read-only: smtp_list (to, from, subject_contains, since, project, limit 20 max 100; returns cursor), smtp_get (uuid, include_html, max_chars 8000 max 100000), smtp_wait (same filters, timeout_sec 20 max 30; found true/false; pass smtp_list's cursor as since), smtp_extract (uuid, code_pattern; links + codes), http_list (method, host, path_contains, status, min_status, is_proxy, project, since, limit), http_get (uuid, max_body_chars 8000 max 200000), ray_list (color, label, project, limit), sms_list (to, gateway, since, project, limit), service_map_get (project, window 15m/1h/24h/7d/all, default 1h), debug_correlate (exactly one of uuid, trace_id, request_id min 6 chars, at; window_sec 5 max 300, 0 = off; project; limit 100 max 300; returns timeline with matched_by anchor/trace/request_id/time, likely_cause, other_traces, omitted, truncated = a read hit its cap of 300 feed events or 200 rows per Sentry kind, failures kept first, counts too low: narrow window_sec or project; trace over 10 min: window goes around the uuid event, else the likely cause). Trace id on signals: Monolog extra.trace_id or context.trace_id; mail and HTTP calls: sentry-trace, traceparent or X-Trace-Id header. Resources with subscriptions (at most one notice per second each): buggregator://projects, buggregator://events/recent. SMTP mock rules: smtp_rules_list, and with mock_write smtp_rule_create, smtp_rule_update, smtp_rule_delete. LLM calls (since 2.23.0, read-only, module genai): genai_chats_list (calls that continue each other as one chat), genai_chat_get (id of the chat or of any call; offset, limit 50 max 200; per call link first|next|retry|fork, new_messages, output), genai_calls_list, genai_call_get, genai_stats. Tool count since 2.24.0: 57 by default, 69 with the Xdebug proxy, 70 with allow_eval (2.23.0: 55, 67, 68). Integration with Claude Code, Cursor, and other MCP-compatible clients."
+llms_description: "MCP (Model Context Protocol) server for AI agents. Since 2.24.0 on by default at /mcp of the main port, no setup: claude mcp add --transport http buggregator http://localhost:8000/mcp; codex mcp add buggregator --url http://localhost:8000/mcp; Cursor: url in ~/.cursor/mcp.json. MCP_ENABLED=false = no MCP; MCP_READ_ONLY=true = only look; MCP_AUTH_TOKEN = Bearer token (401 without); SSO on without a token: 403 mcp_token_required. Pages of other sites always get 403. State: GET /api/settings, key mcp {state on|off|token_required, path, auth none|token, read_only}. MCP_ENABLED=true also opens the old way: Unix socket (default, buggregator mcp) or MCP_TRANSPORT=http on MCP_ADDR :8001; before 2.24.0 these are the only ways and MCP is off by default. Available tools: events_list (feed filters host/env/user/channel/level/release/tag/trace/exclude_host), events_facets, event_get, event_delete, sentry_event, vardump_get, profiler_summary, profiler_top, profiler_call_graph; with the Xdebug proxy on, xdebug_sessions, xdebug_location, xdebug_stack, xdebug_variables, xdebug_property, xdebug_eval (allow_eval only), xdebug_breakpoints, and with allow_control (default true; a session without an IDE) xdebug_wait, xdebug_step, xdebug_continue, xdebug_stop, xdebug_breakpoint_set, xdebug_breakpoint_remove; mock server: mock_rules_list, mock_rule_get, mock_rule_preview, mock_requests_list, mock_template_helpers, and (mcp.mock_write, default true, env MCP_MOCK_WRITE) mock_rule_create, mock_rule_update, mock_rule_delete, mock_rule_from_request, mock_import_openapi, mock_group_delete, since 2.24.0 mock_services_list and mock_openapi_operations (popular services, see /config/mock-services); HTTP proxy (since 2.23.0): proxy_rules_list, http_dump_export, and with mcp.mock_write proxy_rule_create, proxy_rule_update, proxy_rule_delete, http_dump_replay (also needs http_replay not off). Read-only mode (since 2.15.0; mcp.read_only, env MCP_READ_ONLY, default false; everywhere): removes event_delete, the eight mock write tools (since 2.24.0; six before), smtp_rule_create/update/delete, proxy_rule_create/update/delete, http_dump_replay and xdebug_wait/step/continue/stop/breakpoint_set/breakpoint_remove/eval even when mock_write, allow_control or allow_eval are true; a call to a removed tool fails with unknown tool. Queue jobs: queue_jobs. Sentry traces (since 2.17.0, read-only; since 2.21.0 also named traces_list and trace_get, Sentry + OpenTelemetry, span_count includes the root, error_count = failed spans + exceptions + error/fatal logs, row status = summary status, root_status = root's own, errors carry span_id, related_log_count from every source): sentry_traces_list (project, name = root transaction name contains, any case; min_duration_ms = root transaction; n_plus_one = only traces with N+1 groups, newest 1000 traces scanned; window 15m/1h/24h/7d; limit 20, max 100) and sentry_trace_get (trace_id required, project, max_spans 300 max 2000 cuts only the span tree; returns root transaction, span tree with op/description/start_offset_ms/duration_ms/error/origin, N+1 groups query/count/total_ms/origin/3 example span ids, errors with exception_value and frame {file,line,function} of the top in_app frame (else the last frame; full stack via sentry_event uuid=error id), queue job attempts, log count). Logs (since 2.21.0, read-only): logs_list — one stream of Monolog, Sentry and OpenTelemetry logs; source, level, channel, service, trace_id, span_id, search (every word in message or attribute values, «quoted» phrase), project, window, limit 50 max 200; returns data + total. Xdebug traces: xdebug_traces, xdebug_trace_summary, xdebug_trace_calls, xdebug_trace_call. Since 2.23.0, all read-only: smtp_list (to, from, subject_contains, since, project, limit 20 max 100; returns cursor), smtp_get (uuid, include_html, max_chars 8000 max 100000), smtp_wait (same filters, timeout_sec 20 max 30; found true/false; pass smtp_list's cursor as since), smtp_extract (uuid, code_pattern; links + codes), http_list (method, host, path_contains, status, min_status, is_proxy, project, since, limit), http_get (uuid, max_body_chars 8000 max 200000), ray_list (color, label, project, limit), sms_list (to, gateway, since, project, limit), service_map_get (project, window 15m/1h/24h/7d/all, default 1h), debug_correlate (exactly one of uuid, trace_id, request_id min 6 chars, at; window_sec 5 max 300, 0 = off; project; limit 100 max 300; returns timeline with matched_by anchor/trace/request_id/time, likely_cause, other_traces, omitted, truncated = a read hit its cap of 300 feed events or 200 rows per Sentry kind, failures kept first, counts too low: narrow window_sec or project; trace over 10 min: window goes around the uuid event, else the likely cause). Trace id on signals: Monolog extra.trace_id or context.trace_id; mail and HTTP calls: sentry-trace, traceparent or X-Trace-Id header. Resources with subscriptions (at most one notice per second each): buggregator://projects, buggregator://events/recent. SMTP mock rules: smtp_rules_list, and with mock_write smtp_rule_create, smtp_rule_update, smtp_rule_delete. LLM calls (since 2.23.0, read-only, module genai): genai_chats_list (calls that continue each other as one chat), genai_chat_get (id of the chat or of any call; offset, limit 50 max 200; per call link first|next|retry|fork, new_messages, output), genai_calls_list, genai_call_get, genai_stats. Tool count since 2.24.0: 57 by default, 69 with the Xdebug proxy, 70 with allow_eval (2.23.0: 55, 67, 68). Integration with Claude Code, Cursor, and other MCP-compatible clients."
 ---
 
 # Configuration — MCP (Model Context Protocol)
 
-Buggregator includes a built-in [MCP](https://modelcontextprotocol.io/) server that lets AI assistants
-query your debugging data directly. Connect Claude Code, Cursor, or any MCP-compatible client to browse
-events, inspect errors, analyze profiling data, and read variable dumps — without leaving your editor.
+Your AI agent (Claude Code, Codex, Cursor and others) can look into Buggregator itself: errors, mail, logs, dumps,
+requests, profiles. You ask «why does the checkout fail?», and the agent reads the error instead of asking you to paste
+it. It works over [MCP](https://modelcontextprotocol.io/), a common way to give agents tools.
 
-## Enabling MCP
+## Connect an agent {#integration-with-ai-assistants}
 
-MCP is disabled by default. Enable it in `buggregator.yaml`:
+Since server 2.24.0 there is nothing to turn on. The agent connects to `/mcp` at the address of the page. The command
+is the same for the binary, Docker and Windows. The server needs no restart, so the events you caught stay.
 
-```yaml
-mcp:
-  enabled: true
-```
+An older server? See [Before 2.24.0](#before-2-24-0).
 
-Or via environment variable:
+The page has the line ready, with the address of your server: open a section, for example **Sentry**, press
+**How to connect** at the top and scroll down to **Connect an agent**. The home page with no events shows it too.
+
+### Claude Code
 
 ```bash
-MCP_ENABLED=true
+claude mcp add --transport http buggregator http://localhost:8000/mcp
 ```
 
-## Transport Modes
+Run it in the folder of your app: it counts for that folder only. Add `--scope user` to have Buggregator in every
+project. Then start a new session and ask: «Show me the latest errors in Buggregator».
 
-### Unix Socket (Default)
+To share the connection with your team, put it into `.mcp.json` in the project:
 
-The server listens on a Unix domain socket. This is the recommended mode for local development.
+```json
+{
+  "mcpServers": {
+    "buggregator": {
+      "type": "http",
+      "url": "http://localhost:8000/mcp"
+    }
+  }
+}
+```
+
+### Codex
+
+```bash
+codex mcp add buggregator --url http://localhost:8000/mcp
+```
+
+It counts for every folder. Then start a new session.
+
+### Cursor
+
+Press **Add to Cursor** on the page: Cursor opens and asks before it adds the server. Or put it into
+`~/.cursor/mcp.json` yourself (`.cursor/mcp.json` in a project for that project only):
+
+```json
+{
+  "mcpServers": {
+    "buggregator": {
+      "url": "http://localhost:8000/mcp"
+    }
+  }
+}
+```
+
+### Other clients
+
+Any client that speaks MCP over HTTP (Streamable HTTP) takes the address `http://localhost:8000/mcp`.
+
+### Which address to use
+
+Take the address you open the page by and add `/mcp`. Examples: `http://localhost:8000/mcp`,
+`http://192.168.1.20:8000/mcp`, `https://bugs.example.com/mcp`. In Docker the published port `8000` is enough, MCP
+needs no port of its own.
+
+## Who can use it
+
+Whoever can open the page can connect an agent. An agent can do what the page can: read events, delete them, change mocks
+and rules, send a captured request again. So MCP gives no new rights, but on a shared server you may want less:
+
+| You want | Set |
+|----------|-----|
+| Agents only look | `MCP_READ_ONLY=true`, see [Read-only mode](#read-only-mode) |
+| Agents need a token | `MCP_AUTH_TOKEN=my-secret-token`, see [Token](#token) |
+| No MCP at all | `MCP_ENABLED=false` |
+
+The same in `buggregator.yaml`:
 
 ```yaml
 mcp:
-  enabled: true
-  transport: socket
-  socket_path: /tmp/buggregator-mcp.sock
+  read_only: true
+  auth_token: my-secret-token
+  # enabled: false     # no MCP at all
 ```
+
+A variable wins over the file. Restart the server after a change.
+
+**Pages of other sites cannot use `/mcp`.** They get `403`, also when you list the site in `cors_origins` or set
+`allowed_hosts` to `*`. Agents are not browsers: they connect by any host name, and you do not add it to `ALLOWED_HOSTS`.
+
+### Token
+
+With `MCP_AUTH_TOKEN` set, an agent must send the header `Authorization: Bearer <token>`. Without it the server answers
+`401`. The page never shows the token, only a place for it.
+
+Claude Code:
+
+```bash
+claude mcp add --transport http buggregator http://localhost:8000/mcp \
+  --header "Authorization: Bearer my-secret-token"
+```
+
+Codex takes the **name** of an environment variable, not the token. Set the variable where Codex runs:
+
+```bash
+export BUGGREGATOR_MCP_TOKEN=my-secret-token
+codex mcp add buggregator --url http://localhost:8000/mcp --bearer-token-env-var BUGGREGATOR_MCP_TOKEN
+```
+
+Cursor:
+
+```json
+{
+  "mcpServers": {
+    "buggregator": {
+      "url": "http://localhost:8000/mcp",
+      "headers": { "Authorization": "Bearer ${env:BUGGREGATOR_MCP_TOKEN}" }
+    }
+  }
+}
+```
+
+### With SSO on
+
+With [SSO](/config/sso) on, `/mcp` is closed until you set `MCP_AUTH_TOKEN`: without a token MCP would be a way around the
+sign-in. Until then it answers `403` with the code `mcp_token_required`.
+
+There is one token for all agents. Give it only to people who may read and delete all events.
+
+## An agent does not connect
+
+| What you see | Why | What to do |
+|--------------|-----|------------|
+| `Needs authentication`, or `401` | The server has a token, and the agent sent none or a wrong one | Add the [token](#token) |
+| `Needs authentication`, or `403` with `mcp_token_required` | SSO is on and no token is set on the server | Set `MCP_AUTH_TOKEN`, then add the token to the agent |
+| `Failed to connect`, and a request to `/mcp` shows up among the HTTP dumps | MCP is off (`MCP_ENABLED=false`), or the server is older than 2.24.0 | Remove the setting, or update |
+| The same, and the address ends with `/mcp/` | The path is exactly `/mcp` | Remove the last slash |
+
+`GET /api/settings` says how `/mcp` stands:
+
+```json
+{"mcp": {"state": "on", "path": "/mcp", "auth": "none", "read_only": false}}
+```
+
+- `state`: `on`, `off`, or `token_required` (SSO is on and no token is set);
+- `auth`: `none` or `token`.
+
+Since server 2.24.0 a request to `/mcp` is no longer captured as an [HTTP dump](/config/http-dumps), unless MCP is off.
+
+## Socket and a port of its own
+
+You need this only for an old setup. `MCP_ENABLED=true` opens one more way in,
+beside `/mcp`. `MCP_TRANSPORT` picks which one. Without `MCP_ENABLED=true` neither is open.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `MCP_TRANSPORT` | `socket` | Transport type |
-| `MCP_SOCKET_PATH` | `/tmp/buggregator-mcp.sock` | Unix socket path |
+| `MCP_ENABLED` | not set | Not set: `/mcp` only. `true`: also the socket or the port below. `false`: no MCP at all |
+| `MCP_TRANSPORT` | `socket` | `socket` or `http` |
+| `MCP_SOCKET_PATH` | `/tmp/buggregator-mcp.sock` | The socket file, for `socket` |
+| `MCP_ADDR` | `:8001` | The address, for `http`. `:8001` means all network interfaces |
 
-### HTTP/SSE
+The [token](#token) works on the port too. The socket asks for no token: keep it on your machine. Read-only mode works
+everywhere.
 
-For remote access or when Unix sockets are not available, use HTTP transport:
+**Socket.** The agent starts `buggregator mcp`, which connects to the socket of the running server. Not on Windows.
+
+```bash
+MCP_ENABLED=true buggregator
+claude mcp add buggregator -- buggregator mcp
+```
+
+`buggregator` must be on your `PATH`; else give the full path.
+
+**Port.** The address for the agent is then `http://localhost:8001/mcp`:
 
 ```yaml
 mcp:
   enabled: true
   transport: http
-  addr: ":8001"
-  auth_token: my-secret-token     # Optional bearer token
+  addr: 127.0.0.1:8001
+  auth_token: my-secret-token
 ```
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `MCP_TRANSPORT` | `socket` | Set to `http` |
-| `MCP_ADDR` | `:8001` | HTTP listen address |
-| `MCP_AUTH_TOKEN` | — | Bearer token for authentication (optional) |
+### Before 2.24.0
 
-When `MCP_AUTH_TOKEN` is set, all requests must include the `Authorization: Bearer <token>` header.
+On an older server MCP is off, and there is no `/mcp` on port `8000`. Turn on the socket or the port as above. In Docker
+use the port:
 
-## Integration with AI Assistants
-
-### Claude Code
-
-Add to your `.mcp.json` or configure via Claude Code settings:
-
-```json
-{
-  "mcpServers": {
-    "buggregator": {
-      "type": "stdio",
-      "command": "buggregator",
-      "args": ["mcp"]
-    }
-  }
-}
+```yaml
+services:
+  buggregator:
+    image: ghcr.io/buggregator/server:2.23.1
+    ports:
+      - 127.0.0.1:8000:8000
+      - 127.0.0.1:8001:8001    # MCP
+    environment:
+      MCP_ENABLED: "true"
+      MCP_TRANSPORT: http
 ```
-
-Or from the command line:
-
-```bash
-claude mcp add buggregator -- buggregator mcp
-```
-
-The `buggregator mcp` subcommand bridges stdio to the running Buggregator instance via the Unix socket.
-`command` is the path to the binary: `buggregator` when it is on your `PATH`, else the full path.
-
-> **Note:** Make sure Buggregator is running with MCP enabled before connecting.
-
-If Buggregator runs in Docker, you can use the HTTP transport instead:
-
-```json
-{
-  "mcpServers": {
-    "buggregator": {
-      "type": "http",
-      "url": "http://localhost:8001/mcp"
-    }
-  }
-}
-```
-
-Or add it from the command line:
 
 ```bash
 claude mcp add --transport http buggregator http://localhost:8001/mcp
 ```
 
-With `MCP_AUTH_TOKEN` set, pass the token as a header:
-
-```json
-{
-  "mcpServers": {
-    "buggregator": {
-      "type": "http",
-      "url": "http://localhost:8001/mcp",
-      "headers": {
-        "Authorization": "Bearer my-secret-token"
-      }
-    }
-  }
-}
-```
-
-The same from the command line:
-
-```bash
-claude mcp add --transport http buggregator http://localhost:8001/mcp \
-  --header "Authorization: Bearer my-secret-token"
-```
-
-Without the header, the server answers `401`.
-
-### Cursor
-
-Add the server to `.cursor/mcp.json` in your project (or `~/.cursor/mcp.json` for all projects):
-
-```json
-{
-  "mcpServers": {
-    "buggregator": {
-      "command": "buggregator",
-      "args": ["mcp"]
-    }
-  }
-}
-```
-
-Over HTTP (e.g. Buggregator in Docker), use `url` instead; add `headers` when `MCP_AUTH_TOKEN` is set:
-
-```json
-{
-  "mcpServers": {
-    "buggregator": {
-      "url": "http://localhost:8001/mcp",
-      "headers": { "Authorization": "Bearer my-secret-token" }
-    }
-  }
-}
-```
-
-### Docker Setup
-
-When running Buggregator in Docker with MCP enabled:
-
-```yaml
-services:
-  buggregator:
-    image: ghcr.io/buggregator/server:latest
-    ports:
-      - 127.0.0.1:8000:8000
-      - 127.0.0.1:8001:8001    # MCP HTTP port
-    environment:
-      MCP_ENABLED: "true"
-      MCP_TRANSPORT: http
-      MCP_ADDR: ":8001"
-```
+These connections keep working after an update to 2.24.0.
 
 ## Read-only mode
 
@@ -190,7 +225,6 @@ Buggregator as an MCP connection.
 
 ```yaml
 mcp:
-  enabled: true
   read_only: true
 ```
 
@@ -198,7 +232,7 @@ mcp:
 |----------|---------|-------------|
 | `MCP_READ_ONLY` | `false` | `true` removes every tool that changes data or drives a debug session |
 
-It works with both transports. These tools are removed:
+It works on `/mcp`, the socket and the port. These tools are removed:
 
 | Area | Removed tools |
 |------|---------------|
@@ -215,18 +249,7 @@ session.
 Read-only mode wins over the other switches. With `read_only: true` the tools above are gone even when
 `mcp.mock_write`, `xdebug.allow_control` or `xdebug.allow_eval` is `true`.
 
-For agents that connect over HTTP, add a token:
-
-```yaml
-mcp:
-  enabled: true
-  transport: http
-  addr: 127.0.0.1:8001
-  auth_token: your-secret-token
-  read_only: true
-```
-
-Without `auth_token` anyone who reaches the port can use the tools. Then add `http://127.0.0.1:8001/` with the header `Authorization: Bearer <token>` to the agent as an MCP server.
+When others can reach the server, add a [token](#token) too.
 
 ## Available Tools
 
