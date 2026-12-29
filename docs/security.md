@@ -62,6 +62,7 @@ download is still checked against the signing key built into Buggregator. See [I
 | [SSO](/config/sso) | your login provider (GitHub, Google, Auth0, Keycloak, GitLab, OIDC) |
 | [Webhooks](/config/webhooks) | the URLs you configure |
 | [Mock server](/config/mock-server) OpenAPI import from a URL | the URL you enter |
+| [Mocks of popular services](/config/mock-services) (since 2.24.0) | `raw.githubusercontent.com`, for the spec of the service, when you import it |
 | [HTTP proxy](/config/http-proxy) | the hosts your app sends through it |
 | [Xdebug proxy](/config/xdebug) | your IDE's address |
 

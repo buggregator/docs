@@ -19,6 +19,7 @@ that was sent next to your logs and exceptions.
 - **Error handling** — make a rule that answers `500` or `429` and check how your app reacts.
 - **Slow responses** — add a delay to test timeouts and loading states.
 - **CI** — put the rules in `buggregator.yaml`, so every test run gets the same answers.
+- **Popular services** — [Stripe, OpenAI, PayPal and others](/config/mock-services) answer after one press.
 - **Realistic data** — a [template rule](/config/mock-templates) copies the id from the path and fills in fake
   names, emails and prices for each request.
 - **Mock only a few calls** — answer one or two endpoints yourself and
@@ -336,17 +337,22 @@ Have an OpenAPI 3.0 or 3.1 spec? Import it, and every operation becomes a rule. 
 
 How a rule is built:
 
-- **One rule per operation**, all in one group. The rule's name is the `operationId`, else the `summary`, else
-  the method and the full path, base path included: `GET /v1/users/{id}`.
+- **One rule per operation**, all in one group. Since server 2.24.0, `operations` takes only the ones you name.
+- **Name**: the `operationId`, else the `summary`, else the method and the full path, base path included:
+  `GET /v1/users/{id}`.
 - **Status**: the lowest `2xx` response of the operation.
 - **Body**: the spec's `example`, as is. No example: a [template](/config/mock-templates) built from the schema,
   with fake data. A root field named like a path parameter echoes it (`id` for the last one).
 - **Path**: the path of `servers[0].url` goes in front. `https://api.example.com/v1` + `/users/{id}` →
   `/v1/users/{id}`. Set `base_path` to change it; `""` means no prefix.
-- **Import again** into the same group, and the group's old rules are replaced.
+- **Import again** into the same group, and the group's old rules are replaced, your edits included. Since server
+  2.24.0, `"add": true` keeps them and adds only the missing operations.
 - Local `$ref` only. `oneOf` and `anyOf` take the first option. Swagger 2.0 is refused: convert it to OpenAPI 3.
 
 The rules are ordinary rules: edit them afterwards like any other.
+
+> Mocking Stripe, OpenAI, PayPal, Twilio or GitHub? Since server 2.24.0 you need no spec: see
+> [Mock popular services](/config/mock-services).
 
 Import a spec:
 
@@ -418,10 +424,20 @@ Request fields:
 | Field | What it does |
 |-------|--------------|
 | `spec` | The spec text, YAML or JSON |
-| `url` | Or the spec's address: `http`/`https`, at most 5 MB, downloaded within 10 s |
+| `url` | Or the spec's address: `http`/`https`, downloaded within 30 s |
+| `service` | Or a [popular service](/config/mock-services#services) by its id, e.g. `stripe` (since 2.24.0) |
+| `operations` | Only these operations, e.g. `["GET /users/{id}"]`; empty = all of a spec, the usual ones of a service; `["*"]` = all (since 2.24.0) |
+| `add` | `true` keeps the group's rules and adds the missing ones; default `false`: the group is replaced (since 2.24.0) |
 | `project` | The rules' project; empty = every project. A project that does not exist yet is fine: it is created by its first event |
 | `group` | The group name; default `openapi:<info.title>` |
 | `base_path` | The prefix for every path; default: the path of `servers[0].url`; `""` = none |
+
+A spec may be at most 20 MB as JSON and 10 MB as YAML. Before server 2.24.0 the limit was 5 MB, and a download had 10
+seconds.
+
+To see the operations of a spec before you import it, send the same `spec`, `url` or `service` to
+`POST /api/mocks/import/openapi/operations`. It stores nothing. See
+[Choose the methods](/config/mock-services#choose-the-methods).
 
 Answer fields: `group`, `title`, `rules` (the created rules), `skipped` (a list of `method`, `path`, `reason`).
 An operation is skipped, for example, when one import builds more than 500 rules (`reason`: `over 500 rules`).
@@ -434,8 +450,9 @@ Errors are `422`, the field in `errors`:
 
 | Case | `errors` |
 |------|----------|
-| neither `spec` nor `url` | `{"spec": "give the spec text or its url"}` |
-| both | `{"spec": "give spec or url, not both"}` |
+| no `spec`, `url` or `service` | `{"spec": "give the spec text, its url or a service"}` |
+| more than one of them | `{"spec": "give one of spec, url and service"}` |
+| an operation the spec does not have | `{"operations": "not in the spec: GET /nope"}` |
 | Swagger 2.0 | `{"spec": "Swagger 2.0 is not supported; convert it to OpenAPI 3"}` |
 | not OpenAPI | `{"spec": "not an OpenAPI 3 document (no openapi: 3.x)"}` |
 | `url` not http(s) | `{"url": "url must be http or https"}` |
@@ -456,6 +473,8 @@ mocks_openapi:
     project: shop          # optional; empty = every project
     group: shop-api        # optional; default openapi:<info.title>
     base_path: ""          # optional; "" = no prefix
+    operations:            # optional, since 2.24.0; only these, default all
+      - GET /users/{id}
 ```
 
 The spec is read at startup; the log says `mock: OpenAPI spec loaded` with the file, group and rule count. These
@@ -509,7 +528,9 @@ Rules from the config file have `"source": "config"`, `"read_only": true` and id
 | `DELETE` | `/api/mocks/{id}` | — | `{"status": true}`; `409` for a config rule |
 | `POST` | `/api/mocks/order` | `{"ids": ["…", "…"]}` | `{"data": [rule, …]}`; listed rules first, the rest keep their order; an unknown or config rule id gets `404` |
 | `GET` | `/api/mocks/requests?limit=50&project=&rule_id=` | — | captured mock requests, newest first; `limit` 1–500, default 50 |
-| `POST` | `/api/mocks/import/openapi` | `{"spec" or "url", "project", "group", "base_path"}` | `{"group", "title", "rules", "skipped"}`, see [OpenAPI import](#import-an-openapi-spec) |
+| `GET` | `/api/mocks/services` | — | `{"data": [service, …]}`: [popular services](/config/mock-services) to import by id (since 2.24.0) |
+| `POST` | `/api/mocks/import/openapi/operations` | `{"spec", "url" or "service"}` | `{"title", "group", "base_path", "operations"}`; nothing is stored (since 2.24.0) |
+| `POST` | `/api/mocks/import/openapi` | `{"spec", "url" or "service", "operations", "add", "project", "group", "base_path"}` | `{"group", "title", "rules", "skipped"}`, see [OpenAPI import](#import-an-openapi-spec) |
 | `DELETE` | `/api/mocks/groups/{group}` | — | `{"deleted": n}`: the group's stored rules are gone |
 
 Defaults on create: `method` `ANY`, `status` `200`, `enabled` `true`, `template` `false`, `seed` `0`,
