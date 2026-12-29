@@ -193,12 +193,12 @@ To show a part of the JSON as it is:
 ## When a plugin fails
 
 No request is lost. When a plugin fails on a request, the request is stored as an [HTTP dump](/config/http-dumps), and the
-dump says which plugin failed and why:
+dump says which plugin failed and why. Here an order came without `total`:
 
 ```json
 "plugin_error": {
   "plugin": "orders",
-  "message": "orders.lua:16: attempt to index a non-table object(nil) with key 'items'"
+  "message": "orders.lua:26: bad argument #2 to format (number expected, got nil)"
 }
 ```
 
@@ -218,7 +218,8 @@ An ordinary mistake in the code, such as a missing field, does not pause the plu
 | The request is an HTTP dump without `plugin_error` | No plugin took it. [Try](#try-a-plugin) the plugin on this request: the answer names the condition that did not hold |
 | The same, and the address has `http-dump@` or the request has `X-Buggregator-Event` | The sender named the type itself. Plugins are not asked about such requests |
 | The request is another type of event | A built-in module took it first. Plugins get only what no module knows |
-| The request is not there at all | It was a `GET`. Without a type, Buggregator stores only `POST` and `PUT` |
+| The request is not there at all | It was a `GET`: without a type, Buggregator stores only `POST` and `PUT` |
+| The same, and the sender signs in with a user name and password (Basic Auth) | Buggregator reads the user name as the type of the event. Turn the sign-in off for this webhook. With the user name `http-dump` the request is stored, but as an HTTP dump: plugins are not asked |
 
 ## Where plugins are kept
 
