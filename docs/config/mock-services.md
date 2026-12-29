@@ -1,5 +1,5 @@
 ---
-llms_description: "Mocks of popular services (since server 2.24.0): import by id, no spec file needed; Buggregator downloads the OpenAPI spec the service publishes on GitHub and makes one mock rule per picked operation, in group openapi:<service name>. Ids: stripe (11 usual operations), openai (6), paypal = orders (4), paypal-payments (5), twilio (4), sendgrid (1), resend (3), github (8), adyen = checkout (4), discord (4). Slack is not there: it publishes Swagger 2.0 only. REST: GET /api/mocks/services -> {data:[{id,name,description,url,operations}]}; POST /api/mocks/import/openapi/operations {service|url|spec} -> {title, group, base_path, operations:[{operation, method, path, name, summary, tags, deprecated, recommended}]}, stores nothing; POST /api/mocks/import/openapi {service|url|spec, operations, add, project, group, base_path}. operations: [\"POST /v1/refunds\"], names of path params do not matter; empty = the usual ones of a service, all of a spec or url; [\"*\"] = all; an unknown one = 422 errors.operations, nothing imported. add: true keeps the group's rules, edits included, and adds the missing operations; without it the group is replaced and edits are lost. MCP: mock_services_list, mock_openapi_operations (search, limit default 50, max 500), mock_import_openapi. YAML: operations in mocks_openapi (a file only, no service). Client base URL: http://host:8000/mock + base path of the service (openai /mock/v1, adyen /mock/v71, discord /mock/api/v10, others /mock). Answers: the spec's example, else random data of the right shape. PayPal SDKs call POST /v1/oauth2/token first, which no PayPal spec has: add that rule by hand. Limits: spec 20 MB as JSON, 10 MB as YAML, download 30 s, 500 stored rules per project. mocks_openapi_fetch: off turns services off (422 errors.service)."
+llms_description: "Mocks of popular services (since server 2.24.0): import by id, no spec file needed; Buggregator downloads the OpenAPI spec the service publishes on GitHub and makes one mock rule per picked operation, in group openapi:<service name>, or openapi:<project>:<service name> with a project. Ids: stripe (11 usual operations), openai (6), paypal = orders (4), paypal-payments (5), twilio (4), sendgrid (1), resend (3), github (8), adyen = checkout (4), discord (4). Slack is not there: it publishes Swagger 2.0 only. REST: GET /api/mocks/services -> {data:[{id,name,description,url,operations}]}; POST /api/mocks/import/openapi/operations {service|url|spec} -> {title, group, base_path, operations:[{operation, method, path, name, summary, tags, deprecated, recommended}]}, stores nothing; POST /api/mocks/import/openapi {service|url|spec, operations, add, project, group, base_path}. operations: [\"POST /v1/refunds\"], names of path params do not matter; empty = the usual ones of a service, all of a spec or url; [\"*\"] = all; an unknown one = 422 errors.operations, nothing imported. add: true keeps the group's rules, edits included, and adds the missing operations; without it the group is replaced and edits are lost. MCP: mock_services_list, mock_openapi_operations (search, limit default 50, max 500), mock_import_openapi. YAML: operations in mocks_openapi (a file only, no service). Client base URL: http://host:8000/mock + base path of the service (openai /mock/v1, adyen /mock/v71, discord /mock/api/v10, others /mock). Answers: the spec's example, else random data of the right shape. PayPal SDKs call POST /v1/oauth2/token first, which no PayPal spec has: add that rule by hand. Limits: spec 20 MB as JSON, 10 MB as YAML, download 30 s, 500 stored rules per project. mocks_openapi_fetch: off turns services off (422 errors.service)."
 ---
 
 # Mock Popular Services — Stripe, OpenAI, PayPal
@@ -143,10 +143,11 @@ Both fields work with your own spec too (`url` or `spec` instead of `service`).
 ## What the answers look like
 
 - **The spec has an example**: you get that example, the same every time. This is so for the usual methods of PayPal,
-  GitHub, Twilio and Adyen.
-- **It has none**: you get data of the right shape with random values, new on every request. Stripe, OpenAI,
-  Resend and Discord are like this. Create a Stripe payment for 2000, and the answer has another `amount` and a random
+  GitHub, Twilio and Adyen, and for OpenAI's `POST /v1/responses`.
+- **It has none**: you get data of the right shape with random values, new on every request. Stripe, Resend,
+  Discord and the other methods of OpenAI are like this. Create a Stripe payment for 2000, and the answer has another `amount` and a random
   `status`, e.g. `processing` or `canceled`.
+- **It has no body**: SendGrid's `POST /v3/mail/send` answers `202` with an empty body.
 
 Need a certain answer, e.g. a paid order or a declined card? Edit the rule: write the value you need into the body, or
 set a [seed](/config/mock-templates) to get the same data every time. For several answers on one path, use
@@ -174,8 +175,23 @@ Buggregator downloads the spec each time you import a service, from `raw.githubu
 no internet.
 
 If the server cannot reach that address, or downloads are off (`mocks_openapi_fetch: off`, see
-[Server configuration](/config/server#mock-server)), download the spec on another machine. In the UI, press **Load the
-file** under the error. With the API, send the text of the file in `spec`.
+[Server configuration](/config/server#mock-server)), download the spec on another machine. `GET /api/mocks/services`
+gives its address.
+
+**In the UI**, press **Load the file** under the error. If there is only **Try again**, use **Your own API** → **File**.
+
+**With the API**, send the text of the file in `spec`. Name the methods too: without `operations`, a spec gives every
+method it has, and Stripe's fills the whole project. With the group `openapi:Stripe`, the UI knows the rules as Stripe's.
+
+```bash
+jq -n --rawfile spec openapi.spec3.json '{
+    spec: $spec,
+    group: "openapi:Stripe",
+    operations: ["POST /v1/customers", "POST /v1/payment_intents"]
+  }' \
+  | curl -X POST http://127.0.0.1:8000/api/mocks/import/openapi \
+      -H 'Content-Type: application/json' --data-binary @-
+```
 
 ## Limits
 

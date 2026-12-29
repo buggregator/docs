@@ -429,7 +429,7 @@ Request fields:
 | `operations` | Only these operations, e.g. `["GET /users/{id}"]`; empty = all of a spec, the usual ones of a service; `["*"]` = all (since 2.24.0) |
 | `add` | `true` keeps the group's rules and adds the missing ones; default `false`: the group is replaced (since 2.24.0) |
 | `project` | The rules' project; empty = every project. A project that does not exist yet is fine: it is created by its first event |
-| `group` | The group name; default `openapi:<info.title>` |
+| `group` | The group name; default `openapi:<info.title>`, with a project `openapi:<project>:<info.title>`; for a `service`, its name stands in place of the title |
 | `base_path` | The prefix for every path; default: the path of `servers[0].url`; `""` = none |
 
 A spec may be at most 20 MB as JSON and 10 MB as YAML. Before server 2.24.0 the limit was 5 MB, and a download had 10
