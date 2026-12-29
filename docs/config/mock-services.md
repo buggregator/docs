@@ -178,7 +178,8 @@ If the server cannot reach that address, or downloads are off (`mocks_openapi_fe
 [Server configuration](/config/server#mock-server)), download the spec on another machine. `GET /api/mocks/services`
 gives its address.
 
-**In the UI**, press **Load the file** under the error. If there is only **Try again**, use **Your own API** → **File**.
+**In the UI**, press **Load the file** under the error. If there is only **Try again**, use **Your own API** → **File**, and
+enter the group under **Project, group and base path**, e.g. `openapi:Stripe`.
 
 **With the API**, send the text of the file in `spec`. Name the methods too: without `operations`, a spec gives every
 method it has, and Stripe's fills the whole project. With the group `openapi:Stripe`, the UI knows the rules as Stripe's.

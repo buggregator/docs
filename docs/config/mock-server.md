@@ -338,8 +338,10 @@ Have an OpenAPI 3.0 or 3.1 spec? Import it, and every operation becomes a rule. 
 How a rule is built:
 
 - **One rule per operation**, all in one group. Since server 2.24.0, `operations` takes only the ones you name.
-- **Name**: the `operationId`, else the `summary`, else the method and the full path, base path included:
-  `GET /v1/users/{id}`.
+- **Name**: the `summary` (one line, at most 80 characters), else the `operationId`, else the method and the full
+  path, base path included: `GET /v1/users/{id}`. When several operations share a summary, the `operationId` follows
+  it: `Retrieve account (GetAccount)`. Before server 2.24.0 the `operationId` came first. Rules imported earlier keep
+  their names.
 - **Status**: the lowest `2xx` response of the operation.
 - **Body**: the spec's `example`, as is. No example: a [template](/config/mock-templates) built from the schema,
   with fake data. A root field named like a path parameter echoes it (`id` for the last one).
