@@ -117,7 +117,7 @@ Both are required. TCP is a stream of bytes without borders, so you have to say 
 
 The function gets the bytes that have arrived. It returns how many of them the first message has, or `nil` when it cannot tell yet.
 
-Example: PostgreSQL. The first message of a client has no type byte, the later ones do.
+Example: PostgreSQL. The first messages of a client have no type byte, the later ones do.
 
 ```lua
 message = function(b)
@@ -196,7 +196,8 @@ Give `source`, or the `name` of a saved plugin, and one of these:
 | `bytes` | bytes in base64 |
 | `event` | the id of a stored message of a port: it is sent again, a failed one too |
 
-The bytes count as one connection, so `state` goes from one message to the next. The answer, shortened:
+The bytes count as one connection, so `state` goes from one message to the next. A stored message runs as the first of its
+connection, without the `state` it had. The answer, shortened:
 
 ```json
 {
@@ -219,10 +220,10 @@ One try-out takes at most 1 MB and runs the first 20 messages.
 
 **The plugin fails on a message.** The message is stored as an event «could not read a message», with the error and the
 bytes. The sender gets no reply, and the connection stays open. Fix the plugin and [try it](#try-it-before-you-save-it) on
-this very event.
+this very event. The try-out does not have the `state` of that connection.
 
 **The end of a message cannot be found**, for example your function fails or the message is over 1 MB. It is stored in the
-same way (over 1 MB: only the first 4 KB), and the connection is closed.
+same way (over 1 MB: only the first 4 KB, and a try-out gets only these), and the connection is closed.
 
 **The plugin hangs or crashes.** It is [paused](/config/plugins#when-a-plugin-fails) like any other plugin. The port stays open,
 and what arrives meanwhile is stored as failed.
