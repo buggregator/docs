@@ -120,16 +120,22 @@ There is no path here, so these cards have no label with your name. They always 
 
 ### In CI
 
-Send the file after the tests, and let only the tests decide whether the job is green:
+Turn the plugin on, send the file after the tests, and let only the tests decide whether the job is green:
 
 ```bash
 status=0
 vendor/bin/phpunit --log-junit report.xml || status=$?
+curl http://127.0.0.1:8000/api/plugins --json '{"example": "reports"}' || true
 curl --data-binary @report.xml http://127.0.0.1:8000/reports/shop || true
 exit $status
 ```
 
-How to start Buggregator there: [Use in CI](/guides/ci).
+In a fresh container the plugin is off, so the script turns it on each time. When it is on already, the answer is an error `409`,
+and nothing changes.
+
+[Use in CI](/guides/ci) shows how to start Buggregator next to the job. Its examples name an older image: reports need `2.24.0`
+or newer. Such a container goes away with the job, and its cards too. To look at them later, put the address of a Buggregator
+that keeps running in place of `127.0.0.1:8000`.
 
 ## What the card shows
 

@@ -209,7 +209,7 @@ Give `source`, or the `name` of a saved plugin, and one of these:
 
 | Field | What the client sends |
 |-------|-----------------------|
-| `text` | text. When lines must end with `\r\n`, as in Redis, use `hex`: an agent easily sends only `\n`, and the message never ends |
+| `text` | text. When lines must end with `\r\n`, as in Redis, use `hex`: an agent easily sends only `\n`, and the message is not read |
 | `hex` | bytes as hex digits, spaces are fine: `"00 04 70 69 6e 67"` |
 | `bytes` | bytes in base64 |
 | `event` | the id of a stored message of a port: it is sent again, a failed one too |
