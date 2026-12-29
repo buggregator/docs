@@ -1,5 +1,5 @@
 ---
-llms_description: "Mock response templates (dynamic mock responses): rule field template: true makes body and header values Go text/template; seed (0 = new random data per request, not 0 = same data every time). Helpers: path, query, queryAll, header, body (JSON dot path, list index), bodyRaw, method, requestPath; fake (gofakeit generators, args fill params in order), pick, repeat (range $i := repeat n), add, int, now; json, default, upper, lower; if/else/eq/gt, with. Rules: every string in a JSON body through | json; request values are strings and JSON body numbers are float64: convert with int before repeat, add or comparing with a whole number (repeat (int (query \"limit\"))). Limits per response: 1 MB output, 10000 loop items, 1000000 steps, 4 MB made by helpers, fake counts 1000; 500 stored rules per project. Errors: parse error 422 on save, runtime error 500 {\"error\":\"mock template: …\"} and mock.template_error. API: POST /api/mocks/preview, GET /api/mocks/helpers. MCP tools mock_rules_list, mock_rule_get, mock_rule_preview, mock_requests_list, mock_template_helpers, mock_rule_create, mock_rule_update, mock_rule_delete, mock_rule_from_request (write tools off with mcp.mock_write: false). YAML mocks: template, seed."
+llms_description: "Mock response templates (dynamic mock responses): rule field template: true makes body and header values Go text/template; seed (0 = new random data per request, not 0 = same data every time). Helpers: path, query, queryAll, header, body (JSON dot path, list index), form (since 2.24.0: first value of an application/x-www-form-urlencoded field by its name as sent, e.g. form \"metadata[order_id]\"; missing: empty string), bodyRaw, method, requestPath; fake (gofakeit generators, args fill params in order), pick, repeat (range $i := repeat n), add, int, now; json, default, upper, lower; if/else/eq/gt, with. Rules: every string in a JSON body through | json; request values are strings and JSON body numbers are float64: convert with int before repeat, add or comparing with a whole number (repeat (int (query \"limit\"))). Limits per response: 1 MB output, 10000 loop items, 1000000 steps, 4 MB made by helpers, fake counts 1000; 500 stored rules per project. Errors: parse error 422 on save, runtime error 500 {\"error\":\"mock template: …\"} and mock.template_error. API: POST /api/mocks/preview, GET /api/mocks/helpers. MCP tools mock_rules_list, mock_rule_get, mock_rule_preview, mock_requests_list, mock_template_helpers, mock_rule_create, mock_rule_update, mock_rule_delete, mock_rule_from_request (write tools off with mcp.mock_write: false). YAML mocks: template, seed."
 ---
 
 ::: v-pre
@@ -83,7 +83,7 @@ spaces. Strings are in double quotes.
 
    Numbers and booleans can go in as they are: `{"age": {{ fake "number" 18 90 }}}`.
 
-2. **Request values are strings.** `path`, `query` and `header` always return text. Compare them with a string:
+2. **Request values are strings.** `path`, `query`, `header` and `form` always return text. Compare them with a string:
    `eq (query "page") "2"`, not `eq (query "page") 2`.
 
 3. **Numbers from a JSON request body are decimals** (Go `float64`). Compare them with a decimal:
@@ -155,6 +155,27 @@ Request body `{"customer":{"email":"alice@example.com"},"items":[{"sku":"A-1","q
 - Objects and lists come out whole with `| json`. Their keys are sorted.
 - A body that is not JSON: every `body` path is missing. `bodyRaw` gives the body as text:
   body `{{ bodyRaw }}`, request body `hello=world` → `hello=world`.
+
+### Values from a form
+
+Since server v2.24.0. `form` reads a field of a form body (`application/x-www-form-urlencoded`). Write the name as the
+client sends it, brackets included.
+
+Rule `POST /v1/customers`, body:
+
+```
+{"email": {{ form "email" | json }}, "order": {{ form "metadata[order_id]" | json }}, "missing": {{ form "nope" | json }}}
+```
+
+Request body `email=jane.doe%40example.com&metadata[order_id]=1001`:
+
+```json
+{"email": "jane.doe@example.com", "order": "1001", "missing": ""}
+```
+
+- The value is always text. For a whole number, use `int`: `{{ int (form "metadata[order_id]") }}` → `1001`.
+- A field sent several times gives its first value.
+- To answer only when a field has a certain value, use a [condition](/config/mock-server#form-fields).
 
 ### Fake data
 
@@ -342,6 +363,7 @@ Body `{"created_at": {{ now | json }}, "day": {{ now "2006-01-02" | json }}, "ts
 | `queryAll` | `queryAll "name"` | all values of a query parameter, a list of strings | `?tag=a&tag=b`: `{{ queryAll "tag" \| json }}` → `["a","b"]`; none → `[]` |
 | `header` | `header "Name"` | a request header (name in any case); missing: `""` | `X-Client: web`: `{{ header "X-Client" \| json }}` → `"web"` |
 | `body` | `body "a.b.0.c"` | a value of the JSON request body by dot path: string, number (`float64`), bool, object or list; missing: nothing | `{{ body "items.0.sku" \| json }}` → `"A-1"` |
+| `form` | `form "name"` | since v2.24.0: the first value of a form field, as a string; missing or not a form: `""` | `metadata[order_id]=1001`: `{{ form "metadata[order_id]" \| json }}` → `"1001"` |
 | `bodyRaw` | `bodyRaw` | the request body as text (first 1 MB) | `hello=world` → `hello=world` |
 | `method` | `method` | the request method | `{{ method \| json }}` → `"GET"` |
 | `requestPath` | `requestPath` | the request path without `/mock` | `{{ requestPath \| json }}` → `"/users/42"` |
@@ -373,7 +395,7 @@ Generators left out on purpose: `sql`, `csv`, `json`, `xml`, `regex`, `template`
 | Text made by helpers in one response (`fake`, `json`…), written out or not | 4 MB | `helpers made more than 4194304 bytes in one response` |
 | Time to build one response | 2 seconds | `template took longer than 2s` |
 | Count-like `fake` parameters (`wordcount`, `length`, `count`…) | 1000 | `fake "loremipsumsentence": wordcount must be at most 1000` |
-| `body` and `bodyRaw` | read the first 1 MB of the request body | — |
+| `body`, `form` and `bodyRaw` | read the first 1 MB of the request body | — |
 
 Nested loops add up: `repeat 200` with `repeat 100` inside is 20200 items and fails.
 
