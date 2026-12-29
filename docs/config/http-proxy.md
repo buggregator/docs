@@ -301,7 +301,7 @@ API or MCP come next. A rule matches when all of these fit:
 | `host` | a host name; `*` is any text. `*.stripe.com` covers `api.stripe.com`, but not `stripe.com`. Without a port it covers every port; `localhost:3000` covers one. Empty = every host |
 | `method` | `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS` or `ANY` (default) |
 | `path` | the same [path forms](/config/mock-server#path-forms) as in the mock server, without `/mock`. Default `/*`, every path |
-| `conditions` | checks of headers, JSON body fields and, since server v2.24.0, [form fields](/config/mock-server#form-fields), the same as [in the mock server](/config/mock-server#request-conditions). The proxy reads only the first 512 KB of the body. JSON cut there cannot be read, so its fields count as missing. Of a form cut there, the fields before the cut still work |
+| `conditions` | checks of headers, JSON body fields and, since server v2.24.0, [form fields](/config/mock-server#form-fields), the same as [in the mock server](/config/mock-server#request-conditions). The proxy reads only the first 512 KB of the body. JSON cut there cannot be read, so its fields count as missing. Of a form cut there, the fields before the cut still work, and those after it count as missing |
 | `probability` | percent of matching calls the rule acts on, 1 to 100 (default). The other calls go on to the next rule |
 
 ### What a rule does

@@ -204,8 +204,8 @@ The answer copies the email from the request with the [template helper `form`](/
 - **Value**: compared as text, exactly, after decoding. `Jane+Doe` and `Jane%20Doe` are both `Jane Doe`. `1001` does not
   equal `1001.0`.
 - **A field sent several times**: `equals` holds if any of its values is equal; `not_equals` holds only if none is.
-- **Which requests**: `Content-Type: application/x-www-form-urlencoded`, or no `Content-Type` at all. In a
-  `multipart/form-data` or JSON request, every form field counts as missing.
+- **Which requests**: `Content-Type: application/x-www-form-urlencoded`, or no `Content-Type` at all. With any
+  other type, e.g. `multipart/form-data` or JSON, every form field counts as missing.
 
 When such a rule almost matched, the request details name the condition that failed, e.g. `form email equals`.
 
