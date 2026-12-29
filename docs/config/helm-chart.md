@@ -193,6 +193,8 @@ These are plain TCP ports, so an Ingress cannot carry them. `tcpService.enabled=
 With server 2.23.0 and chart 3.12.0, this Service also has OTLP/gRPC on 4317, unless `otlp.grpc=false`.
 Is `tcpService` already on in your cluster? Then the upgrade opens this port too.
 
+The chart has no setting for the port of a [plugin](/config/plugin-ports). Add a Service of your own for it.
+
 ::: warning
 These ports have no authentication. On most clouds a `LoadBalancer` gets a public IP. Limit who can connect, or use
 your cloud's internal load balancer annotation:
