@@ -390,7 +390,7 @@ In `buggregator.yaml`: `proxy_ca_dir` and `http_replay`.
 |----------|---------|-------------|
 | `MCP_ENABLED` | not set | Not set: AI agents connect to `/mcp` on the main port (since 2.24.0; before, MCP was off). `false`: no MCP. `true`: also the socket or port of `MCP_TRANSPORT` |
 | `MCP_READ_ONLY` | `false` | `true` = agents only look, see [Read-only mode](/config/mcp#read-only-mode) |
-| `MCP_MOCK_WRITE` | `true` | `false` = agents cannot change mock, SMTP and proxy rules |
+| `MCP_MOCK_WRITE` | `true` | `false` = agents cannot change mock, SMTP and proxy rules or send a captured request again |
 | `MCP_AUTH_TOKEN` | — | Bearer token for `/mcp` and for `MCP_ADDR`. Empty = no token. With SSO on, `/mcp` is closed until it is set |
 | `MCP_TRANSPORT` | `socket` | With `MCP_ENABLED=true`: `socket` (a Unix socket) or `http` (a port of its own) |
 | `MCP_SOCKET_PATH` | `/tmp/buggregator-mcp.sock` | The socket file, for `socket` |

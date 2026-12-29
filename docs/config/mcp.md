@@ -16,7 +16,8 @@ is the same for the binary, Docker and Windows. The server needs no restart, so 
 An older server? See [Before 2.24.0](#before-2-24-0).
 
 The page has the line ready, with the address of your server: open a section, for example **Sentry**, press
-**How to connect** at the top and scroll down to **Connect an agent**. The home page with no events shows it too.
+the book icon (**How to connect**) at the top and scroll down to **Connect an agent**. In a section with no events the
+**How to connect** button is in the middle. The home page with no events shows it too.
 
 ### Claude Code
 
