@@ -177,7 +177,7 @@ You can use Lua's `string`, `table`, `math` and `utf8`, and three more functions
 
 - `json.encode(value)` gives JSON text with indents;
 - `json.decode(text)` gives the value, or `nil` and a message when the text is not JSON;
-- `xml.decode(text)` gives the first element, or `nil` and a message when the text is not XML.
+- `xml.decode(text)` gives the outer element, or `nil` and a message when the text is not one XML document.
 
 ### XML
 

@@ -111,12 +111,25 @@ vendor/bin/phpunit --log-junit socket://127.0.0.1:4010
   [More about ports](/config/plugin-ports#docker).
 - **PHPUnit in a container of the same network:** `socket://buggregator:4010`, nothing to publish.
 
-::: warning Not in CI
-When nobody listens on the port, PHPUnit exits with `1`, even if all tests pass. Use the file and `curl` where Buggregator
-may be off.
+::: warning Not in CI and not in `phpunit.xml`
+When nobody listens on the port, PHPUnit exits with `1`, even if all tests pass. Where Buggregator may be off, use the
+[file and `curl`](#in-ci).
 :::
 
 There is no path here, so these cards have no label with your name. They always go to the project `default`.
+
+### In CI
+
+Send the file after the tests, and let only the tests decide whether the job is green:
+
+```bash
+status=0
+vendor/bin/phpunit --log-junit report.xml || status=$?
+curl --data-binary @report.xml http://127.0.0.1:8000/reports/shop || true
+exit $status
+```
+
+How to start Buggregator there: [Use in CI](/guides/ci).
 
 ## What the card shows
 
@@ -124,10 +137,11 @@ The cards are in the feed and under **Dumps › Plugins**.
 
 **Tests**
 
-- a green or red label, the number of tests, passed, failed and skipped, and the time;
+- a green or red label (yellow when no test ran), the number of tests, passed, failed and skipped, and the time;
 - the first 20 failures with their messages, and up to 400 more in a table;
 - the 10 slowest tests, from 10 ms up;
-- the skipped tests with the reason, up to 100.
+- up to 100 skipped tests, with the reason if the report has it. PHPUnit writes no reason into JUnit XML; its TeamCity
+  report has it: `--log-teamcity socket://127.0.0.1:4010`.
 
 The title begins with the name of the test suite, when the run has only one.
 
@@ -171,8 +185,9 @@ Over HTTP a report is never lost: without a card it is an [HTTP dump](/config/ht
 
 | What you see | Why |
 |--------------|-----|
-| An HTTP dump without `plugin_error` | The plugin is off, the report is over the limit, or the path is not `/reports/<name>` with one name |
-| `the body: xml: …` | The XML is cut or broken. Often the tool stopped before it finished the file |
+| An HTTP dump without `plugin_error` | The plugin is off, the report is over the size limit, or the path is not `/reports/<name>` with one name. Or the body is not clean XML or JSON: a cut SARIF or ESLint report, or a line of other text before the report |
+| `the body: xml: …` | The words after it say what is wrong. The XML is cut or broken, often because the tool stopped before it finished the file; or it has `over 100000 elements` |
+| `ran longer than 500ms` | The report is too large to read in time. Send it in parts, for example one test suite at a time |
 | `not a report this plugin knows` | The format is not in [the table](#formats). For ESLint: the plugin `eslint` is off, or the path is not `/reports/eslint` |
 | A card «could not read a message» | The same for the port: its text says what is wrong, for example `the message is over 1024 KB` |
 | PHPUnit says `Cannot open socket` | The plugin `reports` is off, or the port is [not published](/config/plugin-ports#docker) |

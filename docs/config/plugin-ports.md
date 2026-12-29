@@ -67,6 +67,13 @@ These are inside the server. Turn one on [on the page **Plugins**](/config/plugi
 | `smpp` | `2775` | stands in for an SMS provider's gateway (SMPP 3.4): each SMS is a card, nothing is sent | point your app's SMPP client at the port |
 | `reports` | `4010` | [runs of tests and linters](/config/test-reports) | `vendor/bin/phpunit --log-junit socket://localhost:4010` |
 
+**`redis-answers` is not a Redis.** It answers `GET`, `MGET`, `HGET`, `HGETALL` and `EXISTS` from the list in its file. `SET`,
+`SETEX`, `DEL` and `EXPIRE` get an answer and change nothing. `INCR`, `MULTI`, `EVAL`, `BLPOP`, `SCAN` and `PUBLISH` get an
+error, so Laravel queues and `Cache::add` do not work with it. For these run a real Redis.
+
+**`smpp`** takes any login and shows the text of each SMS. You can list numbers it refuses. It sends no delivery receipts and no
+incoming SMS, and a long SMS is a card for each part.
+
 ## Docker
 
 The port must be published when the container starts. Docker cannot add a port to a running container, so a new plugin port
@@ -202,7 +209,7 @@ Give `source`, or the `name` of a saved plugin, and one of these:
 
 | Field | What the client sends |
 |-------|-----------------------|
-| `text` | text |
+| `text` | text. When lines must end with `\r\n`, as in Redis, use `hex`: an agent easily sends only `\n`, and the message never ends |
 | `hex` | bytes as hex digits, spaces are fine: `"00 04 70 69 6e 67"` |
 | `bytes` | bytes in base64 |
 | `event` | the id of a stored message of a port: it is sent again, a failed one too |
