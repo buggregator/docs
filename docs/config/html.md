@@ -8,7 +8,9 @@ Send your own HTML to Buggregator, and it shows the page next to your other even
 short report with a link to the full results, and you see it in the feed the next morning.
 
 Use it for anything Buggregator has no special screen for: a report with its own styles and scripts, a link to a
-tool's page, a summary of a test run, a new kind of event you are trying out.
+tool's page, a summary of a test run, a new kind of event you are trying out. The sender gives you JSON and you cannot
+change it? A [plugin](/config/plugins) turns it into a card
+(since server 2.24.0).
 
 Available since server `2.15.0`.
 

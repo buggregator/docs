@@ -95,6 +95,10 @@ bind it with `MCP_ADDR=127.0.0.1:8001`.
 An agent reads text that others wrote: mail, errors, requests. Such text may try to give the agent orders, for example
 «delete all events». Read-only mode takes away the tools that could do it.
 
+**Plugins.** Since server 2.24.0 whoever can open the UI can also save a [Lua plugin](/config/plugins), and an agent can do it
+too. A plugin has no access to files, the network or other programs. For agents only: `MCP_PLUGIN_WRITE=false`. No plugins:
+`PLUGINS_ENABLED=false`.
+
 The HTTP proxy deserves a note. It forwards requests to **any host**, also HTTPS, and asks for no password. On all
 interfaces, it is an open proxy for everyone on your network. You do not use it? Since server 2.24.0 you can
 [turn it off](/config/http-proxy#turn-it-off).

@@ -1,5 +1,5 @@
 ---
-llms_description: "Server configuration via buggregator.yaml, environment variables, and CLI flags. Covers HTTP address, CORS and browser access (since 2.22.0: cors_origins/CORS_ORIGINS default * = event ingestion only; /api, WebSocket, /auth answer browser pages only from the UI, localhost pages while Buggregator is on localhost, and origins listed by name, else 403 cross_origin; allowed_hosts/ALLOWED_HOSTS: host names a browser may use besides IPs, localhost, *.localhost, host.docker.internal and cors_origins hosts, else 403 host_not_allowed on /api and WebSocket, * = off; non-browser clients unaffected), database (SQLite), storage modes, TCP ports (SMTP, Monolog, VarDumper, HTTP proxy; since 2.23.0 OpenTelemetry OTLP_GRPC_ADDR :4317, OTLP_HTTP_ADDR :4318, off = none), module enable/disable, metrics, auth, MCP, webhooks, projects, memory limits (90% of the container limit, GOMEMLIMIT override), new-version check (update_check.enabled/interval, env UPDATE_CHECK_ENABLED default true = one GET to api.github.com releases/latest at start and every 12h, false = no network call; result in GET /api/settings update), UI list limits (UI_DEFAULT_LIMIT, UI_MAX_LIMIT, UI_DEFAULT_WINDOW), code editor preset (since 2.18.0; EDITOR_NAME, EDITOR_HOST, EDITOR_LOCAL or yaml editor.name/host/local, env wins, no CLI flag; written into browser Settings on every page load, see /config/var-dumper), DATABASE_MAX_OPEN_CONNS, Xdebug proxy (XDEBUG_PROXY_*), mock rules (mocks:; mocks_openapi_fetch / MOCKS_OPENAPI_FETCH and, since 2.20.0, mocks_proxy_to / MOCKS_PROXY_TO: any|public|off, default any). Priority: CLI flags > env vars > config file > defaults."
+llms_description: "Server configuration via buggregator.yaml, environment variables, and CLI flags. Covers HTTP address, CORS and browser access (since 2.22.0: cors_origins/CORS_ORIGINS default * = event ingestion only; /api, WebSocket, /auth answer browser pages only from the UI, localhost pages while Buggregator is on localhost, and origins listed by name, else 403 cross_origin; allowed_hosts/ALLOWED_HOSTS: host names a browser may use besides IPs, localhost, *.localhost, host.docker.internal and cors_origins hosts, else 403 host_not_allowed on /api and WebSocket, * = off; non-browser clients unaffected), database (SQLite), storage modes, TCP ports (SMTP, Monolog, VarDumper, HTTP proxy; since 2.23.0 OpenTelemetry OTLP_GRPC_ADDR :4317, OTLP_HTTP_ADDR :4318, off = none), module enable/disable, metrics, auth, MCP, webhooks, projects, memory limits (90% of the container limit, GOMEMLIMIT override), new-version check (update_check.enabled/interval, env UPDATE_CHECK_ENABLED default true = one GET to api.github.com releases/latest at start and every 12h, false = no network call; result in GET /api/settings update), UI list limits (UI_DEFAULT_LIMIT, UI_MAX_LIMIT, UI_DEFAULT_WINDOW), code editor preset (since 2.18.0; EDITOR_NAME, EDITOR_HOST, EDITOR_LOCAL or yaml editor.name/host/local, env wins, no CLI flag; written into browser Settings on every page load, see /config/var-dumper), DATABASE_MAX_OPEN_CONNS, Xdebug proxy (XDEBUG_PROXY_*), mock rules (mocks:; mocks_openapi_fetch / MOCKS_OPENAPI_FETCH and, since 2.20.0, mocks_proxy_to / MOCKS_PROXY_TO: any|public|off, default any), Lua plugins (since 2.24.0; plugins.enabled / PLUGINS_ENABLED default true, plugins.dir / PLUGINS_DIR, see /config/plugins). Priority: CLI flags > env vars > config file > defaults."
 ---
 
 # Configuration — Server
@@ -128,6 +128,7 @@ metrics:
 # mcp:
 #   enabled: false                     # false = no MCP; true = also the socket or port below
 #   read_only: false                   # true = agents only look
+#   plugin_write: true                 # false = agents cannot save or switch Lua plugins
 #   auth_token:                        # Bearer token for /mcp and the port below
 #   transport: socket                  # with enabled: true: "socket" or "http"
 #   socket_path: /tmp/buggregator-mcp.sock
@@ -150,6 +151,11 @@ metrics:
 #     headers: { Content-Type: application/json }
 #     body: '{"id": 1}'
 #     delay: 150ms
+
+# Lua plugins (since server 2.24.0), see /config/plugins
+plugins:
+  enabled: ${PLUGINS_ENABLED:true}
+  dir: ${PLUGINS_DIR:}                  # Empty: next to the database file, else the user's config folder
 
 # Retention (since server 2.11.0): delete old events every minute.
 # Unset keeps everything. Events in favorites are never deleted and do not count.
@@ -346,6 +352,17 @@ Mock rules are defined in the `mocks` section of `buggregator.yaml`, in the UI, 
 In `buggregator.yaml`: `mocks_openapi_fetch` and `mocks_proxy_to`. An unknown value counts as `public`. Cloud
 metadata and link-local addresses are refused in every mode.
 
+### Plugins
+
+Since server 2.24.0. [Plugins](/config/plugins) are small Lua files that turn JSON of any service into event cards.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `PLUGINS_ENABLED` | `true` | `false` = no plugins |
+| `PLUGINS_DIR` | next to the database file, else the user's config folder | Folder of the `*.lua` files, see [Where plugins are kept](/config/plugins#where-plugins-are-kept) |
+
+In `buggregator.yaml`: `plugins.enabled` and `plugins.dir`.
+
 ### HTTP Proxy Rules and Replay
 
 Since server 2.23.0. Rules are set in the `proxy_rules` section of `buggregator.yaml` or through the API. See
@@ -391,6 +408,7 @@ In `buggregator.yaml`: `proxy_ca_dir` and `http_replay`.
 | `MCP_ENABLED` | not set | Not set: AI agents connect to `/mcp` on the main port (since 2.24.0; before, MCP was off). `false`: no MCP. `true`: also the socket or port of `MCP_TRANSPORT` |
 | `MCP_READ_ONLY` | `false` | `true` = agents only look, see [Read-only mode](/config/mcp#read-only-mode) |
 | `MCP_MOCK_WRITE` | `true` | `false` = agents cannot change mock, SMTP and proxy rules or send a captured request again |
+| `MCP_PLUGIN_WRITE` | `true` | `false` = agents can read and try [plugins](/config/plugins), but not save or switch them (since 2.24.0) |
 | `MCP_AUTH_TOKEN` | — | Bearer token for `/mcp` and for `MCP_ADDR`. Empty = no token. With SSO on, `/mcp` is closed until it is set |
 | `MCP_TRANSPORT` | `socket` | With `MCP_ENABLED=true`: `socket` (a Unix socket) or `http` (a port of its own) |
 | `MCP_SOCKET_PATH` | `/tmp/buggregator-mcp.sock` | The socket file, for `socket` |
