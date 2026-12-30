@@ -130,7 +130,8 @@ failed and retried jobs with the request that queued them.
 
 Intercept outgoing emails during development. Preview HTML (with mobile/desktop viewport switcher),
 plain text, all addresses, attachments, and raw source. No emails actually sent, unless you
-[send one to a real inbox](/config/smtp#send-to-a-real-inbox) yourself.
+[send one to a real inbox](/config/smtp#send-to-a-real-inbox) yourself. See an invite
+[in a calendar](/config/smtp#calendar-invites) and an email [on an Apple Watch](/config/smtp#on-an-apple-watch).
 
 <img src="/images/smtp.webp" alt="smtp" width="1400" height="804" loading="lazy">
 
