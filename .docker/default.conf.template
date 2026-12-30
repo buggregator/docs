@@ -44,6 +44,11 @@ server {
     location = / {
     }
 
+    # /plugins/ is a folder with a page of its own (plugins/index.md), served at this address
+    rewrite ^/plugins$ /plugins/ permanent;
+    location = /plugins/ {
+    }
+
     # Unknown paths answer 404, never the home page (no duplicate pages for search engines)
     location / {
         # Old addresses without .html (/config/sso), only when that page exists.
