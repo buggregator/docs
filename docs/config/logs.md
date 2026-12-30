@@ -118,7 +118,8 @@ All three endpoints take the same filters.
 - `/api/logs` returns `data` (newest first) and `meta` (`total`, `page`, `limit`). Each line has `source`, `level`,
   `level_name` (as sent), `body`, `channel`, `service_name`, `trace_id`, `span_id`, `timestamp` and `attributes`.
   A Monolog line has `{context, extra}` in `attributes`. Since 2.25.0 a line also has `time`, the same moment as
-  `timestamp` in unix seconds, and `meta` has `cursor` and `has_more`.
+  `timestamp` in unix seconds, and `meta` has `cursor` and `has_more`. A `match` looks for up to 5 seconds. When it did
+  not reach every line, `meta` has `"incomplete": true`: narrow the period or pass `since`.
 - `/api/logs/facets` counts each facet without its own filter. So with `level=error`, the other levels still show
   their counts.
 - `/api/logs/histogram` leaves out empty buckets; `error` counts `error` and `fatal`. It has at most 1,440 bars: for

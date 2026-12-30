@@ -64,7 +64,7 @@ It deletes events. Sentry logs, metrics and trace spans without an event card st
 
 The JSON body narrows what is deleted: `type`, `project`, `uuids` (a list of event IDs), `keep_pinned: true`.
 Since 2.24.0 also `until`, a moment in unix seconds (an event's `timestamp`): events that came later stay.
-Take it from `GET /api/events/cursor`; a moment later than the server's clock gets `400`.
+Take `timestamp` from `GET /api/events/cursor`, not the cursor itself; a moment later than the server's clock gets `400`.
 Since server 2.11.0, a body that is not valid JSON, or a field of the wrong type, gets `400` and deletes
 nothing. In 2.10.0 and older the same
 mistake deletes **every** event: e.g. `{"type": smtp}` (no quotes) clears all types.
@@ -203,7 +203,11 @@ The conditions work on `GET /api/events`, `GET /api/events/wait` and `DELETE /ap
   takes `[` for a pattern of its own and stops with `bad range in URL`.
 - **`search` and `match` read event by event.** On a large database pass `since` too, then the answer is quick. A list
   looks for up to 5 seconds, then returns what it has with `"has_more": true` and `"incomplete": true` in `meta`.
-- **`q` is another search.** It looks in the names and values of the payload, not in the text a reader sees.
+  With `order=oldest` there is only `has_more`: go on from `meta.cursor`.
+- **`q` is another search.** On `/api/events/wait` it reads the names and values of the whole payload. On the list and
+  the delete it reads only a short index: the message, channel, `context` and `extra` of Monolog, the numbers and text
+  of an SMS, the subject, addresses and beginning of a mail, the title and text of an HTML page. Other types never match
+  there: use `search`.
 
 ### Read one event
 
