@@ -51,7 +51,8 @@ session; go on with HTTP until then.
 ## 2. Look for one that exists
 
 - **Ready, inside the server:** `reports` (JUnit XML, Checkstyle XML, SARIF), `eslint`, `stripe`, `grafana`,
-  `github-actions`, `syslog`, `smpp`, `redis`, `redis-answers`. Turn one on:
+  `github-actions`, `syslog`, `smpp`, `redis`, `redis-answers`; since `2.25.0` also `job`, `agent-report`, `coverage` (Cobertura XML), `k6`,
+  `gitlab`. Turn one on:
   `curl http://127.0.0.1:8000/api/plugins --json '{"example": "reports"}'`. `about` in the list says how to send to it.
 - **Texts to copy:** [the table of tasks](/plugins/). Take the nearest one and change it.
 - **Saved already:** `GET /api/plugins`. Do not overwrite a plugin of the person without asking.
@@ -191,7 +192,7 @@ A good card: the outcome in the title, one colored label for good or bad, then t
 
 | Cap | |
 |-----|-|
-| request | JSON object or list 1 MB, XML 4 MB and 100,000 elements |
+| request | JSON object or list 1 MB (4 MB with `format = "any"`, since `2.25.0`), XML 4 MB and 100,000 elements |
 | one run | 500 ms, 128 MB of memory |
 | title, label | 300 and 100 characters |
 | labels, blocks | 20, 50 |

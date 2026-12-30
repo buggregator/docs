@@ -1,5 +1,5 @@
 ---
-llms_description: "Reports of tests and linters as event cards, since server 2.24.0: one run = one card (event type plugin). Two ready Lua plugins inside the server, off until turned on: reports (JUnit XML, Checkstyle XML, SARIF over HTTP; also TeamCity over TCP port 4010) and eslint (ESLint's own JSON). Turn on: page Plugins → Ready plugins → Turn on; POST /api/plugins {\"example\":\"reports\"}; MCP plugin_save with example. Send over HTTP, works in Docker with no extra port: curl --data-binary @report.xml http://127.0.0.1:8000/reports/<name>, one path segment, the name becomes a label. PHPUnit by itself: vendor/bin/phpunit --log-junit socket://127.0.0.1:4010 (publish 4010 in Docker; PHPUnit exits with 1 when nobody listens there even if all tests pass, so not in CI). PHPStan --error-format=checkstyle, PHP_CodeSniffer --report=checkstyle, pytest --junitxml, Vitest --reporter=junit, node --test-reporter=junit, Ruff --output-format sarif. ESLint: npx eslint -f json . | curl --json @- http://127.0.0.1:8000/reports/eslint (exactly this path, plugin eslint). Project: header X-Buggregator-Project. Card of tests: counts, time, first 20 failures in full, 400 more in a table, 10 slowest, skipped; of a linter: problems by rule, first 400. Limits: XML over HTTP 4 MB and 100,000 elements, JSON (SARIF, ESLint) 1 MB, port 1 MB. No history: runs are not compared. A report that cannot be read stays an http-dump with plugin_error."
+llms_description: "Reports of tests and linters as event cards, since server 2.24.0: one run = one card (event type plugin). Two ready Lua plugins inside the server, off until turned on: reports (JUnit XML, Checkstyle XML, SARIF over HTTP; also TeamCity over TCP port 4010) and eslint (ESLint's own JSON). Turn on: page Plugins → Ready plugins → Turn on; POST /api/plugins {\"example\":\"reports\"}; MCP plugin_save with example. Send over HTTP, works in Docker with no extra port: curl --data-binary @report.xml http://127.0.0.1:8000/reports/<name>, one path segment, the name becomes a label. PHPUnit by itself: vendor/bin/phpunit --log-junit socket://127.0.0.1:4010 (publish 4010 in Docker; PHPUnit exits with 1 when nobody listens there even if all tests pass, so not in CI). PHPStan --error-format=checkstyle, PHP_CodeSniffer --report=checkstyle, pytest --junitxml, Vitest --reporter=junit, node --test-reporter=junit, Ruff --output-format sarif. ESLint: npx eslint -f json . | curl --json @- http://127.0.0.1:8000/reports/eslint (exactly this path, plugin eslint). Project: header X-Buggregator-Project. Card of tests: counts, time, first 20 failures in full, 400 more in a table, 10 slowest, skipped; of a linter: problems by rule, first 400. SARIF of security scanners (Semgrep, Trivy) has a card of its own, the worst first, since 2.25.0: /plugins/security-scanners. Limits: XML over HTTP 4 MB and 100,000 elements, SARIF 4 MB (1 MB before 2.25.0), ESLint JSON 1 MB, port 1 MB. No history: runs are not compared. A report that cannot be read stays an http-dump with plugin_error."
 ---
 
 # Test and Linter Reports
@@ -159,6 +159,8 @@ The title begins with the name of the test suite, when the run has only one.
 - which rules are broken most often;
 - the first 400 problems: file and line, message, rule.
 
+**Security scanners** such as Semgrep and Trivy have a card of their own since `2.25.0`, [the worst first](/plugins/security-scanners).
+
 Each run is a card of its own. Buggregator does not compare runs and keeps no history of them apart from the cards.
 
 ## Formats
@@ -167,7 +169,7 @@ Each run is a card of its own. Buggregator does not compare runs and keeps no hi
 |--------|-----------|------------------|---------------|
 | JUnit XML | yes | yes | most test tools |
 | Checkstyle XML | yes | yes | PHPStan, PHP_CodeSniffer and other linters |
-| SARIF | yes | yes | Ruff and other linters |
+| SARIF | yes | yes | Ruff and other linters, Semgrep, Trivy |
 | TeamCity | no | yes | `phpunit --log-teamcity socket://127.0.0.1:4010` |
 | ESLint JSON | yes, plugin `eslint` | no | `eslint -f json` |
 
@@ -181,7 +183,8 @@ Something is missing on the card? A plugin is a text file: [change it](/config/p
 | What | Limit |
 |------|-------|
 | XML over HTTP | 4 MB and 100,000 elements |
-| SARIF and ESLint JSON | 1 MB |
+| SARIF over HTTP | 4 MB, before `2.25.0` 1 MB |
+| ESLint JSON | 1 MB |
 | Anything over the port | 1 MB |
 | Time to read one report | half a second |
 

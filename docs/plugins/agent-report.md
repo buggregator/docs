@@ -1,5 +1,5 @@
 ---
-llms_description: "Plugin text agent-report.lua (Lua, server 2.24.0+): an AI agent (Claude Code, Codex, Cursor) sends a report of its finished task, and the person sees a card: what was done, changed files, checks, the question that waits for them. Data: POST /agent-report {agent, task, result, files[], checks[], question}. Has the rule to put into CLAUDE.md or AGENTS.md."
+llms_description: "An AI agent (Claude Code, Codex, Cursor) sends a report of its finished task, and the person sees a card: what was done, changed files, checks, the question that waits for them. Ready plugin agent-report inside the server since 2.25.0: POST /api/plugins {\"example\":\"agent-report\"}; with 2.24 save its text from github.com/buggregator/server examples/plugins/agent-report.lua. Data: POST /agent-report {agent, task, result, files[], checks[], question}; task and result required. Has the rule to put into CLAUDE.md or AGENTS.md."
 ---
 
 # Report of an AI Agent
@@ -26,53 +26,15 @@ The agent sends the report itself at the end of its work.
 
 `task` and `result` are required.
 
-## The plugin
+## Turn it on
 
-[Save it](/plugins/#save) as `agent-report`:
+The plugin `agent-report` is inside the server since `2.25.0`. Press **Turn on** on the page **Plugins**, or run:
 
-```lua
--- agent-report.lua: what an AI agent did, sent by the agent itself
-local function cut(s, limit) -- never in the middle of a letter
-  s = tostring(s or "")
-  return (utf8.len(s) or 0) > limit and string.sub(s, 1, utf8.offset(s, limit + 1) - 1) .. "…" or s
-end
-
-return {
-  api = 1,
-  takes = { method = "POST", path = "/agent-report", body = { task = true, result = true } },
-  parse = function(req)
-    local report = req.body
-    local question = report.question ~= "" and report.question
-    local blocks = { { type = "text", title = "Result", text = report.result } }
-
-    if question then
-      blocks[#blocks + 1] = { type = "text", title = "Needs your decision", text = question }
-    end
-
-    local files = {}
-    for i, f in ipairs(report.files or {}) do
-      files[i] = type(f) == "table" and { f.path, f.why } or { f, "" }
-    end
-    if #files > 0 then
-      blocks[#blocks + 1] = { type = "table", title = "Changed files", columns = { "File", "Why" }, rows = files }
-    end
-
-    local checks, broken = {}, false
-    for i, c in ipairs(report.checks or {}) do
-      checks[i] = { c.command, c.ok == true and "passed" or "failed" }
-      broken = broken or c.ok ~= true
-    end
-    if #checks > 0 then
-      blocks[#blocks + 1] = { type = "table", title = "Checks", columns = { "Command", "Outcome" }, rows = checks }
-    end
-
-    local state = question and { text = "waits for you", color = "yellow" } or { text = "done", color = "green" }
-    local labels = { state, cut(report.agent or "agent", 90) }
-    if broken then labels[#labels + 1] = { text = "a check failed", color = "red" } end
-    return { title = cut(report.task, 280), labels = labels, blocks = blocks }
-  end,
-}
+```bash
+curl http://127.0.0.1:8000/api/plugins --json '{"example": "agent-report"}'
 ```
+
+With server `2.24`, [save](/plugins/#save) [its text](https://raw.githubusercontent.com/buggregator/server/master/examples/plugins/agent-report.lua) as `agent-report`.
 
 ## Send
 
@@ -102,7 +64,7 @@ Put in `checks` only commands you really ran, with their real outcome. No passwo
 ## The card
 
 A yellow label `waits for you` when there is a question, else a green `done`. A red `a check failed` when one of the checks
-has `"ok": false`. Under it the result, the question, the files and the checks.
+has `"ok": false`; a check without `ok` is `not said`. Under it the result, the question, the files and the checks.
 
 <img src="/images/plugins/agent-report.webp" alt="A card of an agent's report with a question for the person" width="692" height="488" loading="lazy">
 
