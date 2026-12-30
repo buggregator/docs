@@ -1,5 +1,5 @@
 ---
-llms_description: "Logs screen (/logs, menu «Logs»), since server 2.14.0 for Monolog; since 2.21.0 one stream of Monolog records, Sentry logs and OpenTelemetry (OTLP) logs. Screen: search (every word, any order; «quoted» = one phrase; in the message and in values of context/extra/attributes, not keys; case-insensitive for Latin letters only), Source filter (Monolog, Sentry, OpenTelemetry, with counts), level chips trace/debug/info/warn/error/fatal with counts (Monolog WARNING→warn, NOTICE→info, CRITICAL/ALERT/EMERGENCY→fatal; old level names in links still work), one Channel / service picker, period (default 1h), chart error vs other, live, row shows time, level, source, channel or service, message; since 2.23.0 pause = key p or the last item of the menu (/config/navigation); «trace →» only for a stored trace; details: context/extra or attributes, «All lines of this request», Copy line. URL: ?q=&source=&level=&channel=&service=&window=&trace=. API: GET /api/logs (source, level comma lists, else 400; channel, service, trace_id, span_id — drops Monolog, search (same as the screen), project, from/to/window, page, limit 100 max 500) → {data:[{source,id,level,level_name,body,channel,service_name,trace_id,span_id,timestamp,project,attributes}],meta}; GET /api/logs/facets → {source,level,channel,service} counts, a facet ignores its own filter; GET /api/logs/histogram?bucket=60 → {bucket,data:[{t,total,error}]}, empty buckets left out, at most 1440. Live: Monolog as event.received, Sentry/OTel as sentry.stored kinds [log]. Monolog trace id from extra.trace_id or context.trace_id. MCP logs_list (since 2.21.0, read-only): the same stream and filters, search, window 15m/1h/24h/7d, limit 50 max 200, newest first, total. Old Monolog-only API /api/events/preview?type=monolog&q= (every word, also channel and context/extra keys, first 4 KB) still works; MCP events_list query + trace (Monolog only)."
+llms_description: "Logs screen (/logs, menu «Logs»), since server 2.14.0 for Monolog; since 2.21.0 one stream of Monolog records, Sentry logs and OpenTelemetry (OTLP) logs. Screen: search (every word, any order; «quoted» = one phrase; in the message and in values of context/extra/attributes, not keys; case-insensitive for Latin letters only), Source filter (Monolog, Sentry, OpenTelemetry, with counts), level chips trace/debug/info/warn/error/fatal with counts (Monolog WARNING→warn, NOTICE→info, CRITICAL/ALERT/EMERGENCY→fatal; old level names in links still work), one Channel / service picker, period (default 1h), chart error vs other, live, row shows time, level, source, channel or service, message; since 2.23.0 pause = key p or the last item of the menu (/config/navigation); «trace →» only for a stored trace; details: context/extra or attributes, «All lines of this request», Copy line. URL: ?q=&source=&level=&channel=&service=&window=&trace=. API: GET /api/logs (source, level comma lists, else 400; channel, service, trace_id, span_id — drops Monolog, search (same as the screen), project, from/to/window, page, limit 100 max 500) → {data:[{source,id,level,level_name,body,channel,service_name,trace_id,span_id,timestamp,project,attributes}],meta}; GET /api/logs/facets → {source,level,channel,service} counts, a facet ignores its own filter; GET /api/logs/histogram?bucket=60 → {bucket,data:[{t,total,error}]}, empty buckets left out, at most 1440. Live: Monolog as event.received, Sentry/OTel as sentry.stored kinds [log]. Monolog trace id from extra.trace_id or context.trace_id. Since 2.25.0 /api/logs also takes since=<cursor>, order=oldest (go on with meta.cursor while meta.has_more), match (regular expression, not with search), lines have time (unix seconds); GET /api/logs/wait: the same filters without the page, timeout 15s max 60s, count 1-100, 408 when nothing came. MCP logs_list (since 2.21.0, read-only): the same stream and filters, search, window 15m/1h/24h/7d, limit 50 max 200, newest first, total. Old Monolog-only API /api/events/preview?type=monolog&q= (every word, also channel and context/extra keys, first 4 KB) still works; MCP events_list query + trace (Monolog only)."
 ---
 
 # Logs Screen
@@ -109,12 +109,16 @@ curl 'http://127.0.0.1:8000/api/logs/histogram?bucket=60&window=1h'
 | `search` | words that must all occur, in the message or in a value of `context`, `extra` or the attributes; `"quoted text"` is one phrase; case-insensitive for Latin letters |
 | `project`, `from`, `to`, `window` | project and time, as elsewhere |
 | `page`, `limit` | paging; `limit` is 100 by default, at most 500 (`/api/logs` only) |
+| `match` | since 2.25.0: a regular expression over the texts `search` reads, in any case; not together with `search` (`/api/logs` only) |
+| `since` | since 2.25.0: only lines that came after this [cursor](/guides/testing#the-cursor) or time (`/api/logs` only) |
+| `order` | since 2.25.0: `oldest` lists the lines after `since` in the order they came, without `page` (`/api/logs` only) |
 
 All three endpoints take the same filters.
 
 - `/api/logs` returns `data` (newest first) and `meta` (`total`, `page`, `limit`). Each line has `source`, `level`,
   `level_name` (as sent), `body`, `channel`, `service_name`, `trace_id`, `span_id`, `timestamp` and `attributes`.
-  A Monolog line has `{context, extra}` in `attributes`.
+  A Monolog line has `{context, extra}` in `attributes`. Since 2.25.0 a line also has `time`, the same moment as
+  `timestamp` in unix seconds, and `meta` has `cursor` and `has_more`.
 - `/api/logs/facets` counts each facet without its own filter. So with `level=error`, the other levels still show
   their counts.
 - `/api/logs/histogram` leaves out empty buckets; `error` counts `error` and `fatal`. It has at most 1,440 bars: for
@@ -122,6 +126,24 @@ All three endpoints take the same filters.
 
 New lines over the WebSocket: a Monolog record comes as `event.received`; Sentry and OpenTelemetry logs come as a
 `sentry.stored` notice with `"kinds": ["log"]`. Fetch the stream again then.
+
+### Wait for a line
+
+Since server `2.25.0`, `GET /api/logs/wait` holds the request until a line comes. It takes the filters of `/api/logs`,
+without the page:
+
+```bash
+CURSOR=$(curl -s http://127.0.0.1:8000/api/events/cursor | jq -r .cursor)
+
+# now your app does its work
+
+curl -G http://127.0.0.1:8000/api/logs/wait --data-urlencode "since=$CURSOR" \
+  -d level=error --data-urlencode 'match=payment.*not saved'
+```
+
+The answer is the line, or `408` when the time is up (`timeout`, 15 seconds by default, at most 60). With `count=2` it waits
+for two lines and answers `{"data": […]}`. Without `since`, a stored line that matches comes back at once. More:
+[End-to-End Testing](/guides/testing#wait-for-a-trace-or-a-log-line).
 
 ### The Monolog-only API
 

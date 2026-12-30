@@ -98,6 +98,8 @@ curl 'http://127.0.0.1:8000/api/events?tag=feature:checkout'
 - `not.` before any parameter hides the matching events. Events that do not have that field at all stay in the feed.
   For example, `not.host=ci-runner-3` keeps Monolog logs without a host.
 - Filters work together with `type` and `project`, for example `?type=sentry&host=web-1`.
+- Since server `2.25.0` `GET /api/events` can also look into the event: by the recipient of a mail, by words or by a
+  regular expression. See [Find events by what is in them](/api#find-events-by-what-is-in-them).
 
 ### List the values
 
