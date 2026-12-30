@@ -136,8 +136,8 @@ go run gotest.tools/gotestsum@latest --junitfile report.xml
 curl --data-binary @report.xml http://127.0.0.1:8000/reports/shop
 ```
 
-A test with subtests is not counted itself, so one broken subtest is one failure on the card. With server `2.24` it is two, as Go
-counts.
+The top test of subtests is not counted itself, so a broken subtest is one failure on the card. A group of subtests inside it is
+counted when it passed or printed something. With server `2.24` every level is counted, as Go does.
 
 **Linter** golangci-lint, version 2:
 
