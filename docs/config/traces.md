@@ -1,5 +1,5 @@
 ---
-llms_description: "Traces section (/traces, menu «Traces»), since server 2.21.0: one list of traces from the Sentry SDK and OpenTelemetry (OTLP); trace page stays /sentry/traces/<id>. Filters in the URL (UI: Source, Status «Failed» = errors=1, Slower than, Service, Sort, Period): source=sentry|otel, q (route or transaction name), slower=100|500|1000|2000 ms, errors=1, sort=duration, service (the period is not in the URL). Views List | Map (service map). A row since 2.24.0: time, request, services, spans, duration, failed. Pause = key p or the last item of the menu (since 2.23.0, /config/navigation). One summary everywhere (list, trace page, exception header, MCP): span_count = spans + the root transaction; error_count = failed spans/transactions + exceptions + error/fatal logs of the trace; status error when error_count > 0. Waterfall axis runs to the latest span end, dashed mark «request ended at N ms», header Request 3.0 s. Trace views since 2.24.0: Request, Waterfall, Flame, Services (was Call graph), Sequence, Errors, Logs. Waterfall: click a row → span details (Overview, Attributes; OTel: Events, Links, Resource; self_time) with «Also about this span»: its errors, «N logs in this span» inline, Profile on the root. Event pages show «Same request» (tied by trace id) and «Around the same time» (a guess by time). API: GET /api/traces (= /api/sentry/traces; + has_errors=1, sort=recent|duration, page, limit 50 max 500; row status is now the summary status, the root's own status is root_status), GET /api/traces/{id} (+ summary), GET /api/traces/{id}/related (exceptions + logs of all sources, at most 200, logs_total; project; span_id narrows only the logs). List Duration (duration_ms) = the whole trace, first start to last span end; min_duration, «Slower than» and sort=duration go by the root transaction's duration, which can be shorter, GET /api/traces/known?ids= (max 200). Since 2.24.0: GET /api/traces?ids=a,b (rows of up to 100 given traces) and GET /api/related?uuid=|trace_id= (everything of one request: items tied by an id, nearby = only close in time to the start or the end of one of items and not from another host; each item has host when known; other_hosts, other_traces = left out; project, window_sec 2 max 300, limit 100 max 300). MCP traces_list / trace_get (aliases of sentry_traces_list / sentry_trace_get)."
+llms_description: "Traces section (/traces, menu «Traces»), since server 2.21.0: one list of traces from the Sentry SDK and OpenTelemetry (OTLP); trace page stays /sentry/traces/<id>. Filters in the URL (UI: Source, Status «Failed» = errors=1, Slower than, Service, Sort, Period): source=sentry|otel, q (route or transaction name), slower=100|500|1000|2000 ms, errors=1, sort=duration, service (the period is not in the URL). Views List | Map (service map). A row since 2.24.0: time, request, services, spans, duration, failed. Pause = key p or the last item of the menu (since 2.23.0, /config/navigation). One summary everywhere (list, trace page, exception header, MCP): span_count = spans + the root transaction; error_count = failed spans/transactions + exceptions + error/fatal logs of the trace; status error when error_count > 0. Waterfall axis runs to the latest span end, dashed mark «request ended at N ms», header Request 3.0 s. Trace views since 2.24.0: Request, Waterfall, Flame, Services (was Call graph), Sequence, Errors, Logs. Waterfall: click a row → span details (Overview, Attributes; OTel: Events, Links, Resource; self_time) with «Also about this span»: its errors, «N logs in this span» inline, Profile on the root. Event pages show «Same request» (tied by trace id) and «Around the same time» (a guess by time). API: GET /api/traces (= /api/sentry/traces; + has_errors=1, sort=recent|duration, page, limit 50 max 500; row status is now the summary status, the root's own status is root_status), GET /api/traces/{id} (+ summary), GET /api/traces/{id}/related (exceptions + logs of all sources, at most 200, logs_total; project; span_id narrows only the logs). List Duration (duration_ms) = the whole trace, first start to last span end; min_duration, «Slower than» and sort=duration go by the root transaction's duration, which can be shorter, GET /api/traces/known?ids= (max 200). Since 2.24.0: GET /api/traces?ids=a,b (rows of up to 100 given traces) and GET /api/related?uuid=|trace_id= (everything of one request: items tied by an id, nearby = only close in time to the start or the end of one of items and not from another host; each item has host when known; other_hosts, other_traces = left out; project, window_sec 2 max 300, limit 100 max 300). Since 2.25.0: since=<cursor> on /api/traces; GET /api/traces/wait (filters of the list, timeout, count); GET /api/traces/find (since, trace_id, project, service, source, name = whole root name with *, has_errors, n_plus_one, has_root, min_duration_ms, min_spans, spans = JSON {op,description,service_name,source,peer_type,is_error,attributes}, search, regex, from, to = time of the last change, order oldest|newest, limit 20 max 100; go on with meta.cursor while meta.has_more) and /api/traces/find/wait (without since only changes from now on); GET /api/traces/{id}/text (max_length 50000) and /spans (max_spans 300 max 2000), also without a root. MCP traces_list / trace_get (aliases of sentry_traces_list / sentry_trace_get)."
 ---
 
 # Traces
@@ -176,6 +176,90 @@ Each row and each `summary` has `span_count`, `error_count`, `failed_spans`, `ex
 In a list row, `status` is now the summary status (`error` when the trace has errors). The root transaction's own
 status moved to `root_status`.
 :::
+
+Since server 2.25.0, `/api/traces` takes `since` with a [cursor](/guides/testing#the-cursor): only traces that got a span, a
+transaction or an error after it. `GET /api/traces/wait` waits for such a trace. It takes the filters of the list, without
+its page and sort, and `timeout` and `count` as [the wait for events](/guides/testing#wait-for-an-event).
+
+### Find traces
+
+Since server 2.25.0. `GET /api/traces/find` looks deeper than the list: into the spans, for repeated queries, and at traces
+whose root transaction has not arrived. Example: every checkout that asked MySQL:
+
+```bash
+curl -G http://127.0.0.1:8000/api/traces/find \
+  --data-urlencode "name=POST /checkout*" \
+  --data-urlencode 'spans={"op":"db*","attributes":{"db.system":"mysql"}}'
+```
+
+```json
+{
+  "data": [
+    {
+      "trace_id": "5b8efff798038103d269b633813fc60c",
+      "transaction_name": "POST /checkout",
+      "status": "error",
+      "duration_ms": 600,
+      "services": ["shop"],
+      "span_count": 7,
+      "error_count": 2,
+      "n_plus_one_count": 1,
+      "…": "…"
+    }
+  ],
+  "meta": {"cursor": "2026-12-30T20:53:44.336685Z~ef653367.9.9.9", "has_more": false}
+}
+```
+
+| Parameter | What it does |
+|---|---|
+| `since` | Only traces that changed after this cursor or time |
+| `trace_id`, `project` | Exact. Repeated: any of them |
+| `service` | A service that took part, `*` for any characters. Repeated: any of them |
+| `source` | `sentry` or `otel` |
+| `name` | The whole name of the root transaction, in any case, `*` for any characters. On `/api/traces` it is a part of the name |
+| `has_errors`, `n_plus_one` | `true`: only traces with errors, only traces with a repeated query |
+| `has_root` | `true`: the root transaction has arrived. `false`: not yet |
+| `min_duration_ms`, `min_spans` | The whole trace took at least this long, has at least this many spans |
+| `spans` | JSON, an object or a list of them. Each object must fit one span of the trace: `op`, `description`, `service_name`, `source`, `peer_type`, `is_error`, `attributes` |
+| `search` | Words in the names, status messages, attributes and events of the spans. With `regex=true` it is a regular expression |
+| `from`, `to` | When the trace last changed: unix seconds, ISO 8601, or back from now (`5m`, `1w`). `to=2026-12-31` takes in the whole day, in UTC |
+| `order`, `limit` | `oldest` (the default) starts with the trace that changed least recently, `newest` with the latest. `limit` is 20, at most 100 |
+
+While `meta.has_more` is `true`, pass `meta.cursor` as the next `since`. One call looks for up to 5 seconds. So on a large
+database `has_more` can come with few rows, or with none: go on the same way.
+
+`GET /api/traces/find/wait` takes the same filters, without `order` and `limit`, and waits until `count` traces fit (1 by
+default). Without `since` it sees only what changes from now on. `/api/traces/wait` without `since` answers with a stored
+trace at once.
+
+### Read one trace
+
+Since server 2.25.0, for a trace with or without a root transaction:
+
+```bash
+# text to read: repeated queries, errors, then the tree of spans
+curl http://127.0.0.1:8000/api/traces/5b8efff798038103d269b633813fc60c/text
+
+# an object for code, with a flat list of spans
+curl http://127.0.0.1:8000/api/traces/5b8efff798038103d269b633813fc60c/spans
+```
+
+The text starts with what matters most:
+
+```text
+trace 5b8efff798038103d269b633813fc60c, 7 spans, service shop, source otel, project default, status error, updated at 2026-12-30T20:53:43.261Z
+
+findings, the heaviest first:
+- n_plus_one: 6 spans, 120.00 ms in total, in transaction "POST /checkout", from /app/Cart.php:42, first id:0000000000000001
+  SELECT * FROM items WHERE id = ?
+
+errors, the newest first:
+- RuntimeException: Payment failed, event a4368d5df88c44759c8311e6aee2eb80
+```
+
+`/text` is cut after 50,000 characters (`max_length`). `/spans` gives the 300 earliest spans (`max_spans`, at most 2000), and
+`spans_omitted` says when there were more. Both take `project`.
 
 ### Everything about one request
 
