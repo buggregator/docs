@@ -78,7 +78,7 @@ The device, where it is, and the battery: red below 20 %.
 ## Change it
 
 Give your agent the description of the protocol and one message in hex: «Write a Buggregator plugin for this protocol, read
-https://docs.buggregator.dev/plugins/for-agents.md». By hand:
+<https://docs.buggregator.dev/plugins/for-agents.md>». By hand:
 
 1. **Where a message ends.** Set [`message`](/config/plugin-ports#listen-the-port-and-the-messages): a length, a line, or a function
    of your own.
