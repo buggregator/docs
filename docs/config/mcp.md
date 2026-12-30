@@ -240,7 +240,7 @@ the [Xdebug proxy](#xdebug) on and 68 with `xdebug.allow_eval` too.
 | `events_list` | List events with optional filtering by type and project. Returns metadata (uuid, type, timestamp, project) without payloads. Supports `limit` parameter (default 20, max 100). |
 | `events_facets` | List the values events can be filtered by (machines, environments, users, channels, levels, releases, tags) with counts. `events_list` takes them as `host`, `env`, `user`, `channel`, `level`, `release`, `tag`, `trace` and `exclude_host`: see [Feed Filters](./feed-filters.md). |
 | `event_get` | Get a complete event by UUID, including the full payload. |
-| `event_delete` | Delete an event by UUID. Removed in [read-only mode](#read-only-mode). |
+| `event_delete` | Delete an event by UUID. Since server 2.24.0 an unknown UUID is an error, `event not found: <uuid>`, and a deleted event leaves the open pages at once. Removed in [read-only mode](#read-only-mode). |
 
 ### Sentry
 

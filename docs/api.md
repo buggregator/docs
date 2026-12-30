@@ -68,6 +68,9 @@ Since server 2.11.0, a body that is not valid JSON, or a field of the wrong type
 nothing. In 2.10.0 and older the same
 mistake deletes **every** event: e.g. `{"type": smtp}` (no quotes) clears all types.
 
+`DELETE /api/event/{uuid}` deletes one event. Since 2.24.0 it answers `404` when there is no such event; older
+versions answered `200`.
+
 ### Wait for an email
 
 ```bash
