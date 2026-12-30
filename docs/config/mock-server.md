@@ -1,5 +1,5 @@
 ---
-llms_description: "Forwarding (since 2.20.0): a buggregator.yaml rule with proxy_to (http/https URL, no credentials/query/fragment) sends the request on instead of answering: path after /mock appended to proxy_to, query kept; method/path/project/conditions/delay apply, status/headers/body ignored, no template; client headers incl. Authorization passed, X-Buggregator-* and Basic Auth mock:/http-dump: removed, X-Forwarded-For/Host/Proto added; answer streamed back (SSE ok), redirects not followed, CSP sandbox + nosniff kept, Set-Cookie scoped to /mock; capture adds mock.forwarded {url,status,duration_ms,error} and response like HTTP proxy dumps. Errors: 502 unreachable/refused/30s header timeout, 508 loop, 413 body over 10 MB. mocks_proxy_to (env MOCKS_PROXY_TO, flag --mocks-proxy-to): any (default) | public | off (proxy_to rules skipped at startup); unknown = public; cloud metadata/link-local always refused, HTTP_PROXY ignored. UI/REST refuse proxy_to with 422, MCP tools with an error. Captured answer first 512 KB. Path escapes reach the API as sent (/mock/files/a%2Fb → /files/a%2Fb, since 2.21.0; 2.20.0 decoded %2F to /); rules match the decoded path. Mock server (since v2.6.0): requests to http://host:8000/mock/<path> get the response of the first enabled matching rule (method + path -> status, headers, body, delay). Path forms: exact, {param} for one segment, trailing * for the rest. Rules from buggregator.yaml (mocks:) come first and are read-only; rules from the UI or REST API /api/mocks follow by position. Every mock request is captured as an http-dump event with a payload.mock field (matched, rule_id, status, headers, body, near). Unmatched: 404 JSON. Project via X-Buggregator-Project or Basic Auth mock:<project>. Limits: status 100-599, delay up to 30s, body up to 1 MB. Up to 500 stored rules per project. OpenAPI 3.0/3.1 import: POST /api/mocks/import/openapi {spec|url, project, group (default openapi:<info.title>), base_path} -> {group, title, rules, skipped}; one rule per operation (lowest 2xx, spec example as is or a template from the schema); re-import replaces the group; DELETE /api/mocks/groups/{group}; config mocks_openapi: (file, project, group, base_path), read-only; MCP mock_import_openapi, mock_group_delete. Dynamic responses: template: true and seed, see /config/mock-templates. Request conditions (since 2.16.0): rule field conditions [{in: header|body, name, op: equals (default)|not_equals|exists|not_exists, value}], all must hold besides method/path/project, a failing rule is skipped and the next tried (put specific rules above general ones); header names any case, values exact; body path a.b, items.0.id, items.*.id (any item), $.a.b and a[0] accepted; body value compared by type (string as is, number numerically, big ints exact, true/false, null, object/list as JSON); missing field or non-JSON body: equals/exists fail, not_equals/not_exists hold; max 20 conditions, name 512 B, value 4 KB, body first 1 MB; no regex, no form fields. PUT without conditions keeps them, [] clears; 422 errors.conditions.N. near[].reason conditions with detail (e.g. header Authorization equals, no value). Preview answers failed_condition."
+llms_description: "Forwarding (since 2.20.0): a buggregator.yaml rule with proxy_to (http/https URL, no credentials/query/fragment) sends the request on instead of answering: path after /mock appended to proxy_to, query kept; method/path/project/conditions/delay apply, status/headers/body ignored, no template; client headers incl. Authorization passed, X-Buggregator-* and Basic Auth mock:/http-dump: removed, X-Forwarded-For/Host/Proto added; answer streamed back (SSE ok), redirects not followed, CSP sandbox + nosniff kept, Set-Cookie scoped to /mock; capture adds mock.forwarded {url,status,duration_ms,error} and response like HTTP proxy dumps. Errors: 502 unreachable/refused/30s header timeout, 508 loop, 413 body over 10 MB. mocks_proxy_to (env MOCKS_PROXY_TO, flag --mocks-proxy-to): any (default) | public | off (proxy_to rules skipped at startup); unknown = public; cloud metadata/link-local always refused, HTTP_PROXY ignored. UI/REST refuse proxy_to with 422, MCP tools with an error. Captured answer first 512 KB. Path escapes reach the API as sent (/mock/files/a%2Fb → /files/a%2Fb, since 2.21.0; 2.20.0 decoded %2F to /); rules match the decoded path. Mock server (since v2.6.0): requests to http://host:8000/mock/<path> get the response of the first enabled matching rule (method + path -> status, headers, body, delay). Path forms: exact, {param} for one segment, trailing * for the rest. Rules from buggregator.yaml (mocks:) come first and are read-only; rules from the UI or REST API /api/mocks follow by position. Every mock request is captured as an http-dump event with a payload.mock field (matched, rule_id, status, headers, body, near). Unmatched: 404 JSON. Project via X-Buggregator-Project or Basic Auth mock:<project>. Limits: status 100-599, delay up to 30s, body up to 1 MB. Up to 500 stored rules per project. OpenAPI 3.0/3.1 import: POST /api/mocks/import/openapi {spec|url, project, group (default openapi:<info.title>), base_path} -> {group, title, rules, skipped}; one rule per operation (lowest 2xx, spec example as is or a template from the schema); re-import replaces the group; DELETE /api/mocks/groups/{group}; config mocks_openapi: (file, project, group, base_path), read-only; MCP mock_import_openapi, mock_group_delete. Dynamic responses: template: true and seed, see /config/mock-templates. Request conditions (since 2.16.0): rule field conditions [{in: header|body|form, name, op: equals (default)|not_equals|exists|not_exists, value}], all must hold besides method/path/project, a failing rule is skipped and the next tried (put specific rules above general ones); header names any case, values exact; body path a.b, items.0.id, items.*.id (any item), $.a.b and a[0] accepted; body value compared by type (string as is, number numerically, big ints exact, true/false, null, object/list as JSON); missing field or non-JSON body: equals/exists fail, not_equals/not_exists hold; max 20 conditions, name 512 B, value 4 KB, body first 1 MB; no regex. in: form (since 2.24.0) reads an application/x-www-form-urlencoded body (no Content-Type = read as a form; multipart/form-data and JSON are not): name is the decoded key as sent, case-sensitive, brackets kept (email, metadata[order_id], expand[0]; no dot paths, no *), value is exact text after decoding (1001 is not 1001.0), a repeated key equals if any value does; in YAML flow style quote a name with brackets. PUT without conditions keeps them, [] clears; 422 errors.conditions.N. near[].reason conditions with detail (e.g. header Authorization equals, no value). Preview answers failed_condition."
 ---
 
 # Mock Server — Fake API Responses
@@ -57,7 +57,7 @@ A rule matches when all of these fit:
 | **Path** | see the path forms below |
 | **Project** | empty means every project; otherwise it must be the request's project |
 | **Enabled** | a disabled rule never answers |
-| **Conditions** | optional; every condition on request headers and JSON body fields must hold, see [Request conditions](#request-conditions) |
+| **Conditions** | optional; every condition on request headers, JSON body fields and form fields must hold, see [Request conditions](#request-conditions) |
 
 ### Path forms
 
@@ -72,7 +72,8 @@ A rule matches when all of these fit:
 
 ### Request conditions
 
-Since server v2.16.0. A rule can also check request headers and JSON body fields. One path can then give different
+Since server v2.16.0. A rule can also check request headers and JSON body fields, and since v2.24.0
+[form fields](#form-fields). One path can then give different
 answers. Example: `POST /payments` answers `200` for a good card and `402` for any other card.
 
 ```yaml
@@ -110,15 +111,15 @@ Each condition has four fields:
 
 | Field | Values |
 |-------|--------|
-| `in` | `header` or `body` |
-| `name` | a header name, or a path to a JSON body field |
+| `in` | `header`, `body` or, since v2.24.0, `form` |
+| `name` | a header name, a path to a JSON body field, or the name of a form field |
 | `op` | `equals` (the default), `not_equals`, `exists`, `not_exists` |
 | `value` | text to compare with; not used by `exists` and `not_exists` |
 
 **Headers.** Header names ignore case: `authorization` checks `Authorization`. The value is compared exactly, case
 included. When a header comes several times, `equals` holds if any of its values is equal.
 
-**Body fields.** The body must be JSON. Write the path with dots:
+**Body fields.** The body must be JSON (for `a=1&b=2`, see [Form fields](#form-fields)). Write the path with dots:
 
 | Path | Reads |
 |------|-------|
@@ -138,18 +139,75 @@ A body field is compared by its type in the request:
 | `null` | `null` |
 | object or list | the same JSON, e.g. `{"a": 1}`; key order does not matter |
 
-**A missing field never equals.** If the header or the field is not in the request (or the body is not JSON),
+**A missing field never equals.** If the header or the field is not in the request (or the body is not JSON, or not a
+form for `in: form`),
 `equals` and `exists` fail, and `not_equals` and `not_exists` hold. Example: `card.token` `not_equals` `tok_ok`
 holds for a request with no card at all.
 
 Rules without conditions work as before.
 
 Limits: at most 20 conditions per rule, a `name` up to 512 bytes, a `value` up to 4 KB. The body is read up to
-its first 1 MB. Comparisons are exact text or JSON values only: no patterns and no form fields (`a=1&b=2`).
+its first 1 MB. Comparisons are exact text or JSON values only: no patterns.
 
-In the UI, the rule form has a **Conditions** block: **+ Add condition**, then pick **Header** or **Body field**,
-the name, and **equals**, **does not equal**, **is present** or **is missing**. In the rule list, a rule with
+In the UI, the rule form has a **Conditions** block: **+ Add condition**, then pick **Header**, **Body field** or
+**Form field**, the name, and **equals**, **does not equal**, **is present** or **is missing**. In the rule list, a rule with
 conditions shows a tag like `+2 conditions`.
+
+### Form fields
+
+Since server v2.24.0. Some APIs take a form (`application/x-www-form-urlencoded`), not JSON. Stripe is one: its SDK
+sends `email=jane.doe%40example.com&metadata[order_id]=1001`. Use `in: form` to check such fields.
+
+Example: `POST /v1/customers` answers with a customer for the right email and order, and with an error when the email
+is missing.
+
+::: v-pre
+
+```yaml
+mocks:
+  - name: customer created
+    method: POST
+    path: /v1/customers
+    conditions:
+      - { in: form, name: email, op: equals, value: jane.doe@example.com }
+      - { in: form, name: 'metadata[order_id]', op: equals, value: '1001' }
+    status: 200
+    headers: { Content-Type: application/json }
+    template: true
+    body: '{"id": "cus_123", "email": {{ form "email" | json }}}'
+  - name: email is missing
+    method: POST
+    path: /v1/customers
+    conditions:
+      - { in: form, name: email, op: not_exists }
+    status: 400
+    headers: { Content-Type: application/json }
+    body: '{"error": {"message": "Missing required param: email."}}'
+```
+
+```bash
+curl http://127.0.0.1:8000/mock/v1/customers -d email=jane.doe@example.com -d 'metadata[order_id]=1001'
+# {"id": "cus_123", "email": "jane.doe@example.com"}  (200)
+
+curl http://127.0.0.1:8000/mock/v1/customers -d name=Jane
+# {"error": {"message": "Missing required param: email."}}  (400)
+```
+
+The answer copies the email from the request with the [template helper `form`](/config/mock-templates#values-from-a-form).
+
+:::
+
+- **Name**: the field's name as the client sends it, brackets included: `email`, `metadata[order_id]`, `expand[0]`.
+  Upper and lower case differ. Dot paths and `*` do not work here. `metadata%5Border_id%5D` in the request is the same
+  name as `metadata[order_id]`.
+- **Quotes in YAML**: inside `{ … }`, put a name with brackets in quotes, as above. Without them the file is not valid YAML.
+- **Value**: compared as text, exactly, after decoding. `Jane+Doe` and `Jane%20Doe` are both `Jane Doe`. `1001` does not
+  equal `1001.0`.
+- **A field sent several times**: `equals` holds if any of its values is equal; `not_equals` holds only if none is.
+- **Which requests**: `Content-Type: application/x-www-form-urlencoded`, or no `Content-Type` at all. With any
+  other type, e.g. `multipart/form-data` or JSON, every form field counts as missing.
+
+When such a rule almost matched, the request details name the condition that failed, e.g. `form email equals`.
 
 ### No rule matched
 
