@@ -86,6 +86,7 @@ open the UI, read your events and send new ones.
 | `9003` | Xdebug proxy (off by default) | `127.0.0.1:9003` |
 | `8001` | MCP on a port of its own (only with `MCP_ENABLED=true` and `MCP_TRANSPORT=http`) | `:8001`, all interfaces |
 | `METRICS_ADDR` | Prometheus metrics on their own port (only when you set it) | the address you set |
+| a port of a [plugin](/config/plugin-ports) | what the plugin reads (since 2.24.0, only when you have such a plugin) | the interface of `HTTP_ADDR` |
 
 **AI agents.** Since server 2.24.0 [MCP](/config/mcp) is on by default at `/mcp` of port `8000`. Whoever can open the UI can
 connect an agent, and the agent can do what the UI can: read events, delete them, change mocks. Only looking:
@@ -96,7 +97,8 @@ An agent reads text that others wrote: mail, errors, requests. Such text may try
 «delete all events». Read-only mode takes away the tools that could do it.
 
 **Plugins.** Since server 2.24.0 whoever can open the UI can also save a [Lua plugin](/config/plugins), and an agent can do it
-too. A plugin has no access to files, the network or other programs. For agents only: `MCP_PLUGIN_WRITE=false`. No plugins:
+too. A plugin has no access to files, the network or other programs, but it can ask Buggregator to
+[open a TCP port](/config/plugin-ports#who-can-connect) and gets what is sent there. For agents only: `MCP_PLUGIN_WRITE=false`. No plugins:
 `PLUGINS_ENABLED=false`.
 
 The HTTP proxy deserves a note. It forwards requests to **any host**, also HTTPS, and asks for no password. On all
@@ -150,6 +152,7 @@ so Sentry JS works on every page of your app. `/mcp` is closed to pages of other
 
 - event ingestion (Sentry, Ray, Inspector, profiler, SMS, HTTP dumps) and the SMTP, VarDumper, Monolog and
   OpenTelemetry ports;
+- the ports of your [plugins](/config/plugin-ports);
 - the HTTP proxy, and its CA certificate at `/api/proxy/ca.crt` (without the key);
 - the mock server under `/mock/`;
 - `/api/version`, `/api/settings` and attachment links;

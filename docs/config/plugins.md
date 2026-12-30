@@ -1,5 +1,5 @@
 ---
-llms_description: "Lua plugins, since server 2.24.0, on by default: one file <name>.lua turns JSON no built-in module knows (a webhook of Stripe, Grafana, GitHub, your own service) into an event card, event type plugin. File returns { api = 1 (required), takes = { method, path (as in mock rules: {name}, trailing *), headers = {name = true|exact}, body = {[\"a.b\"] = true|exact text, number, false} }, match = function(req) → boolean (optional), parse = function(req) → { title, labels, blocks } (required) }; takes with at least one key, or match, or both; prefer takes. req: method, path, query, headers (small letters), project, body (null = nil, whole numbers over 64 bits = text). Helpers: string, table, math, utf8, json.encode, json.decode; no files, network, os, io, require, load, debug, print; nothing kept between events. Blocks: text, labels, keyvalue, table, code; colors gray, blue, green, yellow, red. Agent over MCP (/mcp): plugins_list, plugin_get, plugin_try (dry run on a caught event, nothing stored), plugin_save, plugin_switch (last two off with MCP_PLUGIN_WRITE=false or MCP_READ_ONLY=true). REST: GET /api/plugins, GET/DELETE /api/plugins/{name}, POST /api/plugins {name, source, overwrite}, POST /api/plugins/{name}/on|off, POST /api/plugins/try {source|name, event}. Folder: PLUGINS_DIR / plugins.dir, empty = plugins next to the database file, else the user's settings folder; in Docker without a volume lost with the container: -v ./plugins:/plugins -e PLUGINS_DIR=/plugins. PLUGINS_ENABLED=false turns off. A saved file works from the next request, no restart. A failed plugin loses nothing: the request stays an http-dump with plugin_error {plugin, message}. Limits: body 1 MB, 500 ms per event, 128 MB memory, title 300 chars, 20 labels of 100, 50 blocks, 500 rows, 20 columns, 512 KB text. Time, memory or crash failures in a row pause the plugin 5 s, 30 s, 2 min, 10 min, the fifth stops it. Only POST/PUT requests without a named type (http-dump@host is left alone). Examples: github.com/buggregator/server/tree/master/examples/plugins."
+llms_description: "Lua plugins, since server 2.24.0, on by default: one file <name>.lua turns JSON no built-in module knows (a webhook of Stripe, Grafana, GitHub, your own service) into an event card, event type plugin. File returns { api = 1 (required), takes = { method, path (as in mock rules: {name}, trailing *), headers = {name = true|exact}, body = {[\"a.b\"] = true|exact text, number, false} }, match = function(req) → boolean (optional), parse = function(req) → { title, labels, blocks } (required) }; takes with at least one key, or match, or both; prefer takes. req: method, path, query, headers (small letters), project, body (null = nil, whole numbers over 64 bits = text). Helpers: string, table, math, utf8, json.encode, json.decode; no files, network, os, io, require, load, debug, print; nothing kept between events. Blocks: text, labels, keyvalue, table, code; colors gray, blue, green, yellow, red. Agent over MCP (/mcp): plugins_list, plugin_get, plugin_try (dry run on a caught event, nothing stored), plugin_save, plugin_switch (last two off with MCP_PLUGIN_WRITE=false or MCP_READ_ONLY=true). REST: GET /api/plugins, GET/DELETE /api/plugins/{name}, POST /api/plugins {name, source, overwrite}, POST /api/plugins/{name}/on|off, POST /api/plugins/try {source|name, event}. Folder: PLUGINS_DIR / plugins.dir, empty = plugins next to the database file, else the user's settings folder; in Docker without a volume lost with the container: -v ./plugins:/plugins -e PLUGINS_DIR=/plugins. PLUGINS_ENABLED=false turns off. A saved file works from the next request, no restart. A failed plugin loses nothing: the request stays an http-dump with plugin_error {plugin, message}. Limits: body 1 MB, 500 ms per event, 128 MB memory, title 300 chars, 20 labels of 100, 50 blocks, 500 rows, 20 columns, 512 KB text. Time, memory or crash failures in a row pause the plugin 5 s, 30 s, 2 min, 10 min, the fifth stops it. Only POST/PUT requests without a named type (http-dump@host is left alone). Answer to the sender: reply = { status, headers, body } in the card (default 200, application/json). A plugin with a TCP port of its own (listen instead of takes/match; text or binary messages, replies): /config/plugin-ports. Examples: github.com/buggregator/server/tree/master/examples/plugins."
 ---
 
 # Plugins (Lua)
@@ -11,6 +11,8 @@ One plugin is one small file in [Lua](https://www.lua.org/), a simple scripting 
 [AI agent](#let-an-ai-agent-write-it) can write the plugin for you.
 
 Available since server `2.24.0`. There is nothing to turn on.
+
+The data does not come over HTTP? A plugin can have [a port of its own](/config/plugin-ports).
 
 ## Let an AI agent write it
 
@@ -95,7 +97,8 @@ It works from the next request, without a restart.
 
 Plugins for Stripe, Grafana alerts and GitHub Actions are in
 [`examples/plugins`](https://github.com/buggregator/server/tree/master/examples/plugins) of the server repository. Copy a
-file into your plugins folder. `send.sh` there sends a sample request for each.
+file into your plugins folder. `send.sh` there sends a sample request for each of the three. The folder also has two plugins
+[with a port](/config/plugin-ports#ready-examples): syslog and a small Redis.
 
 ## The plugin file
 
@@ -110,6 +113,8 @@ The file returns a table:
 | `takes` | this or `match` | Which requests are for this plugin |
 | `match` | this or `takes` | A function for what `takes` cannot say. It gets the request and returns `true` or `false` |
 | `parse` | yes | A function that gets the request and returns the card |
+
+A plugin with [a port of its own](/config/plugin-ports) has `listen` in place of `takes` and `match`.
 
 ### `takes`: which requests
 
@@ -181,6 +186,25 @@ To show a part of the JSON as it is:
 ```lua
 { type = "code", title = "Full order", language = "json", code = json.encode(req.body.order) }
 ```
+
+### Answer the sender
+
+The sender of a caught request gets `{"status":true}`. To answer something else, add `reply` to the card:
+
+```lua
+return {
+  title = "Order #" .. req.body.order.id,
+  reply = {
+    status = 201,
+    headers = { ["X-Order"] = "accepted" },
+    body = json.encode({ accepted = true }),
+  },
+}
+```
+
+All three are optional. `status` is 200 to 599, by default `200`. `body` is text, at most 1 MB. `Content-Type` is
+`application/json` unless you name another. `Set-Cookie`, `Content-Length`, `Transfer-Encoding` and `Connection` are not
+allowed. When the plugin fails, the sender gets `{"status":true}`.
 
 ## Where to see it
 
@@ -280,7 +304,8 @@ You can mount the folder read-only (`./plugins:/plugins:ro`). The plugins work, 
 Whoever can open the page can save a plugin, and so can their AI agent.
 
 A plugin cannot read files, use the network or start programs. Lua's `os`, `io`, `require`, `load`, `debug` and `print` are not
-there. It sees one request at a time and keeps nothing between requests.
+there. It sees one request at a time and keeps nothing between requests. A plugin can ask Buggregator to
+[open a port](/config/plugin-ports#who-can-connect) for it.
 
 | You want | Set |
 |----------|-----|
@@ -315,8 +340,8 @@ A plugin's process starts with the first request and ends after 5 minutes withou
 |------|--------------|
 | `plugins_list` | the plugins with their state, counters and last error |
 | `plugin_get` | one plugin with its text and earlier versions |
-| `plugin_try` | runs a plugin on a caught request and returns the card or the error. Stores nothing |
-| `plugin_save` | saves a plugin; it works from the next request |
+| `plugin_try` | runs a plugin on a caught request, or on [bytes for a port](/config/plugin-ports#try-it-before-you-save-it), and returns the card, the reply or the error. Stores nothing |
+| `plugin_save` | saves a plugin; it works from the next request, its port opens at once |
 | `plugin_switch` | turns a plugin on or off |
 
 The description of `plugin_try` holds the whole plugin format, so your agent needs no other instructions. No tool
@@ -326,12 +351,12 @@ deletes a plugin: do it on the page.
 
 | Call | What it does |
 |------|--------------|
-| `GET /api/plugins` | the list, the folder, and `kept`: `false` when the plugins go away with the container |
+| `GET /api/plugins` | the list, the folder, and `kept`: `false` when the plugins go away with the container. A plugin with a port has [`listen`](/config/plugin-ports#api) |
 | `GET /api/plugins/{name}` | one plugin with `source` and `versions`; `?version=<id>` for an earlier text |
 | `POST /api/plugins` | saves: `name`, `source`, `overwrite` |
 | `POST /api/plugins/{name}/on`, `…/off` | turns it on or off |
 | `DELETE /api/plugins/{name}` | deletes it; its text stays among the versions |
-| `POST /api/plugins/try` | runs a plugin on a caught request, stores nothing |
+| `POST /api/plugins/try` | runs a plugin on a caught request or on [bytes for a port](/config/plugin-ports#try-it-before-you-save-it), stores nothing |
 
 Save a file (with [jq](https://jqlang.org/)):
 

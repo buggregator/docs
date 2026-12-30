@@ -304,6 +304,9 @@ opens the UI. Details and a Docker Compose example: [Set the editor on the serve
 A taken `4317` or `4318` is a warning in the log, and the server starts without that port. A taken
 port of the other rows stops the start.
 
+A [plugin](/config/plugin-ports) can open a port of its own (since server 2.24.0). The plugin file names it, there is no
+variable. It listens on the interface of `HTTP_ADDR`.
+
 ### Xdebug Proxy
 
 Off by default. See [Xdebug](/config/xdebug).
