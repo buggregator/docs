@@ -20,7 +20,7 @@ reports](/config/test-reports).
 - A program in the same Docker network sends to `http://buggregator:8000`.
 - In CI, [let only the tests decide](/config/test-reports#in-ci) whether the job is green.
 
-The part «A result from code» sends a small JSON to the plugin `job`. [Save it](/plugins/job-result) first.
+The part «A result from code» sends a small JSON to the plugin `job`. [Turn it on](/plugins/job-result) first.
 
 ## PHP
 
@@ -136,7 +136,8 @@ go run gotest.tools/gotestsum@latest --junitfile report.xml
 curl --data-binary @report.xml http://127.0.0.1:8000/reports/shop
 ```
 
-When a subtest fails, Go counts its parent as failed too. So one broken subtest is two failures on the card.
+The top test of subtests is not counted itself, so a broken subtest is one failure on the card. A group of subtests inside it is
+counted when it passed or printed something. With server `2.24` every level is counted, as Go does.
 
 **Linter** golangci-lint, version 2:
 

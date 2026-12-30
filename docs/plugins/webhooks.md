@@ -1,12 +1,13 @@
 ---
-llms_description: "Webhook of a service Buggregator has no module for (GitLab, Shopify, a payment provider, your own service) as a card, server 2.24.0+: how to catch one request, let an AI agent write the plugin or copy gitlab.lua. Has the GitLab plugin in full (header X-Gitlab-Event; pipeline, merge_request, others by name), a sample to send, how to point the service here, limits (signature is not checked, tunnel for services on the internet), how to change it for another service."
+llms_description: "Webhook of a service Buggregator has no module for (Shopify, a payment provider, your own service) as a card: how to catch one request, let an AI agent write the plugin or start from gitlab.lua. GitLab itself: Ready plugin gitlab inside the server since 2.25.0: POST /api/plugins {\"example\":\"gitlab\"}; with 2.24 save its text from github.com/buggregator/server examples/plugins/gitlab.lua. It takes the header X-Gitlab-Event; pipeline, merge_request, issue, build in detail, others by name. Has a sample to send, how to point the service here, limits (signature is not checked, tunnel for services on the internet), how to change it for another service."
 ---
 
 # Webhooks of Any Service
 
 **Task:** a service sends webhooks to your app, a hundred lines of JSON each. You want to see what happened in one line.
 
-The example here is GitLab. For another service change three things: [what to take, the title and the rows](#change-it).
+The example here is GitLab, which is ready inside the server. For another service take its text and change three things:
+[what to take, the title and the rows](#change-it).
 
 ::: tip Ready ones
 Stripe, Grafana and GitHub Actions need no text: [turn them on](/config/plugins#ready-plugins). SMS providers such as Twilio
@@ -35,48 +36,15 @@ GitLab names the event in a header, `X-Gitlab-Event`. A pipeline, shortened:
 
 This sample follows the format in the GitLab documentation. It was not sent by a live GitLab.
 
-## The plugin
+## Turn it on
 
-[Save it](/plugins/#save) as `gitlab`:
+The plugin `gitlab` is inside the server since `2.25.0`. Press **Turn on** on the page **Plugins**, or run:
 
-```lua
--- gitlab.lua: GitLab webhooks. Pipelines and merge requests in detail, any other event by its name
-local colors = { success = "green", merged = "green", failed = "red", running = "blue", opened = "blue" }
-
-return {
-  api = 1,
-  takes = { method = "POST", headers = { ["x-gitlab-event"] = true }, body = { object_kind = true } },
-  parse = function(req)
-    local event, about = req.body, req.body.object_attributes or {}
-    local state = about.status or about.state
-
-    local title = req.headers["x-gitlab-event"]
-    if event.object_kind == "pipeline" then title = "Pipeline #" .. about.id .. ": " .. (state or "?") end
-    if event.object_kind == "merge_request" then title = "Merge request !" .. about.iid .. ": " .. about.title end
-
-    local blocks = { { type = "keyvalue", items = {
-      { "Project", event.project and event.project.path_with_namespace },
-      { "Branch", about.ref or about.source_branch or event.ref },
-      { "Author", event.user and event.user.name or event.user_name },
-      { "Link", about.url },
-    } } }
-
-    if event.builds then
-      local rows = {}
-      for i, job in ipairs(event.builds) do
-        rows[i] = { job.stage, job.name, job.status, job.duration and string.format("%.0f s", job.duration) }
-      end
-      blocks[2] = { type = "table", title = "Jobs", columns = { "Stage", "Job", "Status", "Time" }, rows = rows }
-    else
-      blocks[2] = { type = "code", title = "Everything", language = "json", code = json.encode(event) }
-    end
-
-    local labels = { "gitlab" }
-    if state then labels[2] = { text = state, color = colors[state] or "gray" } end
-    return { title = title, labels = labels, blocks = blocks }
-  end,
-}
+```bash
+curl http://127.0.0.1:8000/api/plugins --json '{"example": "gitlab"}'
 ```
+
+With server `2.24`, [save](/plugins/#save) [its text](https://raw.githubusercontent.com/buggregator/server/master/examples/plugins/gitlab.lua) as `gitlab`.
 
 ## Send
 
@@ -95,7 +63,7 @@ Then give the service the address of Buggregator as the webhook URL. Any path wi
 ## The card
 
 The number of the pipeline and how it ended, a red or green label with its state, the project, the branch, the author, and a table of the jobs. A
-merge request has its title. Any other event has its name and the whole JSON.
+merge request or an issue has its title. Any other event has its name and the whole JSON.
 
 <img src="/images/plugins/webhook-gitlab.webp" alt="A card of a failed GitLab pipeline with its jobs" width="692" height="351" loading="lazy">
 
@@ -113,7 +81,7 @@ merge request has its title. Any other event has its name and the whole JSON.
 Easiest is to let your agent do it: send one webhook, open it, press **Make a card** and give the sentence to the agent.
 [The page for agents](/plugins/for-agents) has all it needs.
 
-By hand:
+By hand, starting from [the text for GitLab](https://raw.githubusercontent.com/buggregator/server/master/examples/plugins/gitlab.lua):
 
 1. **What to take.** Find what only this service sends: a header or a field. Shopify, for example, names the event in the header
    `X-Shopify-Topic`, so write `headers = { ["x-shopify-topic"] = true }`.

@@ -1,5 +1,5 @@
 ---
-llms_description: "Test coverage as a card: plugin text coverage.lua (Lua, server 2.24.0+) reads Cobertura XML at POST /coverage/<name>: total percent, files from the least covered, numbers of the lines no test ran. Has the plugin in full and commands for pytest-cov, PHPUnit, Vitest, Go and C#; limits."
+llms_description: "Test coverage as a card: Cobertura XML at POST /coverage/<name>: total percent, files from the least covered, numbers of the lines no test ran. Ready plugin coverage inside the server since 2.25.0: POST /api/plugins {\"example\":\"coverage\"}; with 2.24 save its text from github.com/buggregator/server examples/plugins/coverage.lua. Commands for pytest-cov, PHPUnit, Vitest, Go and C#; limits."
 ---
 
 # Test Coverage
@@ -27,72 +27,15 @@ The plugin reads Cobertura XML, a common format for coverage.
 </coverage>
 ```
 
-## The plugin
+## Turn it on
 
-[Save it](/plugins/#save) as `coverage`:
+The plugin `coverage` is inside the server since `2.25.0`. Press **Turn on** on the page **Plugins**, or run:
 
-```lua
--- coverage.lua: test coverage, Cobertura XML
-local function percent(rate) return math.floor((tonumber(rate) or 0) * 1000 + 0.5) / 10 end
-
--- { 3, 4, 5, 9 } becomes "3-5, 9"
-local function ranges(lines)
-  local out, from = {}, nil
-  for i, n in ipairs(lines) do
-    from = from or n
-    if lines[i + 1] ~= n + 1 then
-      out[#out + 1] = from == n and tostring(n) or from .. "-" .. n
-      from = nil
-    end
-  end
-  local text = table.concat(out, ", ")
-  return #text > 300 and string.sub(text, 1, 300) .. " …" or text
-end
-
-return {
-  api = 1,
-  takes = { format = "xml", method = "POST", path = "/coverage/{name}", body = { name = "coverage" } },
-  parse = function(req)
-    -- A file may hold several classes: count its lines once.
-    local files = {}
-    local function walk(element, file)
-      if element.name == "class" then file = element.attributes.filename end
-      if element.name == "line" and file then
-        files[file] = files[file] or {}
-        local n, hits = tonumber(element.attributes.number), tonumber(element.attributes.hits) or 0
-        files[file][n] = math.max(files[file][n] or 0, hits)
-      end
-      for _, child in ipairs(element.children) do walk(child, file) end
-    end
-    walk(req.body)
-
-    local rows = {}
-    for file, lines in pairs(files) do
-      local all, missed = 0, {}
-      for n, hits in pairs(lines) do
-        all = all + 1
-        if hits == 0 then missed[#missed + 1] = n end
-      end
-      table.sort(missed)
-      rows[#rows + 1] = { file, percent((all - #missed) / all), ranges(missed) }
-    end
-    table.sort(rows, function(a, b) return a[2] < b[2] or a[2] == b[2] and a[1] < b[1] end)
-    local count = #rows
-    for i = count, 301, -1 do rows[i] = nil end
-    for _, row in ipairs(rows) do row[2] = row[2] .. " %" end
-
-    local total = percent(req.body.attributes["line-rate"])
-    return {
-      title = "Coverage " .. string.match(req.path, "[^/]+$") .. ": " .. total .. " %",
-      labels = { { text = total .. " %", color = total >= 80 and "green" or total >= 50 and "yellow" or "red" }, "coverage" },
-      blocks = { {
-        type = "table", title = "Least covered first: " .. #rows .. " of " .. count .. " files",
-        columns = { "File", "Lines", "Not run" }, rows = rows,
-      } },
-    }
-  end,
-}
+```bash
+curl http://127.0.0.1:8000/api/plugins --json '{"example": "coverage"}'
 ```
+
+With server `2.24`, [save](/plugins/#save) [its text](https://raw.githubusercontent.com/buggregator/server/master/examples/plugins/coverage.lua) as `coverage`.
 
 ## Send
 
@@ -152,5 +95,7 @@ The total, the files from the least covered to the best, and the lines that did 
 
 ## Change it
 
+Once on, it is [a file of yours](/config/plugins#where-plugins-are-kept).
+
 - **Your own limits.** Change `80` and `50`.
-- **Without files that are covered in full.** Skip them: `if #missed > 0 then … end` around `rows[#rows + 1]`.
+- **Without files that are covered in full.** Skip them: `if #missed > 0 then … end` around the line with `rows[#rows + 1]`.

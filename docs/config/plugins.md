@@ -1,5 +1,5 @@
 ---
-llms_description: "Lua plugins, since server 2.24.0, on by default: one file <name>.lua turns JSON or XML no built-in module knows (a webhook of Stripe, Grafana, GitHub, your own service) into an event card, event type plugin. File returns { api = 1 (required), takes = { format = \"json\" (default)|\"xml\"|\"any\", method, path (as in mock rules: {name}, trailing *), headers = {name = true|exact}, body = {[\"a.b\"] = true|exact text, number, false} }, match = function(req) → boolean (optional), parse = function(req) → { title, labels, blocks } (required) }; takes with at least one key, or match, or both; prefer takes. req: method, path, query, headers (small letters), project, body (null = nil, whole numbers over 64 bits = text; XML = its root element { name, attributes, text, children }). Helpers: string, table, math, utf8, json.encode, json.decode, xml.decode; no files, network, os, io, require, load, debug, print; nothing kept between events. Blocks: text, labels, keyvalue, table, code; colors gray, blue, green, yellow, red. Agent over MCP (/mcp): plugins_list, plugin_get, plugin_try (dry run on a caught event, nothing stored), plugin_examples (ready plugins inside the server), plugin_save (source or example), plugin_switch (last two off with MCP_PLUGIN_WRITE=false or MCP_READ_ONLY=true). REST: GET /api/plugins, GET/DELETE /api/plugins/{name}, POST /api/plugins {name, source, overwrite} or {example}, GET /api/plugin-examples, POST /api/plugins/{name}/on|off, POST /api/plugins/try {source|name, event}. Folder: PLUGINS_DIR / plugins.dir, empty = plugins next to the database file, else the user's settings folder; in Docker without a volume lost with the container: -v ./plugins:/plugins -e PLUGINS_DIR=/plugins. PLUGINS_ENABLED=false turns off. A saved file works from the next request, no restart. A failed plugin loses nothing: the request stays an http-dump with plugin_error {plugin, message}. Limits: JSON body 1 MB, XML body 4 MB, 500 ms per event, 128 MB memory, title 300 chars, 20 labels of 100, 50 blocks, 500 rows, 20 columns, 512 KB text. Time, memory or crash failures in a row pause the plugin 5 s, 30 s, 2 min, 10 min, the fifth stops it. Only POST/PUT requests without a named type (http-dump@host is left alone). Answer to the sender: reply = { status, headers, body } in the card (default 200, application/json). A plugin with a TCP port of its own (listen; may stand beside takes, not match; text or binary messages, replies): /config/plugin-ports. Ready plugins: eslint, github-actions, grafana, redis, redis-answers, reports, smpp, stripe, syslog; reports of tests and linters: /config/test-reports."
+llms_description: "Lua plugins, since server 2.24.0, on by default: one file <name>.lua turns JSON or XML no built-in module knows (a webhook of Stripe, Grafana, GitHub, your own service) into an event card, event type plugin. File returns { api = 1 (required), takes = { format = \"json\" (default)|\"xml\"|\"any\", method, path (as in mock rules: {name}, trailing *), headers = {name = true|exact}, body = {[\"a.b\"] = true|exact text, number, false} }, match = function(req) → boolean (optional), parse = function(req) → { title, labels, blocks } (required) }; takes with at least one key, or match, or both; prefer takes. req: method, path, query, headers (small letters), project, body (null = nil, whole numbers over 64 bits = text; XML = its root element { name, attributes, text, children }). Helpers: string, table, math, utf8, json.encode, json.decode, xml.decode; no files, network, os, io, require, load, debug, print; nothing kept between events. Blocks: text, labels, keyvalue, table, code; colors gray, blue, green, yellow, red. Agent over MCP (/mcp): plugins_list, plugin_get, plugin_try (dry run on a caught event, nothing stored), plugin_examples (ready plugins inside the server), plugin_save (source or example), plugin_switch (last two off with MCP_PLUGIN_WRITE=false or MCP_READ_ONLY=true). REST: GET /api/plugins, GET/DELETE /api/plugins/{name}, POST /api/plugins {name, source, overwrite} or {example}, GET /api/plugin-examples, POST /api/plugins/{name}/on|off, POST /api/plugins/try {source|name, event}. Folder: PLUGINS_DIR / plugins.dir, empty = plugins next to the database file, else the user's settings folder; in Docker without a volume lost with the container: -v ./plugins:/plugins -e PLUGINS_DIR=/plugins. PLUGINS_ENABLED=false turns off. A saved file works from the next request, no restart. A failed plugin loses nothing: the request stays an http-dump with plugin_error {plugin, message}. Limits: JSON body 1 MB (4 MB with format any, since 2.25.0), XML body 4 MB, 500 ms per event, 128 MB memory, title 300 chars, 20 labels of 100, 50 blocks, 500 rows, 20 columns, 512 KB text. Time, memory or crash failures in a row pause the plugin 5 s, 30 s, 2 min, 10 min, the fifth stops it. Only POST/PUT requests without a named type (http-dump@host is left alone). Answer to the sender: reply = { status, headers, body } in the card (default 200, application/json). A plugin with a TCP port of its own (listen; may stand beside takes, not match; text or binary messages, replies): /config/plugin-ports. Ready plugins: eslint, github-actions, grafana, redis, redis-answers, reports, smpp, stripe, syslog, since 2.25.0 also agent-report, coverage, gitlab, job, k6; reports of tests and linters: /config/test-reports."
 ---
 
 # Plugins (Lua)
@@ -105,11 +105,18 @@ Some plugins are already inside the server. On the page **Plugins** they are und
 
 | Name | What it shows |
 |------|---------------|
-| `reports`, `eslint` | [runs of tests and linters](/config/test-reports) |
+| `reports`, `eslint` | [runs of tests and linters](/config/test-reports), [security scanners](/plugins/security-scanners) |
+| `job` | [how a cron job, a migration or a deploy ended](/plugins/job-result) |
+| `agent-report` | [what an AI agent did](/plugins/agent-report) |
+| `coverage` | [test coverage](/plugins/coverage) |
+| `k6` | [a k6 load test](/plugins/load-test) |
+| `gitlab` | [GitLab webhooks](/plugins/webhooks) |
 | `stripe` | Stripe webhooks |
 | `grafana` | Grafana alerts |
 | `github-actions` | GitHub webhooks `workflow_run` |
 | `syslog`, `redis`, `redis-answers`, `smpp` | what comes over [a port of their own](/config/plugin-ports#ready-examples) |
+
+`job`, `agent-report`, `coverage`, `k6` and `gitlab` are there since server `2.25.0`.
 
 From a terminal:
 
@@ -375,7 +382,7 @@ The first line is for agents only: the page and the API can still save. With [SS
 
 | What | Limit |
 |------|-------|
-| Request | a JSON object or list, at most 1 MB; [XML](#xml), at most 4 MB |
+| Request | a JSON object or list, at most 1 MB (4 MB for a plugin with `format = "any"`, since `2.25.0`); [XML](#xml), at most 4 MB |
 | Time for one event | 500 ms |
 | Memory of a plugin | 128 MB |
 | Events waiting for one plugin | 100, each at most 500 ms |

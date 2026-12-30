@@ -1,5 +1,5 @@
 ---
-llms_description: "Start here for what Lua plugins of Buggregator can do (server 2.24.0+): a table of tasks, each with its page. Ready plugins, one call to turn on: test runs (JUnit XML of any language), linters (Checkstyle, SARIF), ESLint, Stripe, Grafana, GitHub Actions, syslog, SMS over SMPP. Plugin texts to copy: webhook of an unknown service (GitLab), Telegram bot, result of a cron job or background job, report of an AI agent, security scanners (Semgrep, Trivy), test coverage (Cobertura), k6 load test, computed answer in place of an API, binary protocol of a device. Commands for PHP, JavaScript, Python, Go, Java, Kotlin, Ruby, C#: /plugins/languages. Agents writing a plugin: /plugins/for-agents."
+llms_description: "Start here for what Lua plugins of Buggregator can do (server 2.24.0+): a table of tasks, each with its page. Ready plugins, one call to turn on: test runs (JUnit XML of any language), linters (Checkstyle, SARIF), security scanners (Semgrep, Trivy), ESLint, Stripe, Grafana, GitHub Actions, syslog, SMS over SMPP; since 2.25.0 also result of a cron job or background job, report of an AI agent, test coverage (Cobertura), k6 load test, GitLab. Plugin texts to copy: webhook of an unknown service, Telegram bot, computed answer in place of an API, binary protocol of a device. Commands for PHP, JavaScript, Python, Go, Java, Kotlin, Ruby, C#: /plugins/languages. Agents writing a plugin: /plugins/for-agents."
 ---
 
 # What to Do with Plugins
@@ -20,10 +20,18 @@ Read [Write a plugin: instructions for AI agents](/plugins/for-agents). You need
 These are inside the server. Press **Turn on** on the page **Plugins**, or run
 `curl http://127.0.0.1:8000/api/plugins --json '{"example": "reports"}'` with the name from the table.
 
+`job`, `agent-report`, `coverage`, `k6` and `gitlab` are inside since `2.25.0`; their pages say what to do with `2.24`.
+
 | Task | Plugin | How to |
 |------|--------|--------|
 | See a test run as one card, in any language | `reports` | [Test and linter reports](/config/test-reports), [commands by language](/plugins/languages) |
 | See what a linter found | `reports`, for ESLint `eslint` | [Test and linter reports](/config/test-reports#linters), [commands by language](/plugins/languages) |
+| Know how a cron job, a migration or a deploy ended | `job` | [Result of a background job](/plugins/job-result) |
+| Get a report from an AI agent when it is done | `agent-report` | [Report of an AI agent](/plugins/agent-report) |
+| Read what Semgrep or Trivy found, the worst first | `reports` | [Security scanners](/plugins/security-scanners) |
+| See which lines no test runs | `coverage` | [Test coverage](/plugins/coverage) |
+| See whether a load test kept its limits | `k6` | [k6 load test](/plugins/load-test) |
+| Read webhooks of GitLab | `gitlab` | [Webhooks of any service](/plugins/webhooks) |
 | Read webhooks of Stripe, Grafana alerts, GitHub Actions | `stripe`, `grafana`, `github-actions` | [Ready plugins](/config/plugins#ready-plugins) |
 | Read syslog | `syslog` | [Plugins with a port](/config/plugin-ports#ready-examples) |
 | Catch SMS that go to a provider over SMPP | `smpp` | [Plugins with a port](/config/plugin-ports#ready-examples) |
@@ -36,24 +44,19 @@ These are texts to start from. Save one, send the example, then change it to fit
 |------|--------|
 | Read webhooks of a service Buggregator does not know | [Webhooks of any service](/plugins/webhooks), with GitLab as the example |
 | See and answer messages to a Telegram bot | [Telegram bot](/plugins/telegram) |
-| Know how a cron job, a migration or a deploy ended | [Result of a background job](/plugins/job-result) |
-| Get a report from an AI agent when it is done | [Report of an AI agent](/plugins/agent-report) |
-| Read what Semgrep or Trivy found, the worst first | [Security scanners](/plugins/security-scanners) |
-| See which lines no test runs | [Test coverage](/plugins/coverage) |
-| See whether a load test kept its limits | [k6 load test](/plugins/load-test) |
 | Answer in place of an API, with an answer that depends on the data | [Computed answer](/plugins/computed-answer) |
 | Read the bytes of a device | [Protocol of a device](/plugins/device-protocol) |
 
 ## Save a plugin text {#save}
 
-Copy the text from the page into a file, for example `job.lua`. Then do one of these:
+Copy the text from the page into a file, for example `telegram.lua`. Then do one of these:
 
-- **Give it to your agent:** «Save this plugin in Buggregator as `job`».
+- **Give it to your agent:** «Save this plugin in Buggregator as `telegram`».
 - **Put the file** into the [plugins folder](/config/plugins#where-plugins-are-kept).
 - **Send it** from a terminal (with [jq](https://jqlang.org/)):
 
   ```bash
-  jq -n --rawfile source job.lua '{name: "job", source: $source, overwrite: true}' \
+  jq -n --rawfile source telegram.lua '{name: "telegram", source: $source, overwrite: true}' \
     | curl --json @- http://127.0.0.1:8000/api/plugins
   ```
 

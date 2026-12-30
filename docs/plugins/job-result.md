@@ -1,5 +1,5 @@
 ---
-llms_description: "Plugin text job.lua (Lua, server 2.24.0+): the result of a cron job, background job, migration, backup or deploy as a card. Data: POST /jobs/<name> {ok, seconds, items, output}. Has the plugin in full, a wrapper for shell scripts that sends the exit code and the end of the output, limits. The same call in PHP, JavaScript, Python, Go, Java, Kotlin, Ruby, C#: /plugins/languages."
+llms_description: "The result of a cron job, background job, migration, backup or deploy as a card. Ready plugin job inside the server since 2.25.0: POST /api/plugins {\"example\":\"job\"}; with 2.24 save its text from github.com/buggregator/server examples/plugins/job.lua. Data: POST /jobs/<name> {ok (required, true|false), seconds, items, output}. Has a wrapper for shell scripts that sends the exit code and the end of the output, limits. The same call in PHP, JavaScript, Python, Go, Java, Kotlin, Ruby, C#: /plugins/languages."
 ---
 
 # Result of a Background Job
@@ -23,42 +23,15 @@ The job sends one small JSON at its end, and you get a green or a red card.
 
 Only `ok` is required: `true` or `false`.
 
-## The plugin
+## Turn it on
 
-[Save it](/plugins/#save) as `job`:
+The plugin `job` is inside the server since `2.25.0`. Press **Turn on** on the page **Plugins**, or run:
 
-```lua
--- job.lua: the result of a cron job, a migration or a deploy
-local function text(v) return type(v) == "table" and json.encode(v) or v end
-
-return {
-  api = 1,
-  takes = { method = "POST", path = "/jobs/{name}", body = { ok = true } }, -- true: "ok" is there, also when it is false
-  parse = function(req)
-    local job, ok = req.body, req.body.ok == true
-    local blocks = {}
-
-    if type(job.items) == "table" then
-      local rows = {}
-      for key, value in pairs(job.items) do rows[#rows + 1] = { tostring(key), text(value) } end
-      table.sort(rows, function(a, b) return a[1] < b[1] end)
-      blocks[#blocks + 1] = { type = "keyvalue", items = rows }
-    end
-    if job.output then
-      -- The end of a log says what went wrong.
-      blocks[#blocks + 1] = { type = "code", title = "Output", code = string.sub(text(job.output), -20000) }
-    end
-
-    local labels = { { text = ok and "ok" or "failed", color = ok and "green" or "red" }, "job" }
-    if job.seconds then labels[#labels + 1] = text(job.seconds) .. " s" end
-    return {
-      title = string.match(req.path, "[^/]+$") .. (ok and ": done" or ": failed"),
-      labels = labels,
-      blocks = blocks,
-    }
-  end,
-}
+```bash
+curl http://127.0.0.1:8000/api/plugins --json '{"example": "job"}'
 ```
+
+With server `2.24`, [save](/plugins/#save) [its text](https://raw.githubusercontent.com/buggregator/server/master/examples/plugins/job.lua) as `job`.
 
 ## Send
 
@@ -97,9 +70,11 @@ A green label `ok` or a red one `failed`, the time, your numbers from `items`, a
 
 - **A job that did not start sends nothing,** so there is no card. To notice missed runs, use
   [Cron Monitoring](/config/crons).
-- The request is at most 1 MB. The card shows the last 20,000 bytes of `output`.
+- The request is at most 1 MB. The card shows the last 20,000 bytes of `output` and the first 400 `items`.
 
 ## Change it
+
+Once on, it is [a file of yours](/config/plugins#where-plugins-are-kept): change it or ask your agent to.
 
 - **More fields.** Add a row for your own field: `rows[#rows + 1] = { "Server", job.server }`.
 - **A third state.** Send `"state": "partial"` and choose a yellow label for it.
