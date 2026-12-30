@@ -144,7 +144,9 @@ The total, the files from the least covered to the best, and the lines that did 
 
 ## Limits
 
-- At most 4 MB of XML and 100,000 elements. Each line of code is an element, so a large project does not fit: send it in parts.
+- **About 30,000 lines of code in one report,** which is about 1 MB of XML. A plugin has 500 ms for a report. With more lines no card
+  comes: the report stays an [HTTP dump](/config/http-dumps) with the message `ran longer than 500ms`, and the plugin is
+  [paused](/config/plugins#when-a-plugin-fails), first for 5 seconds. Send a large project in parts.
 - The first 300 files are shown.
 - Lines only, no branches. The card does not compare with the last run.
 

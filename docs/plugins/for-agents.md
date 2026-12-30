@@ -182,6 +182,9 @@ A good card: the outcome in the title, one colored label for good or bad, then t
 - **`json.encode` fails on data over 512 KB of text.** Leave the whole JSON out of the card when requests can be that large.
 - **Patterns are slow on long texts.** `string.match` or `string.gsub` over hundreds of KB can take longer than the 500 ms. Check
   `#s` first.
+- **Over the time or the memory cap the plugin is paused,** for 5 seconds, then 30 seconds, 2 minutes, 10 minutes. The fifth time in a
+  row it stops until you change its file or turn it on. While it is paused, good requests stay HTTP dumps too. A large XML reaches these caps long
+  before 100,000 elements: try your plugin on the largest document you expect.
 - **Nothing is kept between events.** No counters, no comparison with the last run, no current time.
 - **The first plugin by name that takes a request makes the card.** Keep `takes` narrow: two plugins must not want the same
   request.
@@ -252,7 +255,7 @@ A plugin can listen on a TCP port. It has `listen`; `match` is not allowed.
 ```lua
 return {
   api = 1,
-  listen = { port = 4010, message = "line" },
+  listen = { port = 4020, message = "line" },
   parse = function(msg)
     local room, degrees = string.match(msg.bytes, "^(%S+) (%S+)$")
     if not room then error("expected a room and a number") end
@@ -284,9 +287,10 @@ return {
   ```
 
 - Limits: TCP only, no UDP, no TLS, the server never speaks first, 1 MB a message, 64 connections.
+- Ready plugins use the ports 2775, 4010, 5140, 6390 and 6391. Take another one.
 - After saving, `listen.open` in `GET /api/plugins` must be `true`. If not, `error` says why, often a taken port.
-- **In Docker** the port must be published when the container starts: `-p 127.0.0.1:4010:4010`. A running container cannot get
-  a new port. Tell the person. `port` in the file is the port inside the container. With `-p 127.0.0.1:5000:4010` programs
+- **In Docker** the port must be published when the container starts: `-p 127.0.0.1:4020:4020`. A running container cannot get
+  a new port. Tell the person. `port` in the file is the port inside the container. With `-p 127.0.0.1:5000:4020` programs
   outside connect to `5000`.
 
 [More about ports](/config/plugin-ports).

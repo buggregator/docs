@@ -147,5 +147,6 @@ medium. Without it the level counts: `error` is high, `warning` medium, `note` l
 
 ## Change it
 
-- **Only the bad ones.** Before `table.sort` skip what is below your limit: `if score >= 7 then … end` around `found[#found + 1]`.
+- **Only the bad ones.** Before `table.sort` skip what is below your limit: `if score >= 7 then … end` around both `found[#found + 1] = { … }`
+  and the line `count[…] = …` after it. «Nothing found» and `clean` then mean: nothing at your limit or above.
 - **A scanner with levels of its own.** Change `fromLevel`.

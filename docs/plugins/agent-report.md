@@ -42,10 +42,11 @@ return {
   takes = { method = "POST", path = "/agent-report", body = { task = true, result = true } },
   parse = function(req)
     local report = req.body
+    local question = report.question ~= "" and report.question
     local blocks = { { type = "text", title = "Result", text = report.result } }
 
-    if report.question then
-      blocks[#blocks + 1] = { type = "text", title = "Needs your decision", text = report.question }
+    if question then
+      blocks[#blocks + 1] = { type = "text", title = "Needs your decision", text = question }
     end
 
     local files = {}
@@ -65,7 +66,7 @@ return {
       blocks[#blocks + 1] = { type = "table", title = "Checks", columns = { "Command", "Outcome" }, rows = checks }
     end
 
-    local state = report.question and { text = "waits for you", color = "yellow" } or { text = "done", color = "green" }
+    local state = question and { text = "waits for you", color = "yellow" } or { text = "done", color = "green" }
     local labels = { state, cut(report.agent or "agent", 90) }
     if broken then labels[#labels + 1] = { text = "a check failed", color = "red" } end
     return { title = cut(report.task, 280), labels = labels, blocks = blocks }
