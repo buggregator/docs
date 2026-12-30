@@ -67,6 +67,8 @@ curl --data-binary @report.xml http://127.0.0.1:8000/reports/shop
 
 :::
 
+Go, Java, Kotlin, Ruby, C# and more tools: [commands by language](/plugins/languages).
+
 ### Linters
 
 ::: code-group
