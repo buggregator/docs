@@ -239,8 +239,10 @@ Enterprise features when you need them:
 - **[Prometheus Metrics](/config/metrics)** — monitor event counts with Grafana.
 - **[Multi-project Support](/config/projects)** — separate events by project or team.
 - **[MCP Server](/config/mcp)** — connect an AI agent (Claude Code, Codex, Cursor) with one command.
-- **[Plugins](/config/plugins)** — turn the JSON of any service into a readable card. Your AI agent writes the plugin.
+- **[Plugins](/config/plugins)** — turn the JSON or XML of any service into a readable card. Your AI agent writes the plugin.
   A plugin can also [listen on its own TCP port](/config/plugin-ports) and answer.
+- **[Test and Linter Reports](/config/test-reports)** — each run of PHPUnit, pytest, PHPStan or ESLint is one card: what
+  failed, why, and how long it took.
 - **[Mock Server](/config/mock-server)** — answer API calls with fixed responses and capture every request.
   Mock a few calls and [forward the rest](/config/mock-server#forward-to-the-real-api) to the real API.
 - **[Mock Popular Services](/config/mock-services)** — Stripe, OpenAI, PayPal, Twilio, GitHub and others answer from your

@@ -357,7 +357,7 @@ metadata and link-local addresses are refused in every mode.
 
 ### Plugins
 
-Since server 2.24.0. [Plugins](/config/plugins) are small Lua files that turn JSON of any service into event cards.
+Since server 2.24.0. [Plugins](/config/plugins) are small Lua files that turn JSON or XML of any service into event cards.
 
 | Variable | Default | Description |
 |----------|---------|-------------|

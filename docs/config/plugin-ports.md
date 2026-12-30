@@ -1,5 +1,5 @@
 ---
-llms_description: "Lua plugins with a TCP port of their own, since server 2.24.0: the plugin file has listen instead of takes/match, the server opens the port, cuts the stream into messages, runs parse(msg) and sends the reply. return { api = 1, listen = { port = 4010, message = \"line\" }, parse = function(msg) return { title = msg.bytes, reply = \"OK\\n\" } end }. listen.message: \"line\" | \"close\" (all until the client closes its sending side) | { length = 1|2|4|8, skip = 0, add = 0, little = false } | function(bytes) → length of the first message or nil (not known yet). msg: bytes, port, remote, project (default), number, state. parse returns the card (title, labels, blocks as in /config/plugins) plus reply (text of any bytes), state (kept for the next message of this connection, 64 KB, false clears), close = true, card = false; nil = no card, no reply. Binary data: string.unpack, string.pack, string.byte. Try without saving or opening a port: plugin_try / POST /api/plugins/try with source|name and one of text, hex, bytes (base64), event; answer messages[] with card, reply, error, plus rest; 20 messages, 1 MB. State: GET /api/plugins → container, plugins[].listen {port, open, reason plugin|server|taken|denied|other, by, connections, refused}. A failed message is stored as a plugin event «could not read a message» with payload.error and request.bytes (base64). Docker: publish the port at docker run (-p 127.0.0.1:4010:4010), not possible on a running container. Port listens on the interface of HTTP_ADDR; no login, also with SSO. TCP only: no UDP, no TLS, the server never speaks first. Caps: 1 MB a message or reply, 500 ms, 64 connections, idle 10 min, 30 s inside a message. Examples syslog.lua (5140), redis.lua (6390) in github.com/buggregator/server/tree/master/examples/plugins."
+llms_description: "Lua plugins with a TCP port of their own, since server 2.24.0: the plugin file has listen (takes may stand beside it for HTTP requests, match not), the server opens the port, cuts the stream into messages, runs parse(msg) and sends the reply. return { api = 1, listen = { port = 4010, message = \"line\" }, parse = function(msg) return { title = msg.bytes, reply = \"OK\\n\" } end }. listen.message: \"line\" | \"close\" (all until the client closes its sending side) | { length = 1|2|4|8, skip = 0, add = 0, little = false } | function(bytes) → length of the first message or nil (not known yet). msg: bytes, port, remote, project (default), number, state. parse returns the card (title, labels, blocks as in /config/plugins) plus reply (text of any bytes), state (kept for the next message of this connection, 64 KB, false clears), close = true, card = false; nil = no card, no reply. Binary data: string.unpack, string.pack, string.byte. Try without saving or opening a port: plugin_try / POST /api/plugins/try with source|name and one of text, hex, bytes (base64), event; answer messages[] with card, reply, error, plus rest; 20 messages, 1 MB. State: GET /api/plugins → container, plugins[].listen {port, open, reason plugin|server|taken|denied|other, by, connections, refused}. A failed message is stored as a plugin event «could not read a message» with payload.error and request.bytes (base64). Docker: publish the port at docker run (-p 127.0.0.1:4010:4010), not possible on a running container. Port listens on the interface of HTTP_ADDR; no login, also with SSO. TCP only: no UDP, no TLS, the server never speaks first. Caps: 1 MB a message or reply, 500 ms, 64 connections, idle 10 min, 30 s inside a message. Ready plugins inside the server (Turn on on the page Plugins, or POST /api/plugins {example}): syslog (5140), redis (6390), redis-answers (6391), smpp (2775), reports (4010, tests and linters: /config/test-reports)."
 ---
 
 # Plugins with their own port
@@ -57,12 +57,22 @@ It prints `OK`, and the card is in the feed. Some versions of `nc` then wait for
 
 ### Ready examples
 
-Both are in [`examples/plugins`](https://github.com/buggregator/server/tree/master/examples/plugins) of the server repository.
+These are inside the server. Turn one on [on the page **Plugins**](/config/plugins#ready-plugins).
 
-| File | Port | What it does | Try it |
+| Name | Port | What it does | Try it |
 |------|------|--------------|--------|
-| `syslog.lua` | `5140` | shows syslog messages (RFC 5424), one a line | `logger --server localhost --port 5140 --tcp --tag shop --priority user.err 'payment failed'` |
-| `redis.lua` | `6390` | a tiny Redis: shows each command, answers `PING`, `SET`, `GET` and `DEL` | `redis-cli -p 6390` |
+| `syslog` | `5140` | shows syslog messages (RFC 5424), one a line | `logger --server localhost --port 5140 --tcp --tag shop --priority user.err 'payment failed'` |
+| `redis` | `6390` | a tiny Redis: shows each command, answers `PING`, `SET`, `GET` and `DEL` | `redis-cli -p 6390` |
+| `redis-answers` | `6391` | stands in for Redis with answers you write into the file; a command it does not know gets an error | `redis-cli -p 6391 GET product:7:name` |
+| `smpp` | `2775` | stands in for an SMS provider's gateway (SMPP 3.4): each SMS is a card, nothing is sent | point your app's SMPP client at the port |
+| `reports` | `4010` | [runs of tests and linters](/config/test-reports) | `vendor/bin/phpunit --log-junit socket://localhost:4010` |
+
+**`redis-answers` is not a Redis.** It answers `GET`, `MGET`, `HGET`, `HGETALL` and `EXISTS` from the list in its file. `SET`,
+`SETEX`, `DEL` and `EXPIRE` get an answer and change nothing. `INCR`, `MULTI`, `EVAL`, `BLPOP`, `SCAN` and `PUBLISH` get an
+error, so Laravel queues and `Cache::add` do not work with it. For these run a real Redis.
+
+**`smpp`** takes any login and shows the text of each SMS. You can list numbers it refuses. It sends no delivery receipts and no
+incoming SMS, and a long SMS is a card for each part.
 
 ## Docker
 
@@ -87,7 +97,15 @@ first.
 
 ## `listen`: the port and the messages
 
-`listen` stands in place of `takes` and `match`. A file cannot have both.
+A plugin with `listen` cannot have `match`. It can have [`takes`](/config/plugins#takes-which-requests) too: then it reads HTTP
+requests as well, and `parse` gets either a request or a message. Only a message has `bytes`:
+
+```lua
+parse = function(input)
+  if input.bytes then return { title = "from the port" } end
+  return { title = "over HTTP" }
+end,
+```
 
 | Key | Meaning |
 |-----|---------|
@@ -191,7 +209,7 @@ Give `source`, or the `name` of a saved plugin, and one of these:
 
 | Field | What the client sends |
 |-------|-----------------------|
-| `text` | text |
+| `text` | text. When lines must end with `\r\n`, as in Redis, use `hex`: an agent easily sends only `\n`, and the message is not read |
 | `hex` | bytes as hex digits, spaces are fine: `"00 04 70 69 6e 67"` |
 | `bytes` | bytes in base64 |
 | `event` | the id of a stored message of a port: it is sent again, a failed one too |

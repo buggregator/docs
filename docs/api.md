@@ -26,7 +26,7 @@ It covers every route of the server, grouped by area:
 | GenAI | calls to language models (since server 2.23.0: [LLM Inspector](/config/llm-inspector#api)) |
 | Crons | scheduled jobs and their runs, the ping URL ([Cron Monitoring](/config/crons)) |
 | Mocks | mock server rules, OpenAPI import |
-| Plugins | Lua plugins: list, save, switch, try (since server 2.24.0: [Plugins](/config/plugins#api)) |
+| Plugins | Lua plugins: list, save, switch, try, ready plugins (since server 2.24.0: [Plugins](/config/plugins#api)) |
 | HTTP proxy | proxy rules, its CA certificate, sending a captured request again ([HTTP Proxy](/config/http-proxy)) |
 | Profiler, Xdebug, Xdebug traces | profiles, the Xdebug proxy, traces |
 | Ray | continue or stop a script paused by `ray()->pause()` |

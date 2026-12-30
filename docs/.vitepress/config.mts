@@ -227,6 +227,7 @@ export default defineConfig({
                     {text: 'HTML Pages', link: '/config/html'},
                     {text: 'Plugins (Lua)', link: '/config/plugins'},
                     {text: 'Plugins with a Port', link: '/config/plugin-ports'},
+                    {text: 'Test and Linter Reports', link: '/config/test-reports'},
                     {text: 'HTTP Proxy', link: '/config/http-proxy'},
                     {text: 'LLM Inspector', link: '/config/llm-inspector'},
                     {text: 'Mock Server', link: '/config/mock-server'},
