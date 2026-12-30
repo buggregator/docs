@@ -136,7 +136,8 @@ Cursor:
 With [SSO](/config/sso) on, `/mcp` is closed until you set `MCP_AUTH_TOKEN`: without a token MCP would be a way around the
 sign-in. Until then it answers `403` with the code `mcp_token_required`.
 
-There is one token for all agents. Give it only to people who may read and delete all events.
+There is one token for all agents. Give it only to people who may read and delete all events. In the [Helm chart](/config/helm-chart)
+it is `mcp.authToken`.
 
 ## An agent does not connect
 
