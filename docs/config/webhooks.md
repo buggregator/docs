@@ -78,6 +78,7 @@ Before v2.23.0, one webhook with `verify_ssl: false` (or without the field) turn
 - `profiler`
 - `smtp`
 - `sms`
+- `plugin`, a card of a [plugin](/config/plugins), since 2.24.0
 - `*` (all events)
 
 ### Webhook Payload

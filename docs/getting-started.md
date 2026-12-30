@@ -17,7 +17,8 @@ Two ways to run it. Both give the same Buggregator.
 - **Binary**: one file, no Docker. Good on your own machine.
 - **Docker**: one container. Good when your app already runs in Docker Compose.
 
-Setting it up with an AI agent? Give it [the agent setup page](/agent-setup).
+Setting it up with an AI agent? Give it [the agent setup page](/agent-setup). Buggregator runs already? [Connect your
+agent](/config/mcp) with one command, and it reads your errors, mail and logs itself.
 
 Want to know what happens to the data you send? See [How Buggregator Works](/architecture).
 

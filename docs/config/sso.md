@@ -388,7 +388,10 @@ The live feed needs the same token. A WebSocket client of `/connection/websocket
 Centrifugo `connect` command. Without a valid token the connect gets error `109 unauthorized`, the socket is
 closed with code `1008`, and no events are pushed. The UI does this by itself after you sign in.
 
-With SSO off, nothing needs a token.
+AI agents do not use this token. With SSO on, [MCP](/config/mcp#with-sso-on) at `/mcp` is closed until you set
+`MCP_AUTH_TOKEN` on the server.
+
+With SSO off, nothing needs a token, unless you set `MCP_AUTH_TOKEN` for agents.
 
 ### Account API
 

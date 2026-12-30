@@ -1,5 +1,5 @@
 ---
-llms_description: "For AI agents (Claude Code, Cursor, Codex): set up Buggregator for the user in one pass. Install script per OS (install.sh, install.ps1), then start the binary in the background on 127.0.0.1 with MCP on and a database file; check with GET /api/version and a test event; connect MCP (claude mcp add buggregator -- <path>/buggregator mcp); env lines to point the user's app (Sentry DSN, VarDumper, Monolog, SMTP, Ray); stop and restart."
+llms_description: "For AI agents (Claude Code, Cursor, Codex): set up Buggregator for the user in one pass. Install script per OS (install.sh, install.ps1), then start the binary in the background on 127.0.0.1 with a database file (MCP is on by itself since 2.24.0); check with GET /api/version and a test event; connect MCP (claude mcp add --transport http buggregator http://127.0.0.1:8000/mcp); env lines to point the user's app (Sentry DSN, VarDumper, Monolog, SMTP, Ray); stop and restart."
 ---
 
 # Set up with an AI agent
@@ -27,7 +27,7 @@ Linux and macOS: the script picks the binary for this OS and CPU, checks its che
 ```bash
 curl -fsSL https://raw.githubusercontent.com/buggregator/server/master/scripts/install.sh | sh
 mkdir -p ~/.local/share/buggregator
-MCP_ENABLED=true PROXY_ADDR=127.0.0.1:8080 nohup ~/.local/bin/buggregator \
+PROXY_ADDR=127.0.0.1:8080 nohup ~/.local/bin/buggregator \
   -http-addr 127.0.0.1:8000 -smtp-addr 127.0.0.1:1025 \
   -vardumper-addr 127.0.0.1:9912 -monolog-addr 127.0.0.1:9913 \
   -otlp-grpc-addr 127.0.0.1:4317 -otlp-http-addr 127.0.0.1:4318 \
@@ -35,13 +35,12 @@ MCP_ENABLED=true PROXY_ADDR=127.0.0.1:8080 nohup ~/.local/bin/buggregator \
   > ~/.local/share/buggregator/buggregator.log 2>&1 &
 ```
 
-Windows (PowerShell): the script puts `buggregator.exe` in `%LOCALAPPDATA%\Programs\buggregator`. MCP runs over
-HTTP on Windows (no Unix socket there):
+Windows (PowerShell): the script puts `buggregator.exe` in `%LOCALAPPDATA%\Programs\buggregator`:
 
 ```powershell
 irm https://raw.githubusercontent.com/buggregator/server/master/scripts/install.ps1 | iex
 $dir = "$env:LOCALAPPDATA\Programs\buggregator"
-$env:MCP_ENABLED = "true"; $env:MCP_TRANSPORT = "http"; $env:MCP_ADDR = "127.0.0.1:8001"; $env:PROXY_ADDR = "127.0.0.1:8080"
+$env:PROXY_ADDR = "127.0.0.1:8080"
 Start-Process -WindowStyle Hidden "$dir\buggregator.exe" -ArgumentList "-http-addr 127.0.0.1:8000 -smtp-addr 127.0.0.1:1025 -monolog-addr 127.0.0.1:9913 -otlp-grpc-addr 127.0.0.1:4317 -otlp-http-addr 127.0.0.1:4318 -db `"$dir\buggregator.db`""
 ```
 
@@ -73,7 +72,6 @@ Rules:
   | `4317` | OpenTelemetry over gRPC | `-otlp-grpc-addr 127.0.0.1:14317` |
   | `4318` | OpenTelemetry over HTTP | `-otlp-http-addr 127.0.0.1:14318` |
   | `8080` | HTTP proxy | `PROXY_ADDR=127.0.0.1:8081` (since v2.24.0 also `-proxy-addr`) |
-  | `8001` | MCP over HTTP (Windows) | environment only: `MCP_ADDR=127.0.0.1:8002` |
 
   Use the new port in step 3 and step 4. Tell the user which port you moved.
 - On Windows the VarDumper module (port `9912`) does not work; everything else does.
@@ -130,36 +128,37 @@ Check: trigger something in the app (an error, a `dump()`, a log line, an email)
 
 ### 4. Connect MCP
 
-Claude Code, Linux and macOS (socket, the default):
+MCP is on by itself, at `/mcp` of the web UI's address. The same on every OS.
+
+Claude Code, in the folder of the user's app (it counts for that folder only; `--scope user` = every project):
 
 ```bash
-claude mcp add buggregator -- "$HOME/.local/bin/buggregator" mcp
+claude mcp add --transport http buggregator http://127.0.0.1:8000/mcp
 ```
 
-Give the full path (as above) or `buggregator` when it is on `PATH`. Some clients store the command as written:
-a `~` stays a literal `~` there.
-
-Claude Code, Windows (HTTP, as started in step 1):
+Codex:
 
 ```bash
-claude mcp add --transport http buggregator http://127.0.0.1:8001/mcp
+codex mcp add buggregator --url http://127.0.0.1:8000/mcp
 ```
 
-Other clients: [MCP → Integration with AI assistants](/config/mcp#integration-with-ai-assistants).
+Moved port `8000` in step 1: use the new port here too.
+
+Other clients: [MCP → Connect an agent](/config/mcp#integration-with-ai-assistants).
 
 Check: the client lists the tool `events_list`; calling it returns the test event from step 2. A new MCP server may
 need a new session of the client: tell the user if so.
 
-To check by hand without a client: `buggregator mcp` talks JSON-RPC over stdin and stdout and stops when stdin
-closes. Keep stdin open while you wait for the answer:
+To check by hand without a client:
 
 ```bash
-(printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"check","version":"1"}}}' \
-  '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
-  '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'; sleep 2) | "$HOME/.local/bin/buggregator" mcp
+curl -s http://127.0.0.1:8000/mcp -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"check","version":"1"}}}'
 ```
 
-The answer with `"id":2` lists `events_list` and the other tools.
+The answer has `"serverInfo":{"name":"buggregator"`. If it is `{"status":true}`, the server is
+older than v2.24.0 or MCP is off: see [MCP → An agent does not connect](/config/mcp#an-agent-does-not-connect).
 
 ### 5. Tell the user
 

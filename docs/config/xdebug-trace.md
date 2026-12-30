@@ -200,7 +200,7 @@ what you pass as `parent` to `tree`.
 
 ## MCP tools
 
-With [MCP](/config/mcp) on (`mcp.enabled: true`), an AI assistant can read traces itself:
+An AI assistant connected over [MCP](/config/mcp) can read traces itself:
 
 | Tool | Arguments | Returns |
 |------|-----------|---------|
