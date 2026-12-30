@@ -187,6 +187,23 @@ export default defineConfig({
                 ]
             },
             {
+                text: 'What to Do with Plugins',
+                items: [
+                    {text: 'All Tasks', link: '/plugins/'},
+                    {text: 'Instructions for AI Agents', link: '/plugins/for-agents'},
+                    {text: 'Commands by Language', link: '/plugins/languages'},
+                    {text: 'Webhooks of Any Service', link: '/plugins/webhooks'},
+                    {text: 'Result of a Background Job', link: '/plugins/job-result'},
+                    {text: 'Report of an AI Agent', link: '/plugins/agent-report'},
+                    {text: 'Security Scanners', link: '/plugins/security-scanners'},
+                    {text: 'Test Coverage', link: '/plugins/coverage'},
+                    {text: 'k6 Load Test', link: '/plugins/load-test'},
+                    {text: 'Telegram Bot', link: '/plugins/telegram'},
+                    {text: 'Computed Answer', link: '/plugins/computed-answer'},
+                    {text: 'Protocol of a Device', link: '/plugins/device-protocol'},
+                ]
+            },
+            {
                 text: 'Trap',
                 items: [
                     {

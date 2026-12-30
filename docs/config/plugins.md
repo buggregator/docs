@@ -12,6 +12,8 @@ One plugin is one small file in [Lua](https://www.lua.org/), a simple scripting 
 
 Available since server `2.24.0`. There is nothing to turn on.
 
+Looking for ideas? [What to do with plugins](/plugins/) has a page for each task, with a text to copy.
+
 Want to see your test runs? A [ready plugin](/config/test-reports) shows them.
 
 The data does not come over HTTP? A plugin can have [a port of its own](/config/plugin-ports).
@@ -27,6 +29,8 @@ The data does not come over HTTP? A plugin can have [a port of its own](/config/
 2. Send the webhook to Buggregator: any path on port `8000` will do, for example `http://localhost:8000/webhooks/orders`.
    It shows up as an [HTTP dump](/config/http-dumps).
 3. Open the request and press **Make a card**. Copy the sentence and give it to your agent.
+
+No MCP? The agent can do the same with `curl`: give it [the instructions for agents](/plugins/for-agents).
 
 The agent reads the request, writes the plugin, tries it on that request and saves it. The next webhook of this kind
 comes as a card. The one you started from stays as it is.
