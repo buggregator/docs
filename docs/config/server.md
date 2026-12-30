@@ -124,12 +124,14 @@ metrics:
 #   jwt_secret: my-secret-key
 
 # MCP (Model Context Protocol) for AI assistants
+# Agents connect to /mcp on the main port with no setting (since 2.24.0)
 # mcp:
-#   enabled: false
-#   transport: socket                  # "socket" or "http"
+#   enabled: false                     # false = no MCP; true = also the socket or port below
+#   read_only: false                   # true = agents only look
+#   auth_token:                        # Bearer token for /mcp and the port below
+#   transport: socket                  # with enabled: true: "socket" or "http"
 #   socket_path: /tmp/buggregator-mcp.sock
-#   addr: :8001                        # For HTTP transport
-#   auth_token:                        # Bearer token for HTTP transport
+#   addr: :8001                        # for transport: http
 
 # Webhooks
 # webhooks:
@@ -386,11 +388,15 @@ In `buggregator.yaml`: `proxy_ca_dir` and `http_replay`.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `MCP_ENABLED` | `false` | Enable MCP server for AI assistant integration |
-| `MCP_TRANSPORT` | `socket` | Transport type: `socket` (Unix socket) or `http` (HTTP/SSE) |
-| `MCP_SOCKET_PATH` | `/tmp/buggregator-mcp.sock` | Unix socket path (for socket transport) |
-| `MCP_ADDR` | `:8001` | HTTP listen address (for HTTP transport) |
-| `MCP_AUTH_TOKEN` | — | Bearer token for HTTP transport authentication |
+| `MCP_ENABLED` | not set | Not set: AI agents connect to `/mcp` on the main port (since 2.24.0; before, MCP was off). `false`: no MCP. `true`: also the socket or port of `MCP_TRANSPORT` |
+| `MCP_READ_ONLY` | `false` | `true` = agents only look, see [Read-only mode](/config/mcp#read-only-mode) |
+| `MCP_MOCK_WRITE` | `true` | `false` = agents cannot change mock, SMTP and proxy rules or send a captured request again |
+| `MCP_AUTH_TOKEN` | — | Bearer token for `/mcp` and for `MCP_ADDR`. Empty = no token. With SSO on, `/mcp` is closed until it is set |
+| `MCP_TRANSPORT` | `socket` | With `MCP_ENABLED=true`: `socket` (a Unix socket) or `http` (a port of its own) |
+| `MCP_SOCKET_PATH` | `/tmp/buggregator-mcp.sock` | The socket file, for `socket` |
+| `MCP_ADDR` | `:8001` | The address, for `http` |
+
+How to connect an agent: [MCP](/config/mcp).
 
 ### New-Version Check
 

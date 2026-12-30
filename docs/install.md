@@ -232,15 +232,22 @@ The file is created on the first start. More options: [Database](/config/databas
 ## More settings
 
 Every setting is a flag, an environment variable or a line in `buggregator.yaml` (flags win over variables, variables
-over the file). See [Server configuration](/config/server). Example: turn on the MCP server for AI assistants:
+over the file). See [Server configuration](/config/server). Example: let AI agents look at events, but not
+change anything:
 
 ```bash
-MCP_ENABLED=true ./buggregator
+MCP_READ_ONLY=true ./buggregator
 ```
 
-Then connect your assistant: [MCP](/config/mcp). On Windows, use the MCP HTTP transport
-(`MCP_TRANSPORT=http MCP_ADDR=127.0.0.1:8001`): the default Unix socket path `/tmp/buggregator-mcp.sock` does not
-exist there. Without `MCP_ADDR`, the MCP server listens on `:8001`, on all network interfaces, with no token.
+## Connect an AI agent
+
+Since server 2.24.0 one command is enough, with nothing to turn on:
+
+```bash
+claude mcp add --transport http buggregator http://localhost:8000/mcp
+```
+
+Codex, Cursor, a token, turning it off: [MCP](/config/mcp).
 
 ## Update
 

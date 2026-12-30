@@ -140,7 +140,7 @@ down that connection, so it shows up without a reload. After that, Buggregator c
 
 ## 6. Agents and scripts read the same data
 
-- [MCP](/config/mcp) lets an AI assistant such as Claude Code list and read events.
+- [MCP](/config/mcp) lets an AI agent such as Claude Code list and read events, at `/mcp` of the same port `8000`.
 - The [REST API](/api) lets a script do the same.
 
 Both read the same store as the UI. There is no separate copy.
