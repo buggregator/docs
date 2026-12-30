@@ -30,8 +30,8 @@ processes.
 
 The source location of a dump is a link. Since server v2.8.0, Buggregator picks the link in this order:
 
-1. **Your Settings.** You picked an editor in **Settings → Editor Integration**, or turned on **Custom File Path
-   Mapping** with at least one mapping. Then Buggregator builds the link from these settings. Example: editor
+1. **Your Settings.** You picked an editor in **Settings › Editor › Code editor**, or turned on **Custom file path
+   mapping** there with at least one mapping. Then Buggregator builds the link from these settings. Example: editor
    PhpStorm, mapping `/var/www/` → `/home/me/project/`. A dump from `/var/www/src/Foo.php:12` opens
    `/home/me/project/src/Foo.php` at line 12. When several mappings match, the longest one wins.
 2. **The link your app sends.** Otherwise Buggregator uses the link from the dump as is, if it opens an editor.

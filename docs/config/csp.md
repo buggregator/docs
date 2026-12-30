@@ -64,8 +64,9 @@ curl -X POST http://localhost:8000/csp/shop \
 
 - **The feed** gets one card per request: the page, then one line per report (for example «script-src-elem
   blocked https://cdn.example.com/x.js»). Report-only violations get a badge.
-- **The event page** shows each report: the directive, the blocked resource, the file with line and column, the code
-  sample and the message. Below are the full policy and the raw report.
+- **The event page** says in one line what was blocked, for example «A script from cdn.example.com/x.js was blocked». Then
+  come the page, the rule that blocked it, the blocked resource and the file with line and column. **The whole policy** and
+  **The report as sent** open below.
 - **CSP reports** in the menu lists only these events.
 
 A Reporting API request can carry several reports, for example a violation and a deprecation. They become one event

@@ -1,5 +1,5 @@
 ---
-llms_description: "Xdebug function traces (since server v2.8.0): record with xdebug.mode=trace and xdebug.trace_format=1 (required; other formats → 400 «not an Xdebug trace in the computer-readable format: set xdebug.trace_format=1»), upload the file over HTTP: POST / with header X-Buggregator-Event: xdebug-trace (or DSN user xdebug-trace@host), body = the .xt or .xt.gz file as is; optional headers X-Buggregator-Project, X-Buggregator-Trace-Url, X-Buggregator-Trace-Name; answer {\"status\":true}. Config xdebug_trace.max_upload (XDEBUG_TRACE_MAX_UPLOAD, 100MB, request body; larger → 400), max_size (XDEBUG_TRACE_MAX_SIZE, 256MB uncompressed read; rest not read, summary.truncated true), keep (XDEBUG_TRACE_KEEP, 20; oldest not in favorites deleted first), modules.xdebug-trace (default on). Files: storage.path/xdebug-traces in filesystem mode, a temp dir otherwise; deleted with the event. UI: sidebar «Xdebug traces», tabs «Call tree» (search, args) and «Slowest & top». HTTP API GET /api/xdebug-traces/{uuid}/summary, /tree?parent=&from=&limit= (next page: from=next with the same parent), /search?q=&from=&limit= (results carry path = callers top-down); limit default 200, max 1000. A .xt.gz is decompressed from the start on every tree/search request (slow on big traces). Memory storage: files in $TMPDIR (Windows %TEMP%)/buggregator-xdebug-traces-<pid> (dirs of dead pids removed at start), gone after a restart, events without a file dropped at start; containers sharing one /tmp need their own TMPDIR; temp dir cannot be made → module off, «Xdebug traces» hidden from the UI menu. MCP tools (mcp.enabled): xdebug_traces {project?, limit? 20/100}, xdebug_trace_summary {uuid}, xdebug_trace_calls {uuid, parent?, from?, query?, limit? 50/200; next → from=next, same parent; query hits carry path}, xdebug_trace_call {uuid, offset} → {call, callees (first 50), parent, from, truncated}; more callees: xdebug_trace_calls with that parent and from; args/returns cut to 512 bytes, 20 args."
+llms_description: "Xdebug function traces (since server v2.8.0): record with xdebug.mode=trace and xdebug.trace_format=1 (required; other formats → 400 «not an Xdebug trace in the computer-readable format: set xdebug.trace_format=1»), upload the file over HTTP: POST / with header X-Buggregator-Event: xdebug-trace (or DSN user xdebug-trace@host), body = the .xt or .xt.gz file as is; optional headers X-Buggregator-Project, X-Buggregator-Trace-Url, X-Buggregator-Trace-Name; answer {\"status\":true}. Config xdebug_trace.max_upload (XDEBUG_TRACE_MAX_UPLOAD, 100MB, request body; larger → 400), max_size (XDEBUG_TRACE_MAX_SIZE, 256MB uncompressed read; rest not read, summary.truncated true), keep (XDEBUG_TRACE_KEEP, 20; oldest not in favorites deleted first), modules.xdebug-trace (default on). Files: storage.path/xdebug-traces in filesystem mode, a temp dir otherwise; deleted with the event. UI: menu «Function traces», tabs «Call tree» (search, args) and «Slowest and most called». HTTP API GET /api/xdebug-traces/{uuid}/summary, /tree?parent=&from=&limit= (next page: from=next with the same parent), /search?q=&from=&limit= (results carry path = callers top-down); limit default 200, max 1000. A .xt.gz is decompressed from the start on every tree/search request (slow on big traces). Memory storage: files in $TMPDIR (Windows %TEMP%)/buggregator-xdebug-traces-<pid> (dirs of dead pids removed at start), gone after a restart, events without a file dropped at start; containers sharing one /tmp need their own TMPDIR; temp dir cannot be made → module off, «Function traces» hidden from the UI menu. MCP tools (mcp.enabled): xdebug_traces {project?, limit? 20/100}, xdebug_trace_summary {uuid}, xdebug_trace_calls {uuid, parent?, from?, query?, limit? 50/200; next → from=next, same parent; query hits carry path}, xdebug_trace_call {uuid, offset} → {call, callees (first 50), parent, from, truncated}; more callees: xdebug_trace_calls with that parent and from; args/returns cut to 512 bytes, 20 args."
 ---
 
 # Xdebug Trace — Record Every Function Call
@@ -90,16 +90,16 @@ Errors come back as `400` with a plain-text reason. No file is left behind.
 
 ## In the UI
 
-Traces have their own page: **Xdebug traces** in the sidebar. Each card shows the duration, peak memory, number of
-calls and depth. A **cut** badge means the trace hit the size limit or has no end.
+Traces have their own page: **Function traces** in the menu. Each card shows the time, the number of calls, peak memory
+and depth. A trace that hit the size limit or has no end is marked as cut on its page.
 
 Open a trace to see two tabs:
 
 - **Call tree.** The calls, one level at a time: click the arrow (▸) next to a call to see the calls it made. A long level ends with
-  **Show more calls**. The **args** button, on calls that have them, shows the arguments and return value. Search with **Find a
+  **Show more calls**. Each call has its time **With children**, its **Own time** and its memory. The **args** button, on calls that have them, shows the arguments and return value. Search with **Find a
   function or file**, e.g. `PDO->query`; click a hit and the tree opens down to it.
-- **Slowest & top.** **Top self-time** lists functions by the time spent in their own code, callees left out.
-  **Slowest calls** lists single calls by their time with callees.
+- **Slowest and most called.** **Functions by own time** lists functions by the time spent in their own code, without the
+  calls they made. **Slowest calls** lists single calls by their time with the calls they made.
 
 ## Limits and storage
 
@@ -130,8 +130,8 @@ to the default and logs a warning.
   **Several containers share one `/tmp` volume?** Give each its own `TMPDIR`. Each container's server is usually
   process 1, so they would all use the same folder and remove each other's traces at start. The `TMPDIR` folder
   must exist: Buggregator also unpacks its VarDumper parser there, and with a missing folder it does not start.
-  With the VarDumper module off, it starts, but the trace module stays off and logs an error. Then **Xdebug traces**
-  is not in the sidebar. Example: `-v /tmp/buggregator-a:/srv/tmp -e TMPDIR=/srv/tmp`.
+  With the VarDumper module off, it starts, but the trace module stays off and logs an error. Then **Function traces**
+  is not in the menu. Example: `-v /tmp/buggregator-a:/srv/tmp -e TMPDIR=/srv/tmp`.
 
 Deleting the trace event deletes its files.
 

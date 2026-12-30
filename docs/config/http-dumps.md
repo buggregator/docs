@@ -32,7 +32,7 @@ webhook.site — it's built into the same Buggregator where you already see your
 - **Headers** — all request headers.
 - **Cookies** — cookies sent with the request.
 - **Uploaded files** — attached files, available for download.
-- **cURL command** — the request written as a `curl` command, with a copy button.
+- **cURL command** — **Copy cURL** copies the request as a `curl` command.
 
 ## Configuration
 
@@ -148,7 +148,7 @@ Cloud metadata (`169.254.169.254`) and link-local addresses are refused in every
 
 ## Export requests
 
-Since server v2.23.0. In the UI, open the request and its **Raw** tab, and download it as `.http` or HAR. Over the API you
+Since server v2.23.0. In the UI, open the request, click **Save** and pick `.http` or HAR. Over the API you
 can save several captured requests at once:
 
 ```bash

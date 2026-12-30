@@ -267,7 +267,7 @@ read-only.
 
 ## The Xdebug page
 
-The **Xdebug** item appears in the sidebar only when the proxy is on.
+The **Xdebug** item appears in the menu only when the proxy is on.
 
 - **Sessions** — state (Paused, Running, Released, Detached, Stopped…), the request (`GET /checkout?step=2`, or the
   CLI command), file and line, and who drives it: `here` (Buggregator), `IDE`, or `no IDE`.

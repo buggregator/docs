@@ -67,12 +67,12 @@ modules in `CLIENT_SUPPORTED_EVENTS` (see [Disabling Modules](./server.md#disabl
 - **Profiler page.** A note on top says **Sampled by Sentry: wall time only**, with the number of samples and
   how often they were taken, e.g. «120 samples, one every 10.1 ms». **Open trace** goes back to the trace.
 
-The [Call Graph, Flame Graph and Top Functions](./xhprof.md#analysis-modes) work as for XHProf, with these
+The [call graph, flame graph and top functions](./xhprof.md#analysis-modes) work as for XHProf, with these
 differences:
 
 - Only wall time is measured. CPU and memory are not shown.
-- The call count is the number of samples. Top Functions names that column **Samples**.
-- The Call Graph and Flame Graph have no metric switch: wall time is the only metric.
+- The call count is the number of samples. The tab **Top functions** names that column **Samples**.
+- The tabs **Call graph** and **Flame** have no metric switch: wall time is the only metric.
 
 ## Limits
 

@@ -1,5 +1,5 @@
 ---
-llms_description: "SMS gateway interceptor: /sms endpoint with auto-detection for 40+ providers (Twilio, Vonage, Plivo, Sinch, Infobip, MessageBird, Telnyx, etc.). Explicit provider URLs (/sms/twilio) for field validation (missing fields → warnings on the stored event, HTTP 200). Twilio send API POST /2010-04-01/Accounts/{SID}/Messages.json (since server v2.10.0; 201 + sid SM…, status queued; missing To/From/Body → 400 Twilio 21604/21603/21602, still stored; num_segments = real number of parts since 2.23.0; project default). Since 2.23.0: nested and list payloads read (Infobip messages.destinations, MessageBird recipients, MessageMedia, GatewayAPI, TurboSMS, PHP form keys); one message to several recipients = one event, to = \"+111, +222\"; batch in messages (Infobip, ClickSend, MessageMedia, iqsms) = one event per message, max 1000 per request, rest dropped with a server log warning; GET /api/events/preview?type=sms&window=all&q=<url-encoded phone or words> finds SMS by from, to, text (not SMS stored before the upgrade). UI since 2.23.0: SMS page draws the message on an iPhone or Android phone: notification (Locked, Short, Full), list of messages, open message; facts Length (parts, 160/153 GSM-7, 70/67 Unicode), Encoding, Code, Link, Sender; warnings for missing fields and unfilled {{ var }} / ${var}; drawn approximation, cut place is an estimate. Symfony: only the Twilio bridge works, via a TLS proxy (bridge always uses https; socat recipe; DSN + as %2B; dev verify_peer/verify_host false); other bridges cannot reach Buggregator. Laravel HTTP example, generic curl. Supports JSON and form-urlencoded payloads, project URL segments. Tests, since server 2.23.0: GET /api/sms/messages/wait (to, from, message_contains, gateway, project, since, timeout, count), GET /api/sms/message/{uuid}/codes?pattern=, see /guides/testing."
+llms_description: "SMS gateway interceptor: /sms endpoint with auto-detection for 40+ providers (Twilio, Vonage, Plivo, Sinch, Infobip, MessageBird, Telnyx, etc.). Explicit provider URLs (/sms/twilio) for field validation (missing fields → warnings on the stored event, HTTP 200). Twilio send API POST /2010-04-01/Accounts/{SID}/Messages.json (since server v2.10.0; 201 + sid SM…, status queued; missing To/From/Body → 400 Twilio 21604/21603/21602, still stored; num_segments = real number of parts since 2.23.0; project default). Since 2.23.0: nested and list payloads read (Infobip messages.destinations, MessageBird recipients, MessageMedia, GatewayAPI, TurboSMS, PHP form keys); one message to several recipients = one event, to = \"+111, +222\"; batch in messages (Infobip, ClickSend, MessageMedia, iqsms) = one event per message, max 1000 per request, rest dropped with a server log warning; GET /api/events/preview?type=sms&window=all&q=<url-encoded phone or words> finds SMS by from, to, text (not SMS stored before the upgrade). UI since 2.23.0: SMS page draws the message on an iPhone or Android phone: notification (Locked, Short, Full), list of messages, open message; facts Length (parts, 160/153 GSM-7, 70/67 Unicode), Letters (Basic = GSM-7, or Unicode), Code, Link, Sender; warnings for missing fields and unfilled {{ var }} / ${var}; drawn approximation, cut place is an estimate. Symfony: only the Twilio bridge works, via a TLS proxy (bridge always uses https; socat recipe; DSN + as %2B; dev verify_peer/verify_host false); other bridges cannot reach Buggregator. Laravel HTTP example, generic curl. Supports JSON and form-urlencoded payloads, project URL segments. Tests, since server 2.23.0: GET /api/sms/messages/wait (to, from, message_contains, gateway, project, since, timeout, count), GET /api/sms/message/{uuid}/codes?pattern=, see /guides/testing."
 ---
 
 # SMS Gateway Interceptor
@@ -80,8 +80,8 @@ Since server 2.23.0. Open an SMS in the UI, and the page shows three phone scree
 | Screen | What you see |
 |--------|--------------|
 | **Notification** | The SMS as it arrives. Switch between **Locked** (the phone is locked), **Short** (the usual notification) and **Full** (the notification opened) |
-| **List of messages** | The SMS among the others your app sent to the same number before it, one row per sender. Click a row to open that SMS |
-| **Open message** | The conversation: this SMS and the earlier ones from the same sender |
+| **In the list** | The SMS among the others your app sent to the same number before it, one row per sender. Click a row to open that SMS |
+| **Opened** | The conversation: this SMS and the earlier ones from the same sender |
 
 Switch between **iPhone** and **Android** above the phones. The sun or moon button turns the phone dark or light. If one
 SMS went to several people, you see the phone of the first one.
@@ -97,14 +97,14 @@ one-time code.
 | Hint | What it tells you |
 |------|-------------------|
 | **Length** | How many parts the SMS is sent as, and how many characters are left in the last one |
-| **Encoding** | `GSM-7` (the basic SMS alphabet) or `Unicode`, and the characters that made it Unicode |
-| **Code** | The one-time code, with a copy button, and whether a short notification shows it |
-| **Link** | How many links there are, and whether they open over `https` |
+| **Letters** | **Basic** (the basic SMS alphabet, GSM-7) or **Unicode**, and the characters that made it Unicode |
+| **Code** | The one-time code, with a copy button, and whether a short notification shows it. It is there only when the text has a code |
+| **Link** | How many links there are, and whether they open over `https`. With a code and no link it is left out |
 | **Sender** | A phone number, a name, a Twilio Messaging Service, a channel address such as `whatsapp:+15550001111`, or nothing. A name can have up to 11 characters, and nobody can reply to it: you get a warning when the text has the word `reply` |
 
 One character can make an SMS more expensive. A part holds 160 characters of the basic alphabet, but only 70 if a single
 character is outside it, such as the curly quote `’` or an emoji. A longer text is cut into parts of 153 or 67. If plain
-quotes or dashes would save parts, **Encoding** says so.
+quotes or dashes would save parts, **Letters** says so.
 
 A few characters of the basic alphabet, `€ [ ] { } ~ ^ \ |`, take two places each. Example: for `5€`, **Length** says
 «2 characters, sent as 3».

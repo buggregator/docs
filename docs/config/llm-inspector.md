@@ -254,6 +254,9 @@ and errors. Click it to read the whole conversation:
 - **A fork** is a second way on from the same answer. Example: the app asks for a text, then for a German version of it, and
   separately for a French one. You switch between the branches.
 
+**Clear** at the top deletes all stored calls of the project. It asks first and cannot be undone; their HTTP dumps and traces
+stay.
+
 The tokens of a chat are the sum of its calls. The history counts again in each call, as the provider bills it.
 
 ### How calls find their chat

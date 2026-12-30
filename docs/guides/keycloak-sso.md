@@ -143,7 +143,7 @@ realm file and in `AUTH_CLIENT_SECRET`.
 ## 3. Check it
 
 1. Run `docker compose up -d --wait`. The first start of Keycloak takes up to a minute.
-2. Open [http://localhost:8000](http://localhost:8000) and click **Continue with SSO**. The Keycloak sign-in page
+2. Open [http://localhost:8000](http://localhost:8000) and click **Continue with single sign-on**. The Keycloak sign-in page
    opens.
 3. Sign in as `dev` / `dev`. You are back in Buggregator, and your name «Dev User» is in the user menu.
 

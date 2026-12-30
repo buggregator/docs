@@ -210,11 +210,15 @@ Without such a rule, Buggregator answers `204` with the CORS headers, and the re
 
 ## The Mock server page
 
-Open **Mock server** in the sidebar.
+Open **Mock server** in the menu.
 
 - **Rules** on the left, in match order. Rules from `buggregator.yaml` are marked `yaml`. You can open them
   and duplicate them as editable rules, but not change them.
 - Your own rules can be switched on and off, moved up and down, and edited.
+- **New rule** at the top opens an empty rule. The editor opens on the right, in place of the requests; **Requests**
+  above it leads back.
+- **Mock a service in one press** on the right has the popular services by name, and **Your own API** for an OpenAPI
+  spec of your own: by address, file or text. You pick the methods before the rules are made.
 - **Requests** on the right: calls to `/mock/` of the current project, live.
 - Click a request to see what was sent and what came back. For an unmatched request, the page lists the rules
   that almost matched and offers to create a rule from that request.

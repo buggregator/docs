@@ -247,6 +247,7 @@ export default defineConfig({
                     {text: 'Server', link: '/config/server'},
                     {text: 'Database', link: '/config/database'},
                     {text: 'Projects', link: '/config/projects'},
+                    {text: 'Looks: Classic, Calm, Desk', link: '/config/looks'},
                     {text: 'Menu Layout', link: '/config/navigation'},
                     {text: 'Feed Filters', link: '/config/feed-filters'},
                     {text: 'Sticky Events', link: '/config/sticky-events'},

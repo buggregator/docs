@@ -11,7 +11,7 @@ Since server `2.17.0` (frontend `1.45.0`).
 
 ## Make an event sticky
 
-- Click the **Keep on top of the list** button in the card header (an arrow pointing up to a bar).
+- Click the **Keep event on top of the list** button in the card header (an arrow pointing up to a bar).
 - Or select a card with the keyboard and press <kbd>t</kbd>. Press <kbd>t</kbd> again to release it.
 
 The event moves into a block above the feed. New events arrive below it, and the block stays where it is.
@@ -30,7 +30,7 @@ while it is on top, it stays on top, but the next **Clear** removes it.
 
 ## How many events
 
-**Settings → Appearance → Events kept on top** sets the limit: from 1 to 20, 3 by default. Past the limit the button and the
+**Settings › Appearance › Events kept on top** sets the limit: from 1 to 20, 3 by default. Past the limit the button and the
 <kbd>t</kbd> key do nothing and show a notice. Release one event first. If you lower the limit, the oldest sticky
 events are released at once.
 

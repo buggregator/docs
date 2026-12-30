@@ -64,7 +64,7 @@ Sentry.captureException(new IllegalStateException("Check error"));
 ```
 
 You should now see a Sentry error «Check error», and «Hello from Spring Boot» on the Sentry page, **Logs** tab. Send
-any email from the app: it shows up on the SMTP page.
+any email from the app: it shows up on the **Mail** page.
 
 ## See also
 
