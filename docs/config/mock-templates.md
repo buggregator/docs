@@ -525,15 +525,17 @@ the helper list, tries a template with `mock_rule_preview`, then saves it with `
 | `mock_rule_update` | Changes a stored rule; only the given fields change |
 | `mock_rule_delete` | Deletes a stored rule |
 | `mock_rule_from_request` | Creates a rule from a captured request (e.g. one that got `404`) |
-| `mock_import_openapi` | Imports an OpenAPI spec, see [OpenAPI import](/config/mock-server#import-an-openapi-spec) |
+| `mock_services_list` | [Popular services](/config/mock-services) that can be imported by id (since 2.24.0) |
+| `mock_openapi_operations` | The operations of a spec or a service, to choose from; filter by `search`; nothing is stored (since 2.24.0) |
+| `mock_import_openapi` | Imports an OpenAPI spec or a popular service, all of it or the `operations` you name, see [OpenAPI import](/config/mock-server#import-an-openapi-spec) |
 | `mock_group_delete` | Deletes all stored rules of a group |
 
 `mock_rule_create`, `mock_rule_update` and `mock_rule_preview` also take `conditions`
 ([Request conditions](/config/mock-server#request-conditions)). On update, a list replaces the rule's conditions and
 `[]` removes them.
 
-The last six tools change rules. Turn them off with `mcp.mock_write: false` (env `MCP_MOCK_WRITE=false`): the agent
-then only reads and previews.
+`mcp.mock_write: false` (env `MCP_MOCK_WRITE=false`) turns off the tools that change rules, and the two that serve
+only an import: everything from `mock_rule_create` down. The agent then only reads and previews.
 
 ## Rules in `buggregator.yaml`
 

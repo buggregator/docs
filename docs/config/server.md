@@ -338,7 +338,7 @@ Mock rules are defined in the `mocks` section of `buggregator.yaml`, in the UI, 
 
 | Variable | CLI flag | Default | Description |
 |----------|----------|---------|-------------|
-| `MOCKS_OPENAPI_FETCH` | `--mocks-openapi-fetch` | `any` | Where an OpenAPI spec may be imported by URL from: `any`, `public` or `off` |
+| `MOCKS_OPENAPI_FETCH` | `--mocks-openapi-fetch` | `any` | Where an OpenAPI spec may be imported by URL from: `any`, `public` or `off`. `off` turns off [popular services](/config/mock-services) too |
 | `MOCKS_PROXY_TO` | `--mocks-proxy-to` | `any` | Where rules with `proxy_to` may forward to (since 2.20.0): `any`, `public` or `off`. See [Forward to the real API](/config/mock-server#forward-to-the-real-api) |
 
 In `buggregator.yaml`: `mocks_openapi_fetch` and `mocks_proxy_to`. An unknown value counts as `public`. Cloud

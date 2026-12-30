@@ -228,6 +228,7 @@ export default defineConfig({
                     {text: 'HTTP Proxy', link: '/config/http-proxy'},
                     {text: 'LLM Inspector', link: '/config/llm-inspector'},
                     {text: 'Mock Server', link: '/config/mock-server'},
+                    {text: 'Mock Popular Services', link: '/config/mock-services'},
                     {text: 'Mock Templates', link: '/config/mock-templates'},
                     {text: 'SMTP Mock Rules', link: '/config/smtp-mock-rules'},
                     {text: 'Monolog', link: '/config/monolog'},
