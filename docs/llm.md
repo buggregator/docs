@@ -43,6 +43,7 @@ If you only need help with a specific integration, you can point the assistant t
 - `https://docs.buggregator.dev/config/monolog.md` — Monolog logs
 - `https://docs.buggregator.dev/config/var-dumper.md` — Symfony VarDumper
 - `https://docs.buggregator.dev/config/ray.md` — Spatie Ray
+- `https://docs.buggregator.dev/plugins/for-agents.md` — write a plugin, instructions for AI agents
 - `https://docs.buggregator.dev/getting-started.md` — Installation guide
 
 ## How it works

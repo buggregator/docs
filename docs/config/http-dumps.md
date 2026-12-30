@@ -15,6 +15,9 @@ webhook.site — it's built into the same Buggregator where you already see your
 > **Need to answer the request too?** Use the [Mock Server](/config/mock-server) — requests to `/mock/...` get a
 > response you define, and each one is captured here as an HTTP dump.
 
+> **Want a readable card instead of JSON?** Write a small [plugin](/config/plugins) for the service, or let your AI agent
+> write it (since server 2.24.0).
+
 ![HTTP dumps](/images/http-dumps.webp)
 
 ## Use cases

@@ -339,4 +339,6 @@ errors when the test ends.
 - **With [SSO](/config/sso) on**, send the `X-Auth-Token` header with every call. The clients take the token from
   `BUGGREGATOR_TOKEN`.
 
+To see the result of each run as a card, send its report: [Test and Linter Reports](/config/test-reports).
+
 To run Buggregator next to your tests in GitHub Actions or GitLab CI, see [Use in CI](/guides/ci).

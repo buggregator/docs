@@ -35,6 +35,7 @@ export const llmsConfig = {
     'LLM calls (OpenAI, Anthropic, Gemini, Ollama): prompts, answers, tools, tokens, estimated cost; through the HTTP proxy :8080 or gen_ai spans. See /config/llm-inspector.md',
     'Cron monitoring: missed, failed and stuck jobs, through Sentry Crons or a ping URL (/ping/<slug>). See /config/crons.md',
     'Testing API: wait for an event, email or SMS, then assert that there were no errors (/api/events/wait, /api/smtp/messages/wait, /api/sms/messages/wait, /api/assert/no-errors). See /guides/testing.md',
+    'Lua plugins (server 2.24.0+): turn any JSON, XML or TCP message into a card; test runs and linters of any language, webhooks, job results, agent reports. Tasks with texts to copy: /plugins/index.md. AI agents that write a plugin: /plugins/for-agents.md',
     'Also built in: HTTP proxy, mock server under /mock/, Xdebug proxy (off by default), MCP server for AI assistants',
     'Works with: Laravel, Symfony, Spiral, WordPress, Yii, Drupal — and JS, Python, Ruby, Go via Sentry SDK',
   ],

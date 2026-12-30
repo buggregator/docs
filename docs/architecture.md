@@ -1,5 +1,5 @@
 ---
-llms_description: "How Buggregator works: one Go binary with the UI, the SQLite database and the VarDumper parser built in; the Docker image runs the same binary. Inputs: HTTP :8000 (Sentry, Ray, Inspector, profiler/XHProf, Xdebug traces, SMS, CSP reports, HTML events, broadcast, OTLP /v1/traces /v1/logs /v1/metrics, mock server /mock, HTTP dumps catch-all), TCP SMTP :1025, VarDumper :9912, Monolog :9913, OpenTelemetry OTLP/gRPC :4317 and OTLP/HTTP :4318 (since 2.23.0), HTTP proxy :8080, Xdebug proxy 127.0.0.1:9003 (off by default, IDE 127.0.0.1:9004). HTTP event type detection order: URL userinfo type[:project]@host, X-Buggregator-Event (+ X-Buggregator-Project), SDK signs (X-Sentry-Auth, /envelope, /store → sentry; X-Inspector-Key/-Version → inspector; Twilio /2010-04-01/Accounts/…/Messages.json → sms), Basic Auth type:project; then handlers in priority order, http-dump last; POST/PUT always ingested, other methods only with a detected type; unmatched GET serves the UI. Event → project (default; unknown keys auto-registered) → SQLite (DATABASE_DSN, default :memory:) → WebSocket /connection/websocket (Centrifugo v5 protocol, channel per project) → UI; webhooks and modules notified after storing. MCP (socket or HTTP :8001) and REST /api read the same store."
+llms_description: "How Buggregator works: one Go binary with the UI, the SQLite database and the VarDumper parser built in; the Docker image runs the same binary. Inputs: HTTP :8000 (Sentry, Ray, Inspector, profiler/XHProf, Xdebug traces, SMS, CSP reports, HTML events, broadcast, OTLP /v1/traces /v1/logs /v1/metrics, mock server /mock, HTTP dumps catch-all), TCP SMTP :1025, VarDumper :9912, Monolog :9913, OpenTelemetry OTLP/gRPC :4317 and OTLP/HTTP :4318 (since 2.23.0), HTTP proxy :8080, Xdebug proxy 127.0.0.1:9003 (off by default, IDE 127.0.0.1:9004). HTTP event type detection order: URL userinfo type[:project]@host, X-Buggregator-Event (+ X-Buggregator-Project), SDK signs (X-Sentry-Auth, /envelope, /store → sentry; X-Inspector-Key/-Version → inspector; Twilio /2010-04-01/Accounts/…/Messages.json → sms), Basic Auth type:project; then handlers in priority order, Lua plugins (since 2.24.0, JSON and XML) next to last, http-dump last; POST/PUT always ingested, other methods only with a detected type; unmatched GET serves the UI. Event → project (default; unknown keys auto-registered) → SQLite (DATABASE_DSN, default :memory:) → WebSocket /connection/websocket (Centrifugo v5 protocol, channel per project) → UI; webhooks and modules notified after storing. MCP (socket or HTTP :8001) and REST /api read the same store."
 ---
 
 # How Buggregator Works
@@ -96,6 +96,7 @@ Each tool talks to Buggregator the way it talks to its own service. You only cha
 | `4317`, `4318` | [OpenTelemetry](/config/opentelemetry) over gRPC and over HTTP, since server 2.23.0 |
 | `8080` | the [HTTP proxy](/config/http-proxy): your HTTP client sends requests through it |
 | `9003` | the [Xdebug proxy](/config/xdebug), off by default |
+| any port you choose | what your [plugin](/config/plugin-ports) reads there, since server 2.24.0. None by default |
 
 Ports `1025`, `9912`, `9913`, `4317`, `4318` and `8080` each take one kind of data, so the port tells Buggregator what it got.
 
@@ -113,8 +114,9 @@ match:
    Inspector. A Twilio-style send call means SMS.
 4. **Basic Auth.** `Authorization: Basic` with `type:project`, e.g. `http-dump:shop`.
 
-Then the modules look at the request one after another. The first module that takes it parses it. The
-[HTTP dump](/config/http-dumps) module comes last: it keeps any request nobody else took.
+Then the modules look at the request one after another. The first module that takes it parses it. JSON or XML that no module
+knows goes to your [plugins](/config/plugins), if you have any (since server 2.24.0). The [HTTP dump](/config/http-dumps)
+module comes last: it keeps any request nobody else took.
 
 Example: a `POST /api/1/envelope/` with an `X-Sentry-Auth` header goes to the Sentry module. A `POST /orders`
 with no sign of any tool becomes an HTTP dump.
@@ -140,7 +142,7 @@ down that connection, so it shows up without a reload. After that, Buggregator c
 
 ## 6. Agents and scripts read the same data
 
-- [MCP](/config/mcp) lets an AI assistant such as Claude Code list and read events.
+- [MCP](/config/mcp) lets an AI agent such as Claude Code list and read events, at `/mcp` of the same port `8000`.
 - The [REST API](/api) lets a script do the same.
 
 Both read the same store as the UI. There is no separate copy.
