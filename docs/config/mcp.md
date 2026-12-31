@@ -112,6 +112,8 @@ in the agent's config. Set the variable where the agent runs, for example with t
 export BUGGREGATOR_MCP_TOKEN=my-secret-token
 ```
 
+An app you start from the dock or the menu, such as Cursor, may not see this variable. Then start it from a terminal.
+
 Claude Code:
 
 ```bash
