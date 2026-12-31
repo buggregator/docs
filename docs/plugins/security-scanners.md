@@ -80,7 +80,7 @@ a critical or high problem is red.
 - **SARIF is at most 4 MB,** with server `2.24` 1 MB. The file also has the description of every rule of the scanner. In our check one
   problem of Semgrep made a file of about 320 KB. A larger report stays an [HTTP dump](/config/http-dumps). Scan with fewer rules, or one
   folder at a time.
-- The history has only numbers: it says «2 more», not which two are new.
+- The history has only numbers: it says «+2 since the last run», not which two are new.
 
 ## Change it
 

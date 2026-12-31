@@ -217,7 +217,8 @@ name of the test suite stands in place of the tool, when the run has only one. S
   history, use a database file.
 - The bin at the top right deletes the history of one check. Its cards stay.
 
-A report that could not be read is no run. The page says that one came.
+A report that could not be read is no run. The page says that one came, once the plugin has at least one run. Is your very first
+report missing? See [No card?](#no-card).
 
 ### Turned on in 2.24 {#from-2-24}
 

@@ -282,6 +282,7 @@ Some names have a meaning:
 | `tests`, `skipped` | the page says «2 of 120 tests failed», «118 tests passed, 2 skipped» |
 | `seconds` | a time |
 | `percent` | shown with `%` |
+| `p95` | a time in milliseconds |
 
 Any other name is a plain number. Without `failed` and `errors` the color of the labels decides: a red label makes the run red.
 

@@ -45,7 +45,7 @@ Pick Calm when you want every section in sight.
 The list stands on the left, and what you open from it on the right. You go through events without leaving the list.
 
 - **One line of words on top** is the menu: Stream (all events), Errors, Traces, Logs, Mail and so on. A word stands there
-  once Buggregator has such data. Example: with no SMS stored, **SMS** waits behind a button at the end of the line. **Mock** is always there. Words that do not
+  once Buggregator has such data. Example: with no SMS stored, **SMS** waits behind a button at the end of the line. **Mock** and **Checks** are always there. Words that do not
   fit are under **More**.
 - **The whole request in one place.** Open an error of a request with a trace, and tabs lead to its trace, logs,
   queries, HTTP calls and mail.

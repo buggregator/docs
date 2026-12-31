@@ -171,7 +171,7 @@ numbers = { { "rows", 1200 }, { "failed", 3 }, { "seconds", 8.5 } }, -- numbers,
 ```
 
 - Red: `failed` above 0; without `failed`, `errors` above 0; without both, a red label. Other names with a meaning: `warnings`, `problems`,
-  `skipped`, `tests`, `seconds`, `percent`.
+  `skipped`, `tests`, `seconds`, `percent`, `p95` (milliseconds).
 - The same names in every run, `0` where there is nothing.
 - Clearing events keeps the runs. Read them: `GET /api/plugin-series`.
 - Leave both out for single events, such as a webhook. Server `2.24` ignores them with a warning.
