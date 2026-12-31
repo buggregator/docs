@@ -1,5 +1,5 @@
 ---
-llms_description: "End-to-end testing with Buggregator, since server 2.23.0. Since 2.25.0: the cursor is opaque (no RFC 3339 string; the time is in timestamp) and exact; /api/events/wait also takes where[field]=value, search or match (/api#find-events-by-what-is-in-them), from, to, a repeated type or project, order=oldest (first count events after since, answer always {data,meta{cursor,has_more}}, the 408 too); GET /api/traces/find/wait and /api/logs/wait wait for traces and log lines; errors have kind (timeout, invalid_argument, …). Flow: GET /api/events/cursor → {cursor,timestamp}; act; GET /api/events/wait?type=http-dump&q=order.paid&since=<cursor> → the event; GET /api/assert/no-errors?since=<cursor> → {ok,error_count,violations}. /api/events/wait: type required (* = any), project, since, q (every word somewhere in the payload's keys or values, any case), timeout (default 15s, max 60s), count (1-100), feed filters level, env, host, user, channel, release, trace, tag=name:value and not.*; without count the answer is the event, with count {data:[…]} oldest first (the newest N if more are stored); 408 on timeout, 400 on no type, a bad since/timeout/count, a tag that is not name:value, an unknown or an empty parameter (since= with an unset variable; same on the SMS wait and no-errors), since later than the server's clock (no-errors: also until before since); an unknown type is not an error, it ends in 408. Stored matches answer at once: always pass since. /api/assert/no-errors: since, until, project, include=sentry (default),monolog_error,proxy_5xx (comma-separated), fail_status=400..599 (default: always 200; with 417 curl -f fails); violations = first 100 {source,uuid,type,project,timestamp,message}; sentry = any level but debug, info, log, warning (no level counts); monolog_error = ERROR and above, by level_name or level >= 400; proxy_5xx = proxied or mock-forwarded calls with 5xx or no answer; not counted: a mock rule's own 500, what a proxy rule did itself (its 5xx, reset, timeout), a call whose client left during a rule's delay, a replayed request; a pass rule's call counts by the real API's answer; the HTTP proxy knows no project, so with project it also checks all proxied calls in default; module off → 400. SMS: /api/sms/messages/wait (to, from, message_contains, gateway, project, since, timeout, count), /api/sms/message/{uuid}/codes?pattern=. Mail: /api/smtp/messages/wait. Not seen by /api/events/wait: traces, spans, Sentry logs and metrics (since 2.25.0 traces and logs have waits of their own). Numeric project in a Sentry DSN is stored as default. SDKs may send late: settle or a short pause before the check. Auth on: header X-Auth-Token. Clients: Go testing/bgtest, sdk/js, sdk/php in buggregator/server, read BUGGREGATOR_URL and BUGGREGATOR_TOKEN; JS: npm i -D @buggregator/testing (ES module; Jest must transform it: transformIgnorePatterns for @buggregator, as on this page, plus Babel preset-env, or ts-jest/presets/js-with-ts + allowJs); PHP: take sdk/php/src from GitHub at tag v2.23.0."
+llms_description: "End-to-end testing with Buggregator, since server 2.23.0. Since 2.25.0: the cursor is opaque (no RFC 3339 string; the time is in timestamp) and exact; /api/events/wait also takes where[field]=value, search or match (/api#find-events-by-what-is-in-them), from, to, a repeated type or project, order=oldest (first count events after since, answer always {data,meta{cursor,has_more}}, the 408 too); GET /api/traces/find/wait and /api/logs/wait wait for traces and log lines; errors have kind (timeout, invalid_argument, …). Flow: GET /api/events/cursor → {cursor,timestamp}; act; GET /api/events/wait?type=http-dump&q=order.paid&since=<cursor> → the event; GET /api/assert/no-errors?since=<cursor> → {ok,error_count,violations}. /api/events/wait: type required (* = any), project, since, q (every word somewhere in the payload's keys or values, any case), timeout (default 15s, max 60s), count (1-100), feed filters level, env, host, user, channel, release, trace, tag=name:value and not.*; without count the answer is the event, with count {data:[…]} oldest first (the newest N if more are stored); 408 on timeout, 400 on no type, a bad since/timeout/count, a tag that is not name:value, an unknown or an empty parameter (since= with an unset variable; same on the SMS wait and no-errors), since later than the server's clock (no-errors: also until before since); an unknown type is not an error, it ends in 408. Stored matches answer at once: always pass since. /api/assert/no-errors: since, until, project, include=sentry (default),monolog_error,proxy_5xx (comma-separated), fail_status=400..599 (default: always 200; with 417 curl -f fails); violations = first 100 {source,uuid,type,project,timestamp,message}; sentry = any level but debug, info, log, warning (no level counts); monolog_error = ERROR and above, by level_name or level >= 400; proxy_5xx = proxied or mock-forwarded calls with 5xx or no answer; not counted: a mock rule's own 500, what a proxy rule did itself (its 5xx, reset, timeout), a call whose client left during a rule's delay, a replayed request; a pass rule's call counts by the real API's answer; the HTTP proxy knows no project, so with project it also checks all proxied calls in default; module off → 400. SMS: /api/sms/messages/wait (to, from, message_contains, gateway, project, since, timeout, count), /api/sms/message/{uuid}/codes?pattern=. Mail: /api/smtp/messages/wait. Not seen by /api/events/wait: traces, spans, Sentry logs and metrics (since 2.25.0 traces and logs have waits of their own). Numeric project in a Sentry DSN is stored as default. SDKs may send late: settle or a short pause before the check. Auth on: header X-Auth-Token. Clients: Go testing/bgtest, sdk/js, sdk/php in buggregator/server (since 2.25.0 Go and JS also have WaitForLog(s)/waitForLog(s), WaitForTrace(s)/waitForTrace(s) and where, search, match on events; PHP passes where[field], search, match through filters), read BUGGREGATOR_URL and BUGGREGATOR_TOKEN; JS: npm i -D @buggregator/testing (ES module; Jest must transform it: transformIgnorePatterns for @buggregator, as on this page, plus Babel preset-env, or ts-jest/presets/js-with-ts + allowJs); PHP: take sdk/php/src from GitHub at tag v2.23.0."
 ---
 
 # End-to-End Testing
@@ -288,9 +288,14 @@ All three find Buggregator the same way: `BUGGREGATOR_URL`, or `http://localhost
 |---|---|---|---|
 | Any event | `waitForEvent`, `waitForEvents` | `waitForEvent`, `waitForEvents` | `WaitForEvent`, `WaitForEvents` |
 | Email, SMS | `waitForEmail`, `waitForSms` | `waitForEmail`, `waitForSms` | `WaitForEmail`, `WaitForSMS` |
+| Logs, traces (since 2.25.0) | `waitForLog`, `waitForLogs`, `waitForTrace`, `waitForTraces` | — | `WaitForLog`, `WaitForLogs`, `WaitForTrace`, `WaitForTraces` |
 | Codes, links | `extractCodes`, `extractLinks` | `extractCodes`, `extractLinks` | `Codes`, `Links` |
 | No errors | `expectNoErrors` | `assertNoBuggregatorErrors` | `AssertNoErrors`, `FailOnErrors` |
 | Timeouts in | milliseconds | seconds | `time.Duration` |
+
+Since `2.25.0` the TypeScript and Go clients take the conditions on
+[what is in an event](/api#find-events-by-what-is-in-them) as `where`, `search` and `match`. In PHP, pass them in
+`filters`: `filters: ['where[to]' => '*@example.com']`.
 
 ### Playwright, Vitest, Jest
 
@@ -301,7 +306,7 @@ npm i -D @buggregator/testing
 ```
 
 ```ts
-import { test } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import { Buggregator } from '@buggregator/testing';
 
 const bg = new Buggregator();
@@ -322,7 +327,26 @@ test('sign up', async ({ page }) => {
 });
 ```
 
-The example is for Playwright. In Vitest the client works as is. Jest must transform it, because the client is an ES
+Since `2.25.0` you can also wait by the fields of an event, for a log line and for a trace:
+
+```ts
+await bg.waitForEvent({ type: 'smtp', where: { to: '*@example.com', subject: 'Welcome*' }, since });
+
+await bg.waitForLog({ level: 'error', search: 'payment declined', since });
+
+// The request is done, and it queried MySQL
+const trace = await bg.waitForTrace({
+  name: 'POST /checkout',
+  hasRoot: true,
+  spans: { op: 'db*', attributes: { 'db.system': 'mysql' } },
+  since,
+});
+expect(trace.n_plus_one_count).toBe(0); // no query repeated for every row
+```
+
+Always pass `since` to `waitForTrace` too. Without it, only what comes after the call counts.
+
+The examples are for Playwright. In Vitest the client works as is. Jest must transform it, because the client is an ES
 module, and by default Jest leaves everything in `node_modules` as it is. Allow this package in `jest.config.js`:
 
 ```js
@@ -406,6 +430,24 @@ func TestSignup(t *testing.T) {
 
 There is no cursor to pass around: `bgtest.New` takes it, and `bg.Reset()` takes a new one. `FailOnErrors` checks for
 errors when the test ends.
+
+Since `2.25.0` you can also wait by the fields of an event, for a log line and for a trace:
+
+```go
+bg.WaitForEvent(bgtest.Query{Type: "smtp", Where: url.Values{"to": {"*@example.com"}}})
+
+bg.WaitForLog(bgtest.LogQuery{Level: "error", Search: "payment declined"})
+
+// The request is done, and it queried MySQL
+trace := bg.WaitForTrace(bgtest.TraceQuery{
+	Name:    "POST /checkout",
+	HasRoot: true,
+	Spans:   []bgtest.Span{{Op: "db*", Attributes: map[string]any{"db.system": "mysql"}}},
+})
+if trace.NPlusOneCount > 0 {
+	t.Error("a query is repeated for every row")
+}
+```
 
 ## Good to know
 

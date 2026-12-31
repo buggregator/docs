@@ -317,6 +317,9 @@ The [MCP](./mcp.md) tools `traces_list` and `trace_get` read traces from both so
 [summary](#one-summary-everywhere) above. To read the logs of a trace, call `logs_list` with its `trace_id`: see
 [Logs › For AI assistants](./logs.md#for-ai-assistants).
 
+Since server 2.25.0 `traces_wait` waits until a trace arrives. It takes the filters of [Find traces](#find-traces): see
+[MCP](./mcp.md#wait-for-a-trace).
+
 Since server 2.23.0 `service_map_get` returns the service map, and `debug_correlate` puts a trace, its logs, mail, HTTP
 calls and dumps on one timeline: see [MCP](./mcp.md#one-failure-all-signals).
 
