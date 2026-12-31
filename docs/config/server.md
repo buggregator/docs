@@ -443,6 +443,7 @@ Since server 2.11.0. Nothing is deleted unless you set one of these. The cleanup
 every minute; attachments go with their events; events in favorites are never deleted and do not count towards the cap.
 `RETENTION_MAX_AGE` also removes Sentry logs and metrics (by the time they arrived) and traces and spans (by their
 start time); `RETENTION_MAX_EVENTS` counts event cards only and leaves Sentry logs, metrics and traces alone.
+Neither touches the [history of test and linter runs](/config/test-reports#how-long-it-is-kept) (since server 2.25.0): it has caps of its own.
 
 | Variable | Default | Description |
 |----------|---------|-------------|

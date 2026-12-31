@@ -1,5 +1,5 @@
 ---
-llms_description: "Lua plugins, since server 2.24.0, on by default: one file <name>.lua turns JSON or XML no built-in module knows (a webhook of Stripe, Grafana, GitHub, your own service) into an event card, event type plugin. File returns { api = 1 (required), takes = { format = \"json\" (default)|\"xml\"|\"any\", method, path (as in mock rules: {name}, trailing *), headers = {name = true|exact}, body = {[\"a.b\"] = true|exact text, number, false} }, match = function(req) → boolean (optional), parse = function(req) → { title, labels, blocks } (required) }; takes with at least one key, or match, or both; prefer takes. req: method, path, query, headers (small letters), project, body (null = nil, whole numbers over 64 bits = text; XML = its root element { name, attributes, text, children }). Helpers: string, table, math, utf8, json.encode, json.decode, xml.decode; no files, network, os, io, require, load, debug, print; nothing kept between events. Blocks: text, labels, keyvalue, table, code; colors gray, blue, green, yellow, red. Agent over MCP (/mcp): plugins_list, plugin_get, plugin_try (dry run on a caught event, nothing stored), plugin_examples (ready plugins inside the server), plugin_save (source or example), plugin_switch (last two off with MCP_PLUGIN_WRITE=false or MCP_READ_ONLY=true). REST: GET /api/plugins, GET/DELETE /api/plugins/{name}, POST /api/plugins {name, source, overwrite} or {example}, GET /api/plugin-examples, POST /api/plugins/{name}/on|off, POST /api/plugins/try {source|name, event}. Folder: PLUGINS_DIR / plugins.dir, empty = plugins next to the database file, else the user's settings folder; in Docker without a volume lost with the container: -v ./plugins:/plugins -e PLUGINS_DIR=/plugins. PLUGINS_ENABLED=false turns off. A saved file works from the next request, no restart. A failed plugin loses nothing: the request stays an http-dump with plugin_error {plugin, message}. Limits: JSON body 1 MB (4 MB with format any, since 2.25.0), XML body 4 MB, 500 ms per event, 128 MB memory, title 300 chars, 20 labels of 100, 50 blocks, 500 rows, 20 columns, 512 KB text. Time, memory or crash failures in a row pause the plugin 5 s, 30 s, 2 min, 10 min, the fifth stops it. Only POST/PUT requests without a named type (http-dump@host is left alone). Answer to the sender: reply = { status, headers, body } in the card (default 200, application/json). A plugin with a TCP port of its own (listen; may stand beside takes, not match; text or binary messages, replies): /config/plugin-ports. Ready plugins: eslint, github-actions, grafana, redis, redis-answers, reports, smpp, stripe, syslog, since 2.25.0 also agent-report, coverage, gitlab, job, k6; reports of tests and linters: /config/test-reports."
+llms_description: "Lua plugins, since server 2.24.0, on by default: one file <name>.lua turns JSON or XML no built-in module knows (a webhook of Stripe, Grafana, GitHub, your own service) into an event card, event type plugin. File returns { api = 1 (required), takes = { format = \"json\" (default)|\"xml\"|\"any\", method, path (as in mock rules: {name}, trailing *), headers = {name = true|exact}, body = {[\"a.b\"] = true|exact text, number, false} }, match = function(req) → boolean (optional), parse = function(req) → { title, labels, blocks } (required) }; takes with at least one key, or match, or both; prefer takes. req: method, path, query, headers (small letters), project, body (null = nil, whole numbers over 64 bits = text; XML = its root element { name, attributes, text, children }). Helpers: string, table, math, utf8, json.encode, json.decode, xml.decode; no files, network, os, io, require, load, debug, print; nothing kept between events. History since 2.25.0: a card with series = \"shop\" and numbers = { { \"tests\", 120 }, { \"failed\", 2 } } (both or none) adds a run to the page Checks (/checks); failed, else errors, else a red label makes it red; series 100 chars, 10 numbers with names of 40; 500 runs a series, 10,000 in all; clearing events keeps them; GET /api/plugin-series, GET /api/plugin-series/runs?plugin=&series=, DELETE /api/plugin-series?plugin=&series=, WebSocket plugin.run. Blocks: text, labels, keyvalue, table, code; colors gray, blue, green, yellow, red. Agent over MCP (/mcp): plugins_list, plugin_get, plugin_try (dry run on a caught event, nothing stored), plugin_examples (ready plugins inside the server), plugin_save (source or example), plugin_switch (last two off with MCP_PLUGIN_WRITE=false or MCP_READ_ONLY=true). REST: GET /api/plugins, GET/DELETE /api/plugins/{name}, POST /api/plugins {name, source, overwrite} or {example}, GET /api/plugin-examples, POST /api/plugins/{name}/on|off, POST /api/plugins/try {source|name, event}. Folder: PLUGINS_DIR / plugins.dir, empty = plugins next to the database file, else the user's settings folder; in Docker without a volume lost with the container: -v ./plugins:/plugins -e PLUGINS_DIR=/plugins. PLUGINS_ENABLED=false turns off. A saved file works from the next request, no restart. A failed plugin loses nothing: the request stays an http-dump with plugin_error {plugin, message}. Limits: JSON body 1 MB (4 MB with format any, since 2.25.0), XML body 4 MB, 500 ms per event, 128 MB memory, title 300 chars, 20 labels of 100, 50 blocks, 500 rows, 20 columns, 512 KB text. Time, memory or crash failures in a row pause the plugin 5 s, 30 s, 2 min, 10 min, the fifth stops it. Only POST/PUT requests without a named type (http-dump@host is left alone). Answer to the sender: reply = { status, headers, body } in the card (default 200, application/json). A plugin with a TCP port of its own (listen; may stand beside takes, not match; text or binary messages, replies): /config/plugin-ports. Ready plugins: eslint, github-actions, grafana, redis, redis-answers, reports, smpp, stripe, syslog, since 2.25.0 also agent-report, coverage, gitlab, job, k6; reports of tests and linters: /config/test-reports."
 ---
 
 # Plugins (Lua)
@@ -14,7 +14,7 @@ Available since server `2.24.0`. There is nothing to turn on.
 
 Looking for ideas? [What to do with plugins](/plugins/) has a page for each task, with a text to copy.
 
-Want to see your test runs? A [ready plugin](/config/test-reports) shows them.
+Want to see your test runs? A [ready plugin](/config/test-reports) shows them and keeps their history.
 
 The data does not come over HTTP? A plugin can have [a port of its own](/config/plugin-ports).
 
@@ -124,7 +124,9 @@ From a terminal:
 curl http://localhost:8000/api/plugins --json '{"example": "stripe"}'
 ```
 
-From then on it is an ordinary file in your [plugins folder](#where-plugins-are-kept): change it, turn it off or delete it. The
+From then on it is an ordinary file in your [plugins folder](#where-plugins-are-kept): change it, turn it off or delete it. An update
+of the server does not change it. To take the text of the new server, send the same with `"overwrite": true`. This replaces your own
+changes too; the old text stays among the versions. The
 texts are also in [`examples/plugins`](https://github.com/buggregator/server/tree/master/examples/plugins) of the server
 repository.
 
@@ -249,6 +251,48 @@ To show a part of the JSON as it is:
 ```lua
 { type = "code", title = "Full order", language = "json", code = json.encode(req.body.order) }
 ```
+
+### History
+
+Since server `2.25.0`. One card says how one run went. To see many runs side by side, give the card two more fields:
+
+```lua
+return {
+  title = "Import: 3 of 1200 rows failed",
+  series = "Import",
+  numbers = { { "rows", 1200 }, { "failed", 3 }, { "seconds", 8.5 } },
+}
+```
+
+Each such card adds one run to «Import» on the page [**Checks**](/config/test-reports#history-of-runs), with a chart.
+
+| Field | Meaning |
+|-------|---------|
+| `series` | the name of the thing you run again and again, at most 100 characters. `"shop: Import"` puts «Import» into the group «shop» |
+| `numbers` | 1 to 10 pairs of a name and a number, in the order you want to see them. A name has at most 40 characters and is there once |
+
+Write both or none. A card with only one of them is an error, and so is a number given as text: use `tonumber`.
+
+Some names have a meaning:
+
+| Name | Meaning |
+|------|---------|
+| `failed`, or without it `errors` | the run is red unless this is 0 |
+| `warnings`, `problems` | above 0, they make a run yellow when `failed` or `errors` is there and 0 |
+| `tests`, `skipped` | the page says «2 of 120 tests failed», «118 tests passed, 2 skipped» |
+| `seconds` | a time |
+| `percent` | shown with `%` |
+| `p95` | a time in milliseconds |
+
+Any other name is a plain number. Without `failed` and `errors` the color of the labels decides: a red label makes the run red.
+
+- **Give every run the same names,** with 0 where there is nothing. A name that is left out is a gap in the chart.
+- **A name in `series` that changes each time,** such as a date or an order number, makes a new history each time.
+- Series of two plugins or two [projects](/config/projects) are separate, also when they have the same name.
+- The newest 500 runs of a series are kept, and 10,000 runs in all. [More about that](/config/test-reports#how-long-it-is-kept).
+
+Of the ready plugins, `reports`, `eslint`, `coverage`, `k6` and `job` do this. Server `2.24` knows neither field: the card comes as
+usual, and `warnings` names them.
 
 ### Answer the sender
 
@@ -392,6 +436,7 @@ The first line is for agents only: the page and the API can still save. With [SS
 | Rows or items in a block | 500 |
 | Columns | 20 |
 | Text in one card | 512 KB |
+| [History](#history) | name of a series 100 characters, 10 numbers; the newest 500 runs of a series and 10,000 in all |
 
 A card over a limit is an error, nothing is cut without a word. Cut long texts yourself: `string.sub(text, 1, 200)`.
 
@@ -415,7 +460,7 @@ deletes a plugin: do it on the page.
 
 | Call | What it does |
 |------|--------------|
-| `GET /api/plugins` | the list, the folder, and `kept`: `false` when the plugins go away with the container. A plugin with a port has [`listen`](/config/plugin-ports#api) |
+| `GET /api/plugins` | the list, the folder, and `kept`: `false` when the plugins go away with the container. A plugin with a port has [`listen`](/config/plugin-ports#api). `newer: true` (since `2.25.0`): a ready plugin with an unchanged text of an earlier server, which has a newer one now |
 | `GET /api/plugins/{name}` | one plugin with `source` and `versions`; `?version=<id>` for an earlier text |
 | `POST /api/plugins` | saves: `name`, `source`, `overwrite`. With `example` in place of `source` it saves a [ready plugin](#ready-plugins), `name` is then optional |
 | `GET /api/plugin-examples` | the ready plugins: `name`, `title`, `about`, `source`, `added` |
@@ -452,7 +497,44 @@ When the plugin does not take the request, `why` says what did not hold (`format
 
 ### Events
 
-`GET /api/events?type=plugin` lists the cards. The `payload` has `plugin`, `title`, `labels`, `blocks` and `request`.
+`GET /api/events?type=plugin` lists the cards. The `payload` has `plugin`, `title`, `labels`, `blocks` and `request`; a card with a
+[history](#history) also `series` and `numbers`, here as `[{"name": "failed", "value": 3}]`.
+
+### History {#history-api}
+
+Since server `2.25.0`.
+
+| Call | What it does |
+|------|--------------|
+| `GET /api/plugin-series` | all series, the one with the newest run first. `?project=` for one project |
+| `GET /api/plugin-series/runs?plugin=&series=` | the runs of a series, newest first. `limit`: 100 by default, at most 500. A series that is not there gives an empty list |
+| `DELETE /api/plugin-series?plugin=&series=` | deletes the history of a series, the events stay. `204`, or `404` when there is none |
+
+The last two take `project` too; without it they mean `default`. A parameter that is unknown, empty or given twice is an error
+`400`, and nothing is deleted.
+
+```bash
+curl -G http://localhost:8000/api/plugin-series/runs \
+  -d plugin=reports --data-urlencode 'series=shop: PHPStan' -d limit=1
+```
+
+```json
+{"runs": [{
+  "event": "4f642499-a6e7-4d0a-841c-4176e4428fbe", "stored": true, "at": 1798709089812,
+  "title": "PHPStan: 1 problem in 1 file", "labels": [{"text": "1 error", "color": "red"}, …],
+  "numbers": [{"name": "problems", "value": 1}, {"name": "errors", "value": 1}, …]
+}]}
+```
+
+`event` is the id of the card, and `stored` is `false` when that card is gone. `at` is in unix milliseconds. In the list of series each
+one has `project`, `plugin`, `series`, `runs` (how many are kept) and `last`, its newest 30 runs in the same form.
+
+**Over the WebSocket** the message `plugin.run` comes on the channel `events.project.<key>` when a run is stored, after the
+`event.received` of the card:
+
+```json
+{"project": "default", "plugin": "reports", "series": "shop: PHPStan", "event": "4f642499-a6e7-4d0a-841c-4176e4428fbe"}
+```
 
 ## A newer Buggregator
 

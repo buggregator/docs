@@ -1,5 +1,5 @@
 ---
-llms_description: "For AI agents: write a Lua plugin for Buggregator (server 2.24.0+) from start to end; needs no other page. Steps with checks: version, connect MCP or use curl, look for a ready plugin, catch a real request, read it, write the file, try it without saving (plugin_try, POST /api/plugins/try), save (plugin_save, POST /api/plugins), send again, check the card, tell the person. Has the whole format: takes, match, parse, req, card, blocks, colors, reply, XML, listen with a TCP port; every cap; every reason of «not taken»; traps (null is nil, lists from 1, true means is there, long titles, no memory, Docker volume and ports)."
+llms_description: "For AI agents: write a Lua plugin for Buggregator (server 2.24.0+) from start to end; needs no other page. Steps with checks: version, connect MCP or use curl, look for a ready plugin, catch a real request, read it, write the file, try it without saving (plugin_try, POST /api/plugins/try), save (plugin_save, POST /api/plugins), send again, check the card, tell the person. Has the whole format: takes, match, parse, req, card, series and numbers for a history of runs (2.25.0+), blocks, colors, reply, XML, listen with a TCP port; every cap; every reason of «not taken»; traps (null is nil, lists from 1, true means is there, long titles, no memory, Docker volume and ports)."
 ---
 
 # Write a Plugin: Instructions for AI Agents
@@ -147,6 +147,7 @@ or `print`.
 | `title` | text. Put the outcome here: «Order #1042: paid» |
 | `labels` | a list of texts or `{ text = "paid", color = "green" }`; colors `gray`, `blue`, `green`, `yellow`, `red` |
 | `blocks` | a list, shown one under another |
+| `series`, `numbers` | optional, since `2.25.0`: one run in the history on the page `/checks`, [see below](#a-history-of-runs) |
 | `reply` | optional answer to the sender: `{ status = 201, headers = { ["X-Id"] = "7" }, body = json.encode({ ok = true }) }`. Without it the sender gets `200` and `{"status":true}` |
 
 | Block | Fields |
@@ -159,6 +160,21 @@ or `print`.
 
 Every block can have a `title`. A text field takes text, a number, `true`, `false` or `nil` (empty), not a table. Links, HTML
 and Markdown are shown as plain text.
+
+#### A history of runs
+
+For something that runs again and again (tests, an import, a benchmark) add both fields, never one:
+
+```lua
+series = "shop: Import", -- "group: name"; the same text in every run, no date, no id
+numbers = { { "rows", 1200 }, { "failed", 3 }, { "seconds", 8.5 } }, -- numbers, not text
+```
+
+- Red: `failed` above 0; without `failed`, `errors` above 0; without both, a red label. Other names with a meaning: `warnings`, `problems`,
+  `skipped`, `tests`, `seconds`, `percent`, `p95` (milliseconds).
+- The same names in every run, `0` where there is nothing.
+- Clearing events keeps the runs. Read them: `GET /api/plugin-series`.
+- Leave both out for single events, such as a webhook. Server `2.24` ignores them with a warning.
 
 A good card: the outcome in the title, one colored label for good or bad, then the few facts a person needs, the long rest last.
 
@@ -186,7 +202,8 @@ A good card: the outcome in the title, one colored label for good or bad, then t
 - **Over the time or the memory cap the plugin is paused,** for 5 seconds, then 30 seconds, 2 minutes, 10 minutes. The fifth time in a
   row it stops until you change its file or turn it on. While it is paused, good requests stay HTTP dumps too. A large XML reaches these caps long
   before 100,000 elements: try your plugin on the largest document you expect.
-- **Nothing is kept between events.** No counters, no comparison with the last run, no current time.
+- **Nothing is kept between events.** No counters, no comparison with the last run, no current time. To compare runs, give the card
+  [`series` and `numbers`](#a-history-of-runs): the page `/checks` does it.
 - **The first plugin by name that takes a request makes the card.** Keep `takes` narrow: two plugins must not want the same
   request.
 
@@ -198,6 +215,7 @@ A good card: the outcome in the title, one colored label for good or bad, then t
 | labels, blocks | 20, 50 |
 | rows or items in a block, columns | 500, 20 |
 | text of a card, file of a plugin | 512 KB, 1 MB |
+| `series`, `numbers` | 100 characters; 10 numbers, names of 40; the newest 500 runs of a series are kept, 10,000 in all |
 
 ## 6. Try it
 

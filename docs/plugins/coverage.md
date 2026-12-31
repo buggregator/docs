@@ -1,5 +1,5 @@
 ---
-llms_description: "Test coverage as a card: Cobertura XML at POST /coverage/<name>: total percent, files from the least covered, numbers of the lines no test ran. Ready plugin coverage inside the server since 2.25.0: POST /api/plugins {\"example\":\"coverage\"}; with 2.24 save its text from github.com/buggregator/server examples/plugins/coverage.lua. Commands for pytest-cov, PHPUnit, Vitest, Go and C#; limits."
+llms_description: "Test coverage as a card: Cobertura XML at POST /coverage/<name>: total percent, files from the least covered, numbers of the lines no test ran. Ready plugin coverage inside the server since 2.25.0: POST /api/plugins {\"example\":\"coverage\"}; with 2.24 save its text from github.com/buggregator/server examples/plugins/coverage.lua. Each report adds its percent to the history on the page Checks (/checks). Commands for pytest-cov, PHPUnit, Vitest, Go and C#; limits."
 ---
 
 # Test Coverage
@@ -85,13 +85,16 @@ The total, the files from the least covered to the best, and the lines that did 
 
 <img src="/images/plugins/coverage.webp" alt="A coverage card with the least covered file first" width="692" height="230" loading="lazy">
 
+Each report also adds its total to the [history](/config/test-reports#history-of-runs) on the page **Checks**, as `shop: Coverage`: you see whether it goes up or down. A run is
+red below 50 %.
+
 ## Limits
 
 - **About 30,000 lines of code in one report,** which is about 1 MB of XML. A plugin has 500 ms for a report. With more lines no card
   comes: the report stays an [HTTP dump](/config/http-dumps) with the message `ran longer than 500ms`, and the plugin is
   [paused](/config/plugins#when-a-plugin-fails), first for 5 seconds. Send a large project in parts.
 - The first 300 files are shown.
-- Lines only, no branches. The card does not compare with the last run.
+- Lines only, no branches.
 
 ## Change it
 
