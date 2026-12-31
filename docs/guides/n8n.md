@@ -125,7 +125,8 @@ docker compose logs buggregator | grep webhook
 - `webhook delivery failed … no such host` — the URL's host is wrong, or n8n is not running.
 - `webhook delivery exhausted all retries` — all three tries failed; this event is not sent again.
 - `webhook rejected the event, not retrying … status=404` — the workflow is not active, or the path in `url` is not the
-  one in the Webhook node. This event is not sent again. Activate the workflow, then send a new event.
+  one in the Webhook node. This event is not sent again. Activate the workflow, or correct `url` and restart
+  Buggregator. Then send a new event.
 
 Up to v2.23.0, Buggregator did not log a `404`: nothing in the log and nothing in n8n meant an inactive workflow. All
 answers are listed in [Webhooks](/config/webhooks#answers).

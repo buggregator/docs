@@ -259,7 +259,7 @@ Since v2.23.1:
 | `307`, `308` | The event is sent on to the new address, and the answer from there counts | — | — |
 | `301`, `302`, `303` | No | 1 | `webhook address redirects without the event, not retrying; set the new address in its url` |
 | `408`, `425`, `429`, `5xx`, a network error, no answer in 10 seconds | No | 3 | `webhook delivery failed` for each try, then `webhook delivery exhausted all retries` |
-| Other `4xx`, such as `400`, `401`, `404` | No | 1 | `webhook rejected the event, not retrying` |
+| Other `4xx`, such as `400`, `401`, `404`, and other `3xx`, such as `304` | No | 1 | `webhook rejected the event, not retrying` |
 
 With `retry: false` there is always one try.
 
