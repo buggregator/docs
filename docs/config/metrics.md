@@ -126,6 +126,10 @@ together.
 > **Upgrading from v2.22.0 or older:** `buggregator_webhooks_sent_total` had the full address in `url`. If a dashboard
 > or an alert filters by it, change the filter to the new value, for example `url="https://n8n.example.com"`.
 
+> **Upgrading from v2.23.0 or older:** since v2.23.1, `buggregator_webhooks_sent_total` counts a `4xx`, `301`, `302` or
+> `303` answer as `success="false"`. Before, it was `success="true"`. An alert on failed webhooks may start to fire: see
+> [which answers are failures](/config/webhooks#answers).
+
 ## Grafana Integration
 
 You can use these metrics to make dashboards in Grafana. This helps you see the data in a way that makes sense for you.

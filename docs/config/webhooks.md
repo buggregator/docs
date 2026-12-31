@@ -1,5 +1,5 @@
 ---
-llms_description: "Webhook configuration in buggregator.yaml. Fields: event (type filter or '*' for all), url, headers, verify_ssl, retry. Supported event types: sentry, ray, var-dump, inspector, monolog, smtp, sms, http-dump, profiler, or '*' for all. retry (default true): 3 tries in all, 5 s then 10 s apart, only on network errors and 5xx; any other answer, 404 included, counts as delivered: no retry, not logged, counted as sent. The body is always Buggregator's own JSON {uuid,type,payload,timestamp,project}, no templates: a Slack incoming webhook (needs text) or PagerDuty (needs routing_key, event_action) as url does not work; put n8n or a script in between (relay.py example for Slack on the page). verify_ssl default false; applies to its own webhook only (since 2.23.0; before, one webhook with false turned off certificate checks for all). verify_ssl true + untrusted certificate (e.g. self-signed): not delivered, set false on that webhook. 10 s timeout. Read at start (restart after change). No delivery history: log lines «webhook delivery failed» / «webhook delivery exhausted all retries»; with metrics on GET /api/metrics → webhooks.sent/failed. Since 2.23.0 each webhook has its own queue: 1024 waiting events, 8 deliveries at once (a retry wait holds a place); full queue = new events dropped for that webhook only (log «webhook queue is full, dropping events» once per overflow; Prometheus counter buggregator_webhooks_dropped_total{event,url}, not in GET /api/metrics); on shutdown running calls are cancelled, queued events not sent. n8n example: /guides/n8n."
+llms_description: "Webhook configuration in buggregator.yaml. Fields: event (type filter or '*' for all), url, headers, verify_ssl, retry. Supported event types: sentry, ray, var-dump, inspector, monolog, smtp, sms, http-dump, profiler, or '*' for all. retry (default true): 3 tries in all, 5 s then 10 s apart, on network errors, 5xx, 408, 425, 429. Delivered = 2xx only, since 2.23.1; 307/308 are followed with the event (configured headers not sent to another host). Failed after one try: other 4xx, 404 included, and 304 (log «webhook rejected the event, not retrying», status=404); 301/302/303 (log «webhook address redirects without the event, not retrying; set the new address in its url», redirects_to = scheme and host). Up to 2.23.0 any answer but 5xx counted as delivered: no log, counted as sent. The body is always Buggregator's own JSON {uuid,type,payload,timestamp,project}, no templates: a Slack incoming webhook (needs text) or PagerDuty (needs routing_key, event_action) as url does not work (their 4xx is in the log); put n8n or a script in between (relay.py example for Slack on the page). verify_ssl default false; applies to its own webhook only (since 2.23.0; before, one webhook with false turned off certificate checks for all). verify_ssl true + untrusted certificate (e.g. self-signed): not delivered, set false on that webhook. 10 s timeout. Read at start (restart after change). No delivery history: log lines above, and for retried calls «webhook delivery failed» (each try) / «webhook delivery exhausted all retries» (the last); with metrics on GET /api/metrics → webhooks.sent/failed. Since 2.23.0 each webhook has its own queue: 1024 waiting events, 8 deliveries at once (a retry wait holds a place); full queue = new events dropped for that webhook only (log «webhook queue is full, dropping events» once per overflow; Prometheus counter buggregator_webhooks_dropped_total{event,url}, not in GET /api/metrics); on shutdown running calls are cancelled, queued events not sent. n8n example: /guides/n8n."
 ---
 
 # Configuration — Webhooks
@@ -42,7 +42,7 @@ webhooks:
 | `url` | Yes | — | URL to send the POST request to |
 | `headers` | No | — | Additional HTTP headers to include |
 | `verify_ssl` | No | `false` | Whether to check the SSL certificate of this webhook's `url`. See [SSL Certificates](#ssl-certificates) |
-| `retry` | No | `true` | On a network error or a `5xx` answer, try again: 3 tries in all, 5 s and then 10 s apart. Any other answer, `404` included, [counts as delivered](#delivery) |
+| `retry` | No | `true` | Try again after a failure that may pass, such as a network error or a `5xx` answer: 3 tries in all, 5 s and then 10 s apart. A `404` is not tried again, see [Delivery](#delivery) |
 
 ### SSL Certificates
 
@@ -137,7 +137,14 @@ format, so their address does not work in `url`:
   Without it, Slack answers with the error `no_text`.
 - [PagerDuty](https://docs.pagerduty.com/developer/send-alert-event) wants fields such as `routing_key` and `event_action`.
 
-Buggregator does not show this mistake: a `4xx` answer [counts as delivered](#delivery).
+Since v2.23.1, Buggregator's log shows this mistake. When a service answers with a `4xx` code such as `400`, the event is not
+delivered, and the log has a line like this:
+
+```
+level=ERROR msg="webhook rejected the event, not retrying" url=https://hooks.slack.com event=sentry status=400
+```
+
+The line has the code but not the text of the answer. Up to v2.23.0 such an event was lost without a trace.
 
 Put something in between that turns the event into the right format:
 
@@ -232,17 +239,43 @@ reason (`docker compose logs relay`) and answers `502`, so Buggregator logs the 
 
 ## Delivery
 
-- Only a network error or a `5xx` answer is a failure. Any other answer counts as delivered, `404` included: Buggregator
-  does not try again, writes nothing to the log and counts the call as sent. Example: a typo in the path of `url` gives
-  `404`, and every event is lost for that webhook without a trace. After you add a webhook, check that the first event
-  arrived on the other side.
+- An event is delivered when the other side answers with a `2xx` code. What happens after other answers is in
+  [the table below](#answers).
 - Each call has a 10-second timeout.
 - Buggregator reads webhooks at start: restart it after you change them.
-- There is no delivery history. Failed calls are in the log as `webhook delivery failed` (each try) and
-  `webhook delivery exhausted all retries` (the last one).
+- There is no delivery history. Failures are in the log.
 - Since v2.23.0, these log lines show only the scheme and host of the webhook, for example `https://n8n.example.com`.
   Before, they had the full address.
-- With [metrics](/config/metrics) on, `GET /api/metrics` counts sent and failed calls under `webhooks`.
+- With [metrics](/config/metrics) on, `GET /api/metrics` counts delivered and failed events under `webhooks`, as `sent` and
+  `failed`. An event counts once, however many tries it took.
+
+### Answers
+
+Since v2.23.1:
+
+| Answer | Delivered? | Tries | In the log |
+|--------|------------|-------|------------|
+| `2xx` | Yes | 1 | — |
+| `307`, `308` | The event is sent on to the new address, and the answer from there counts | — | — |
+| `301`, `302`, `303` | No | 1 | `webhook address redirects without the event, not retrying; set the new address in its url` |
+| `408`, `425`, `429`, `5xx`, a network error, no answer in 10 seconds | No | 3 | `webhook delivery failed` for each try, then `webhook delivery exhausted all retries` |
+| Other `4xx`, such as `400`, `401`, `404`, and other `3xx`, such as `304` | No | 1 | `webhook rejected the event, not retrying` |
+
+With `retry: false` there is always one try.
+
+Example: a typo in the path of `url` gives `404`. Every event is then lost for that webhook, and each one leaves a line:
+
+```
+level=ERROR msg="webhook rejected the event, not retrying" url=https://n8n.example.com event=sentry status=404
+```
+
+**Redirects.** After `301`, `302` or `303` the event would not go along to the new address, so Buggregator stops there. The
+log shows the scheme and host of the new address in `redirects_to`. Put the full new address in `url` and restart
+Buggregator. After `307` or `308` to another host, your `headers` are not sent, because they often hold a secret.
+
+> **Upgrading from v2.23.0 or older:** any answer except `5xx` counted as delivered, `404` included, and nothing was
+> logged. After a redirect with `301`, `302` or `303` the new address got a request without the event. After the upgrade
+> look for `webhook` in the log: a webhook that seemed to work may turn out to be failing.
 
 ### Queue
 
