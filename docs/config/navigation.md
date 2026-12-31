@@ -21,6 +21,7 @@ The default. An **Observe** group sits on top of the menu:
 - **[Traces](./traces.md)**: traces from Sentry and OpenTelemetry.
 - **[Logs](./logs.md)**: logs from Monolog, Sentry and OpenTelemetry.
 - **[LLM calls](./llm-inspector.md)**: calls to language models.
+- **[Checks](./test-reports.md#history-of-runs)**: the runs of your tests and linters, since server `2.25.0`.
 
 Errors, traces and logs show how many came in. Below the group, the menu is by SDK:
 
@@ -39,7 +40,7 @@ The whole menu is grouped by what the data is, not by who sent it:
 
 | Group | Items |
 |---|---|
-| **Your app** | Errors, Traces, Logs, Profiles, Dumps, HTTP requests, Function traces, HTML pages, Security reports, Inspector |
+| **Your app** | Errors, Traces, Logs, Checks, Profiles, Dumps, HTTP requests, Function traces, HTML pages, Security reports, Inspector |
 | **Messages** | Mail, SMS, Broadcast |
 | **Sentry extras** | Metrics, crons, queues, feedback |
 | **Tools** | Mock server, Xdebug |
@@ -55,7 +56,7 @@ Pick B when you think in kinds of data: «show me the logs», whatever wrote the
 ## C · One Observability screen
 
 One **Observability** link in the menu opens a screen with three tabs: **Errors | Traces | Logs**. The rest of the
-menu stays by SDK.
+menu stays by SDK. **Checks** is under **Tools** here.
 
 - **Traces** and **Logs** share the search, the service and the source. Example: search `checkout` on **Traces**, switch to
   **Logs**, and the logs are filtered by `checkout` too. A source the other tab does not have is dropped: Monolog

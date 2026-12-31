@@ -1,5 +1,5 @@
 ---
-llms_description: "The result of a cron job, background job, migration, backup or deploy as a card. Ready plugin job inside the server since 2.25.0: POST /api/plugins {\"example\":\"job\"}; with 2.24 save its text from github.com/buggregator/server examples/plugins/job.lua. Data: POST /jobs/<name> {ok (required, true|false), seconds, items, output}. Has a wrapper for shell scripts that sends the exit code and the end of the output, limits. The same call in PHP, JavaScript, Python, Go, Java, Kotlin, Ruby, C#: /plugins/languages."
+llms_description: "The result of a cron job, background job, migration, backup or deploy as a card. Ready plugin job inside the server since 2.25.0: POST /api/plugins {\"example\":\"job\"}; with 2.24 save its text from github.com/buggregator/server examples/plugins/job.lua. Data: POST /jobs/<name> {ok (required, true|false), seconds, items, output}. With seconds each run joins the history on the page Checks (/checks). Has a wrapper for shell scripts that sends the exit code and the end of the output, limits. The same call in PHP, JavaScript, Python, Go, Java, Kotlin, Ruby, C#: /plugins/languages."
 ---
 
 # Result of a Background Job
@@ -65,6 +65,9 @@ From the code of your app: [PHP](/plugins/languages#php), [JavaScript](/plugins/
 A green label `ok` or a red one `failed`, the time, your numbers from `items`, and the end of `output`.
 
 <img src="/images/plugins/job-result.webp" alt="A red card of a failed export with its numbers and output" width="692" height="259" loading="lazy">
+
+When the job sends `seconds`, the run also joins the [history](/config/test-reports#history-of-runs) on the page **Checks**, under the name of the job. There you see that the export took
+42 seconds last week and takes 5 minutes now. Without `seconds` there is a card and no history.
 
 ## Limits
 

@@ -1,5 +1,5 @@
 ---
-llms_description: "Security scanner reports as a card, the worst first: the ready plugin reports (server 2.25.0+) reads SARIF of Semgrep, Trivy and others at POST /reports/<name>. Turn on: POST /api/plugins {\"example\":\"reports\"}. Severity from security-severity of the rule (CVSS borders 9, 7, 4), else from level; findings suppressed in the code are only counted. Commands for Semgrep and Trivy; SARIF over HTTP at most 4 MB. Server 2.24 shows the same report as a linter card, limit 1 MB."
+llms_description: "Security scanner reports as a card, the worst first: the ready plugin reports (server 2.25.0+) reads SARIF of Semgrep, Trivy and others at POST /reports/<name>. Turn on: POST /api/plugins {\"example\":\"reports\"}. Severity from security-severity of the rule (CVSS borders 9, 7, 4), else from level; findings suppressed in the code are only counted. Commands for Semgrep and Trivy; SARIF over HTTP at most 4 MB. Each scan joins the history on the page Checks (/checks) with problems, critical, high, medium, low. Server 2.24 shows the same report as a linter card, limit 1 MB."
 ---
 
 # Security Scanners
@@ -39,7 +39,7 @@ curl http://127.0.0.1:8000/api/plugins --json '{"example": "reports"}'
 ```
 
 ::: tip Turned it on in server 2.24?
-Then you have the text of that version, with a card made for linters. Take the new one:
+Then you have the text of that version, with a card made for linters and no history. Take the new one:
 `curl http://127.0.0.1:8000/api/plugins --json '{"example": "reports", "overwrite": true}'`. This replaces your own changes in it.
 :::
 
@@ -72,12 +72,15 @@ medium. Without it the level counts: `error` is high, `warning` medium, `note` l
 The plugin knows a security scanner by its name, by `security-severity` or by the tag `security` in its rules. SARIF of other tools gets
 [the card for linters](/config/test-reports#what-the-card-shows).
 
+Each scan also joins the [history](/config/test-reports#history-of-runs) on the page **Checks**, for example as `shop: Trivy`, with the number of problems of each severity. A scan with
+a critical or high problem is red.
+
 ## Limits
 
 - **SARIF is at most 4 MB,** with server `2.24` 1 MB. The file also has the description of every rule of the scanner. In our check one
   problem of Semgrep made a file of about 320 KB. A larger report stays an [HTTP dump](/config/http-dumps). Scan with fewer rules, or one
   folder at a time.
-- Each scan is a card of its own. What is new since the last scan is not marked.
+- The history has only numbers: it says «2 more», not which two are new.
 
 ## Change it
 

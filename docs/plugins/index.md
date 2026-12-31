@@ -1,5 +1,5 @@
 ---
-llms_description: "Start here for what Lua plugins of Buggregator can do (server 2.24.0+): a table of tasks, each with its page. Ready plugins, one call to turn on: test runs (JUnit XML of any language), linters (Checkstyle, SARIF), security scanners (Semgrep, Trivy), ESLint, Stripe, Grafana, GitHub Actions, syslog, SMS over SMPP; since 2.25.0 also result of a cron job or background job, report of an AI agent, test coverage (Cobertura), k6 load test, GitLab. Plugin texts to copy: webhook of an unknown service, Telegram bot, computed answer in place of an API, binary protocol of a device. Commands for PHP, JavaScript, Python, Go, Java, Kotlin, Ruby, C#: /plugins/languages. Agents writing a plugin: /plugins/for-agents."
+llms_description: "Start here for what Lua plugins of Buggregator can do (server 2.24.0+): a table of tasks, each with its page. Ready plugins, one call to turn on: test runs (JUnit XML of any language), linters (Checkstyle, SARIF), security scanners (Semgrep, Trivy), ESLint, Stripe, Grafana, GitHub Actions, syslog, SMS over SMPP; since 2.25.0 also result of a cron job or background job, report of an AI agent, test coverage (Cobertura), k6 load test, GitLab. Plugin texts to copy: webhook of an unknown service, Telegram bot, computed answer in place of an API, binary protocol of a device. Commands for PHP, JavaScript, Python, Go, Java, Kotlin, Ruby, C#: /plugins/languages. History of runs since 2.25.0: page Checks (/checks), /config/test-reports#history-of-runs. Agents writing a plugin: /plugins/for-agents."
 ---
 
 # What to Do with Plugins
@@ -26,6 +26,7 @@ These are inside the server. Press **Turn on** on the page **Plugins**, or run
 |------|--------|--------|
 | See a test run as one card, in any language | `reports` | [Test and linter reports](/config/test-reports), [commands by language](/plugins/languages) |
 | See what a linter found | `reports`, for ESLint `eslint` | [Test and linter reports](/config/test-reports#linters), [commands by language](/plugins/languages) |
+| See how test, linter and other runs change over time | `reports`, `eslint`, `coverage`, `k6`, `job` | [History of runs](/config/test-reports#history-of-runs), since `2.25.0` |
 | Know how a cron job, a migration or a deploy ended | `job` | [Result of a background job](/plugins/job-result) |
 | Get a report from an AI agent when it is done | `agent-report` | [Report of an AI agent](/plugins/agent-report) |
 | Read what Semgrep or Trivy found, the worst first | `reports` | [Security scanners](/plugins/security-scanners) |
@@ -70,5 +71,6 @@ It works from the next request. In Docker, [keep the plugins on a volume](/confi
 - **To put a card into a [project](/config/projects)**, send the header `X-Buggregator-Project: shop`.
 - **No card came?** Nothing is lost: the request is an [HTTP dump](/config/http-dumps). See
   [why](/config/plugins#when-a-plugin-fails).
-- **What a plugin cannot do:** remember earlier events, show pages of its own, read a file over
+- **To follow a number over time,** for example the rows of an import, a plugin of yours can [keep a history](/config/plugins#history).
+- **What a plugin cannot do:** read earlier events, show pages of its own, read a file over
   [the limits](/config/plugins#limits), or notice that a job did not start.

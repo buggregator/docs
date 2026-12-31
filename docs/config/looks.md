@@ -32,7 +32,7 @@ has three layouts: see [Menu Layout](./navigation.md).
 
 The same pages, redrawn, with one menu:
 
-- **Observe** on top: Errors, Traces, Logs, Metrics, Crons and queues, LLM calls.
+- **Observe** on top: Errors, Traces, Logs, Metrics, Crons and queues, LLM calls, Checks.
 - **Events by type** below, in two columns: Mail, SMS, HTTP, Ray, Dumps and the rest. A type with events says how many.
 - The rules for mail and for the proxy are behind a button at the top of the **Mail** and **HTTP** pages.
 

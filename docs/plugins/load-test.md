@@ -1,5 +1,5 @@
 ---
-llms_description: "k6 load test as a card: k6 sends its own summary from handleSummary to POST /k6/<name>: requests, speed, median, p95, failed, checks, thresholds kept or crossed. Ready plugin k6 inside the server since 2.25.0: POST /api/plugins {\"example\":\"k6\"}; with 2.24 save its text from github.com/buggregator/server examples/plugins/k6.lua. Has a k6 script in full, limits."
+llms_description: "k6 load test as a card: k6 sends its own summary from handleSummary to POST /k6/<name>: requests, speed, median, p95, failed, checks, thresholds kept or crossed. Ready plugin k6 inside the server since 2.25.0: POST /api/plugins {\"example\":\"k6\"}; with 2.24 save its text from github.com/buggregator/server examples/plugins/k6.lua. Each run adds p95, failed_requests, requests, limits_crossed to the history on the page Checks (/checks). Has a k6 script in full, limits."
 ---
 
 # k6 Load Test
@@ -73,9 +73,11 @@ A green or a red label, the number of requests, how fast the answers came, the c
 
 <img src="/images/plugins/load-test.webp" alt="A card of a k6 run with one crossed limit" width="692" height="502" loading="lazy">
 
+Each run also joins the [history](/config/test-reports#history-of-runs) on the page **Checks**, as `shop: k6`: p95 in milliseconds, failed requests, all requests and
+crossed limits. So you see whether your last change made the app slower. A run is red when it crossed a limit.
+
 ## Limits
 
-- Each run is a card of its own, runs are not compared.
 - Do not send every request of the load test to Buggregator, only the summary.
 
 ## Change it
