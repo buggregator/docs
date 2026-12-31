@@ -434,6 +434,7 @@ errors when the test ends.
 Since `2.25.0` you can also wait by the fields of an event, for a log line and for a trace:
 
 ```go
+// url is the package net/url
 bg.WaitForEvent(bgtest.Query{Type: "smtp", Where: url.Values{"to": {"*@example.com"}}})
 
 bg.WaitForLog(bgtest.LogQuery{Level: "error", Search: "payment declined"})
