@@ -1,5 +1,5 @@
 ---
-llms_description: "n8n + Buggregator webhooks in docker compose: buggregator.yaml mounted at /buggregator.yaml with webhooks: - event: sentry, url: http://n8n:5678/webhook/buggregator, headers X-Webhook-Secret; n8n Webhook trigger node, POST, path buggregator; production URL /webhook/<path> works only while the workflow is active (/webhook-test/<path> only while the editor listens). n8n gets JSON {uuid,type,payload,timestamp,project} in $json.body (e.g. $json.body.payload.message for a Sentry message), headers in $json.headers (lower-case names). Delivery: 10 s timeout, retry true → 3 attempts (5 s, 10 s pauses) on network errors and 5xx only; 4xx (e.g. 404 from an inactive workflow) counts as delivered, no retry, nothing logged. Failures logged as «webhook delivery failed» / «webhook delivery exhausted all retries». Checked with server 2.19.0, n8n 3.5."
+llms_description: "n8n + Buggregator webhooks in docker compose: buggregator.yaml mounted at /buggregator.yaml with webhooks: - event: sentry, url: http://n8n:5678/webhook/buggregator, headers X-Webhook-Secret; n8n Webhook trigger node, POST, path buggregator; production URL /webhook/<path> works only while the workflow is active (/webhook-test/<path> only while the editor listens). n8n gets JSON {uuid,type,payload,timestamp,project} in $json.body (e.g. $json.body.payload.message for a Sentry message), headers in $json.headers (lower-case names). Delivery: 10 s timeout, retry true → 3 attempts (5 s, 10 s pauses) on network errors, 5xx, 408, 425, 429. 404 (inactive workflow, wrong path) = failed, no retry, log «webhook rejected the event, not retrying» status=404 (since 2.23.1; before, nothing logged). Retried failures logged as «webhook delivery failed» / «webhook delivery exhausted all retries». Checked with server 2.19.0, n8n 3.5; delivery and log lines with server 2.24.0, n8n 3.7."
 ---
 
 # n8n and webhooks
@@ -8,14 +8,14 @@ Send Buggregator events to [n8n](https://n8n.io/) and act on them: post a Sentry
 page someone at night. Buggregator calls an n8n workflow for each matching event through a
 [webhook](/config/webhooks) (an HTTP POST with the event as JSON).
 
-Checked with Buggregator 2.19.0 and n8n 3.5.
+Checked with Buggregator 2.19.0 and n8n 3.5; the delivery and the log lines, with Buggregator 2.24.0 and n8n 3.7.
 
 ## 1. compose.yaml
 
 ```yaml
 services:
   buggregator:
-    image: ghcr.io/buggregator/server:2.19.0
+    image: ghcr.io/buggregator/server:2.24.0
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
@@ -115,8 +115,8 @@ The event appears in Buggregator, and a new execution appears in n8n under **Exe
 
 ## When nothing arrives
 
-Buggregator gives each call 10 seconds. It retries only when n8n cannot be reached or answers with a `5xx` error:
-three tries in all, 5 and then 10 seconds apart. Failures are in the Buggregator log:
+Buggregator gives each call 10 seconds. When n8n cannot be reached or answers with a `5xx` error, it tries again: three
+tries in all, 5 and then 10 seconds apart. Failures are in the Buggregator log:
 
 ```bash
 docker compose logs buggregator | grep webhook
@@ -124,8 +124,12 @@ docker compose logs buggregator | grep webhook
 
 - `webhook delivery failed … no such host` — the URL's host is wrong, or n8n is not running.
 - `webhook delivery exhausted all retries` — all three tries failed; this event is not sent again.
-- **Nothing in the log, nothing in n8n** — n8n most likely answered `404` because the workflow is not active.
-  Buggregator does not retry or log `4xx` answers. Activate the workflow, then send a new event.
+- `webhook rejected the event, not retrying … status=404` — the workflow is not active, or the path in `url` is not the
+  one in the Webhook node. This event is not sent again. Activate the workflow, or correct `url` and restart
+  Buggregator. Then send a new event.
+
+Up to v2.23.0, Buggregator did not log a `404`: nothing in the log and nothing in n8n meant an inactive workflow. All
+answers are listed in [Webhooks](/config/webhooks#answers).
 
 ## See also
 
