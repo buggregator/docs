@@ -32,6 +32,9 @@ Run the steps in order. Each step has a check; do not go on until it passes.
 
 ### 1. Install
 
+First ask whether it already runs: `GET http://127.0.0.1:8000/api/version`. It answers `{"version":"…"}`: do not install
+or start a second copy, go to step 2. No answer: go on here.
+
 Install the binary, also when Docker is on this machine. It needs no Docker, no PHP, no Node.js and no `sudo`.
 
 Linux and macOS: the script picks the binary for this OS and CPU, checks its checksum and puts it in
