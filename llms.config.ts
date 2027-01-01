@@ -19,17 +19,18 @@ export const llmsConfig = {
    * Brief project summary — rendered as blockquote after H1
    */
   summary:
-    'Buggregator is a free, open-source debugging server. Debug everything — install nothing. One docker run (or a single binary) gives you exceptions, OpenTelemetry traces, LLM calls, dumps, emails, profiling, cron jobs, and logs in a single real-time UI, plus an HTTP API for end-to-end tests. Written in Go with an embedded SQLite database. Runs beside your app, not inside it.',
+    'Buggregator is a free, open-source debugging server. Debug everything — install nothing. One binary, no Docker, no PHP, no Node.js needed (or one docker run), gives you exceptions, OpenTelemetry traces, LLM calls, dumps, emails, profiling, cron jobs, and logs in a single real-time UI, plus an HTTP API for end-to-end tests. Written in Go with an embedded SQLite database. Runs beside your app, not inside it.',
 
   /**
    * Key facts about the project — rendered as a list before doc sections.
    * Keep concise and factual, oriented at what an LLM needs to know.
    */
   details: [
-    'Install (binary, no Docker): download https://github.com/buggregator/server/releases/latest/download/buggregator-<os>-<arch> (linux-amd64, linux-arm64, darwin-arm64, darwin-amd64, windows-amd64.exe, windows-arm64.exe), chmod +x, run. AI agents: follow /agent-setup.md',
+    'AI agents: to set up Buggregator, follow https://docs.buggregator.dev/agent-setup.md. A line to paste to an agent: `Use Buggregator to debug this: https://docs.buggregator.dev/agent-setup.md`',
+    'Install (one binary; no Docker, no PHP, no Node.js needed): download https://github.com/buggregator/server/releases/latest/download/buggregator-<os>-<arch> (linux-amd64, linux-arm64, darwin-arm64, darwin-amd64, windows-amd64.exe, windows-arm64.exe), chmod +x, run',
     'Install (Docker): `docker run --pull always -p 127.0.0.1:8000:8000 -p 127.0.0.1:1025:1025 -p 127.0.0.1:9912:9912 -p 127.0.0.1:9913:9913 -p 127.0.0.1:4317:4317 -p 127.0.0.1:4318:4318 ghcr.io/buggregator/server:latest`',
     'GitHub: https://github.com/buggregator/server',
-    'Lightweight CLI alternative (no Docker): `composer require --dev buggregator/trap`',
+    'Lightweight CLI alternative for PHP projects: `composer require --dev buggregator/trap`',
     'JetBrains IDE plugin: https://plugins.jetbrains.com/plugin/26344-buggregator',
     'Supported integrations: Sentry SDK, OpenTelemetry (OTLP: gRPC :4317, HTTP :4318), Symfony VarDumper, Monolog, Spatie Ray, Inspector, SMTP, HTTP dumps, XHProf, SMS',
     'LLM calls (OpenAI, Anthropic, Gemini, Ollama): prompts, answers, tools, tokens, estimated cost; through the HTTP proxy :8080 or gen_ai spans. See /config/llm-inspector.md',

@@ -1,10 +1,21 @@
 ---
-llms_description: "For AI agents (Claude Code, Cursor, Codex): set up Buggregator for the user in one pass. Install script per OS (install.sh, install.ps1), then start the binary in the background on 127.0.0.1 with a database file (MCP is on by itself since 2.24.0); check with GET /api/version and a test event; connect MCP (claude mcp add --transport http buggregator http://127.0.0.1:8000/mcp); env lines to point the user's app (Sentry DSN, VarDumper, Monolog, SMTP, Ray); stop and restart."
+llms_description: "For AI agents (Claude Code, Cursor, Codex): set up Buggregator for the user in one pass. One binary: no Docker, no PHP, no Node.js needed. Install script per OS (install.sh, install.ps1), then start the binary in the background on 127.0.0.1 with a database file (MCP is on by itself since 2.24.0); wait for GET /api/version (the first start with -db can take 20 seconds), then send a test event; connect MCP (claude mcp add --transport http buggregator http://127.0.0.1:8000/mcp), until the next session read events with GET /api/events?type=...; env lines to point the user's app (Sentry DSN, VarDumper, Monolog, SMTP, Ray, http_proxy for calls to other APIs); a line for the user's CLAUDE.md or AGENTS.md; stop and restart."
 ---
 
 # Set up with an AI agent
 
-This page is written for an AI agent (Claude Code, Cursor, Codex and others). Give it to your agent:
+Buggregator is one binary. No Docker, no PHP, no Node.js needed.
+
+This page is written for an AI agent (Claude Code, Cursor, Codex and others). Paste one of these lines to your agent.
+Keep the address in it: with the name alone, an agent may not find this page.
+
+To find a bug:
+
+```
+Use Buggregator to debug this: https://docs.buggregator.dev/agent-setup.md
+```
+
+To set it up only:
 
 ```
 Read https://docs.buggregator.dev/agent-setup.md and set up Buggregator for this project.
@@ -20,6 +31,8 @@ Goal: Buggregator runs on this machine, the user's app sends events to it, and y
 Run the steps in order. Each step has a check; do not go on until it passes.
 
 ### 1. Install
+
+Install the binary, also when Docker is on this machine. It needs no Docker, no PHP, no Node.js and no `sudo`.
 
 Linux and macOS: the script picks the binary for this OS and CPU, checks its checksum and puts it in
 `~/.local/bin/buggregator`. Then start it in the background:
@@ -76,14 +89,21 @@ Rules:
   Use the new port in step 3 and step 4. Tell the user which port you moved.
 - On Windows the VarDumper module (port `9912`) does not work; everything else does.
 
-Check:
+Check. The first start with `-db` prepares the database and can take 20 seconds. These commands wait for the
+server, about a minute at most:
 
 ```bash
-curl -s http://127.0.0.1:8000/api/version
+curl -s --retry 60 --retry-delay 1 --retry-connrefused http://127.0.0.1:8000/api/version
 # {"version":"…"}
 ```
 
-No answer: read the log (`~/.local/share/buggregator/buggregator.log`).
+```powershell
+foreach ($i in 1..60) { try { irm http://127.0.0.1:8000/api/version; break } catch { Start-Sleep 1 } }
+```
+
+Do not go on, and do not start a second copy, while it waits. Still no answer: read the log
+(`~/.local/share/buggregator/buggregator.log`). The Windows command above writes no log: run `buggregator.exe` with the
+same flags in a window to see the error.
 
 ### 2. Send a test event
 
@@ -110,6 +130,27 @@ usually means the app runs in Docker Compose: see «The app runs in Docker» bel
 | Monolog (optional) | socket handler to `127.0.0.1:9913`. Laravel: `LOG_CHANNEL=socket`, `LOG_SOCKET_URL=127.0.0.1:9913`. This sends the app's logs to Buggregator instead of its current channel (e.g. `stack` → files): ask the user before you change `LOG_CHANNEL`. Laravel apps use Monolog without saying so, so `LOG_CHANNEL` alone does not mean the user wants this. |
 | Email (SMTP) | host `127.0.0.1`, port `1025`, no auth (Laravel: `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`) |
 | Spatie Ray | `RAY_HOST=ray@127.0.0.1`, `RAY_PORT=8000` |
+| Calls to other APIs that fail | `http_proxy=http://127.0.0.1:8080`, `https_proxy=http://127.0.0.1:8080`: see «Calls to other APIs» below |
+
+**Calls to other APIs.** The [HTTP proxy](/config/http-proxy) shows the app's request and the API's answer in one
+event of type `http-dump`. Set the variables in the environment of the app's process, for example
+`http_proxy=http://127.0.0.1:8080 https_proxy=http://127.0.0.1:8080 python app.py`. In PowerShell, before
+you start the app: `$env:http_proxy = $env:https_proxy = "http://127.0.0.1:8080"`. Write them in lower case: curl
+ignores `HTTP_PROXY` for `http://` addresses.
+
+| Client | Obeys the variables |
+|--------|---------------------|
+| Python `requests`, `httpx`, `urllib` | yes |
+| Python `aiohttp` | only with `ClientSession(trust_env=True)` |
+| Node.js `axios` | yes |
+| Node.js `fetch`, `http`, `https`, `got`, `node-fetch` | only with `NODE_USE_ENV_PROXY=1` (Node.js 22.21+ or 24.5+; `fetch` alone from 24.0) |
+| PHP Guzzle, Symfony HttpClient, curl | yes on the command line. Behind a web server set [the proxy in the client](/config/http-proxy#client-setup) |
+| PHP `file_get_contents` | no |
+| Go `net/http`, Ruby `Net::HTTP` | yes. Both skip the proxy for `localhost` and `127.0.0.1` |
+
+An `https://` call fails on the certificate until the app trusts the proxy's CA: see
+[HTTPS certificate](/config/http-proxy#https-certificate). Do not turn the check off in code that goes to production.
+Remove the variables when you are done: without Buggregator running, the app's calls fail.
 
 **The app runs in Docker.** `127.0.0.1` inside a container is the container itself, so the addresses above do not
 reach a Buggregator on the host. Two ways, ask the user which:
@@ -146,10 +187,19 @@ Moved port `8000` in step 1: use the new port here too.
 
 Other clients: [MCP → Connect an agent](/config/mcp#integration-with-ai-assistants).
 
-Check: the client lists the tool `events_list`; calling it returns the test event from step 2. A new MCP server may
-need a new session of the client: tell the user if so.
+Check: the client lists the tool `events_list`; calling it returns the test event from step 2.
 
-To check by hand without a client:
+**The tools are not there yet?** Claude Code loads a new MCP server with its next session. Tell the user so, and go on
+now over HTTP. Do not write MCP requests by hand.
+
+```bash
+curl -s 'http://127.0.0.1:8000/api/events?type=smtp&limit=5'   # the newest emails
+curl -s http://127.0.0.1:8000/api/event/<uuid>                 # one event
+```
+
+Other types: `sentry`, `http-dump`, `monolog`, `var-dump`, `ray`. Without `type` you get all of them.
+
+Only if the client reports an error, check that the server answers MCP:
 
 ```bash
 curl -s http://127.0.0.1:8000/mcp -H 'Content-Type: application/json' \
@@ -164,6 +214,15 @@ older than v2.24.0 or MCP is off: see [MCP → An agent does not connect](/confi
 
 Say in plain words: where the UI is (http://127.0.0.1:8000), which lines of their config you changed, and how to
 stop it (below).
+
+Then offer the user this line for their `CLAUDE.md` or `AGENTS.md`, so that the next session knows when to look here. Add
+it only if they agree:
+
+```
+Buggregator runs at http://127.0.0.1:8000 and catches this app's emails, errors, dumps, logs and API calls. When you debug, read them first with the MCP tools of `buggregator`. No tools: GET http://127.0.0.1:8000/api/events.
+```
+
+Keep in the line only what you connected in step 3.
 
 ## Stop and restart
 
