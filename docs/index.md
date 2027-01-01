@@ -1,5 +1,5 @@
 ---
-llms_description: "Buggregator overview: self-hosted debugging server via Docker or standalone ~40 MB binary, supports XHProf profiling, Sentry exceptions (with user feedback and cron monitors), OpenTelemetry traces, logs and metrics (OTLP over gRPC :4317 and HTTP :4318, :8000), a Traces section and one Logs stream for Sentry, OpenTelemetry and Monolog, three menu layouts, fake SMTP email capture (with send to a real inbox), Pusher/Laravel Reverb broadcast capture, CSP reports, your own HTML pages, SMS gateway, HTTP request dumps, Monolog logs, Symfony VarDumper, Spatie Ray, Inspector APM. Includes feed filters (machine, environment, user, Monolog channel, tag), favorites, screenshots, keyboard shortcuts, IDE integration, multi-project support, webhooks, Prometheus metrics, SSO auth, MCP for AI assistants. Built with Go, Vue 3, SQLite. Free forever, MIT licensed."
+llms_description: "Buggregator overview: self-hosted debugging server via Docker or standalone binary (32 to 50 MB, by system), supports XHProf profiling, Sentry exceptions (with user feedback and cron monitors), OpenTelemetry traces, logs and metrics (OTLP over gRPC :4317 and HTTP :4318, :8000), a Traces section and one Logs stream for Sentry, OpenTelemetry and Monolog, three menu layouts, fake SMTP email capture (with send to a real inbox), Pusher/Laravel Reverb broadcast capture, CSP reports, your own HTML pages, SMS gateway, HTTP request dumps, Monolog logs, Symfony VarDumper, Spatie Ray, Inspector APM. Includes feed filters (machine, environment, user, Monolog channel, tag), favorites, screenshots, keyboard shortcuts, IDE integration, multi-project support, webhooks, Prometheus metrics, SSO auth, MCP for AI assistants. Built with Go, Vue 3, SQLite. Free forever, MIT licensed."
 ---
 
 # What is Buggregator?
@@ -19,12 +19,12 @@ Works with the SDKs you already have. No cloud account. No code changes. No runt
 
 ## What's new in v2.0
 
-Buggregator v2.0 is a **complete rewrite in Go**. The result is a single ~40 MB self-contained binary
+Buggregator v2.0 is a **complete rewrite in Go**. The result is a single self-contained binary (32 to 50 MB, by system)
 with everything built in — web UI, WebSocket server, SQLite database. No PHP runtime, no external
 services, no infrastructure to manage.
 
 - **Single binary** — download, run, done. Docker works too.
-- **~40 MB** — the entire server with the embedded web UI weighs less than a typical node_modules folder.
+- **32 to 50 MB, by system** — the entire server with the embedded web UI weighs less than a typical node_modules folder.
 - **Zero dependencies** — no PHP, no Go runtime, no database server, no message broker. Everything is inside.
 - **Embedded SQLite** — in-memory by default for instant startup, or file-based for persistence.
 - **Ready for AI agents** — one command connects Claude Code, Codex or Cursor over [MCP](/config/mcp), and the agent reads your errors, mail and logs itself.
@@ -264,7 +264,7 @@ Enterprise features when you need them:
 
 ## Tech stack
 
-- [Go programming language](https://go.dev/) (single binary, ~40 MB, no external dependencies)
+- [Go programming language](https://go.dev/) (single binary, no external dependencies)
 - [SQLite](https://www.sqlite.org/) (embedded database, in-memory or file-based)
 - [Vue 3](https://vuejs.org/) + [TypeScript](https://www.typescriptlang.org/) + [Vite](https://vite.dev/)
 - [TailwindCSS](https://tailwindcss.com/) + [Pinia](https://pinia.vuejs.org/)

@@ -4,7 +4,7 @@ llms_description: "For AI agents (Claude Code, Cursor, Codex): set up Buggregato
 
 # Set up with an AI agent
 
-Buggregator is one binary. No Docker, no PHP, no Node.js needed.
+**One binary. One command. Start debugging.** No Docker, no PHP, no Node.js, no `sudo` needed.
 
 This page is written for an AI agent (Claude Code, Cursor, Codex and others). Paste one of these lines to your agent.
 Keep the address in it: with the name alone, an agent may not find this page.
