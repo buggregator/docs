@@ -79,7 +79,7 @@ works out what it got, stores it and shows it in the browser at once.
 
 ## One binary
 
-Buggregator is a single Go program of about 40 MB. The web UI, the SQLite database and the parser for Symfony
+Buggregator is a single Go program of 32 to 50 MB, by system. The web UI, the SQLite database and the parser for Symfony
 VarDumper are built into it. Nothing else needs to be installed or running. The [Docker image](/getting-started)
 runs the same binary.
 

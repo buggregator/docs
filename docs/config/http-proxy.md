@@ -234,11 +234,13 @@ curl -x http://127.0.0.1:8080 -k https://api.example.com/users
 
 ### Environment variables (any language)
 
-Most HTTP clients respect standard proxy environment variables:
+Many HTTP clients respect the standard proxy environment variables. Which ones do, and what Node.js and PHP need:
+[the list by client](/agent-setup#_3-point-the-user-s-app-at-buggregator).
 
 ```bash
-export HTTP_PROXY=http://127.0.0.1:8080
-export HTTPS_PROXY=http://127.0.0.1:8080
+export http_proxy=http://127.0.0.1:8080
+export https_proxy=http://127.0.0.1:8080
+export NODE_USE_ENV_PROXY=1            # Node.js 22.21+ or 24.5+: fetch, http, https
 export NODE_TLS_REJECT_UNAUTHORIZED=0  # Node.js only
 
 # Then run your app normally
