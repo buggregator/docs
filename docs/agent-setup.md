@@ -134,7 +134,8 @@ usually means the app runs in Docker Compose: see «The app runs in Docker» bel
 
 **Calls to other APIs.** The [HTTP proxy](/config/http-proxy) shows the app's request and the API's answer in one
 event of type `http-dump`. Set the variables in the environment of the app's process, for example
-`http_proxy=http://127.0.0.1:8080 https_proxy=http://127.0.0.1:8080 python app.py`. Write them in lower case: curl
+`http_proxy=http://127.0.0.1:8080 https_proxy=http://127.0.0.1:8080 python app.py`. In PowerShell, before
+you start the app: `$env:http_proxy = $env:https_proxy = "http://127.0.0.1:8080"`. Write them in lower case: curl
 ignores `HTTP_PROXY` for `http://` addresses.
 
 | Client | Obeys the variables |
@@ -142,10 +143,10 @@ ignores `HTTP_PROXY` for `http://` addresses.
 | Python `requests`, `httpx`, `urllib` | yes |
 | Python `aiohttp` | only with `ClientSession(trust_env=True)` |
 | Node.js `axios` | yes |
-| Node.js `fetch`, `http`, `https`, `got`, `node-fetch` | only with `NODE_USE_ENV_PROXY=1` (Node.js 22.21+ or 24+) |
+| Node.js `fetch`, `http`, `https`, `got`, `node-fetch` | only with `NODE_USE_ENV_PROXY=1` (Node.js 22.21+ or 24.5+; `fetch` alone from 24.0) |
 | PHP Guzzle, Symfony HttpClient, curl | yes on the command line. Behind a web server set [the proxy in the client](/config/http-proxy#client-setup) |
 | PHP `file_get_contents` | no |
-| Go `net/http`, Ruby `Net::HTTP` | yes. Go skips the proxy for `localhost` and `127.0.0.1` |
+| Go `net/http`, Ruby `Net::HTTP` | yes. Both skip the proxy for `localhost` and `127.0.0.1` |
 
 An `https://` call fails on the certificate until the app trusts the proxy's CA: see
 [HTTPS certificate](/config/http-proxy#https-certificate). Do not turn the check off in code that goes to production.

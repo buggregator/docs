@@ -240,7 +240,7 @@ Many HTTP clients respect the standard proxy environment variables. Which ones d
 ```bash
 export http_proxy=http://127.0.0.1:8080
 export https_proxy=http://127.0.0.1:8080
-export NODE_USE_ENV_PROXY=1            # Node.js 22.21+ or 24+: fetch, http, https
+export NODE_USE_ENV_PROXY=1            # Node.js 22.21+ or 24.5+: fetch, http, https
 export NODE_TLS_REJECT_UNAUTHORIZED=0  # Node.js only
 
 # Then run your app normally
