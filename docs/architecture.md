@@ -94,11 +94,12 @@ Each tool talks to Buggregator the way it talks to its own service. You only cha
 | `9912` | Symfony VarDumper (`dump()`, `dd()`) |
 | `9913` | Monolog |
 | `4317`, `4318` | [OpenTelemetry](/config/opentelemetry) over gRPC and over HTTP, since server 2.23.0 |
+| `1883` | [MQTT](/config/mqtt), since server 2.25.0. Closed until you name your broker |
 | `8080` | the [HTTP proxy](/config/http-proxy): your HTTP client sends requests through it |
 | `9003` | the [Xdebug proxy](/config/xdebug), off by default |
 | any port you choose | what your [plugin](/config/plugin-ports) reads there, since server 2.24.0. None by default |
 
-Ports `1025`, `9912`, `9913`, `4317`, `4318` and `8080` each take one kind of data, so the port tells Buggregator what it got.
+Ports `1025`, `9912`, `9913`, `4317`, `4318`, `1883` and `8080` each take one kind of data, so the port tells Buggregator what it got.
 
 ## 2. Buggregator works out what it got
 

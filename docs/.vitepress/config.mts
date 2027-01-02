@@ -247,6 +247,8 @@ export default defineConfig({
                     {text: 'Test and Linter Reports', link: '/config/test-reports'},
                     {text: 'HTTP Proxy', link: '/config/http-proxy'},
                     {text: 'LLM Inspector', link: '/config/llm-inspector'},
+                    {text: 'MCP Debugger', link: '/config/mcp-debugger'},
+                    {text: 'MQTT', link: '/config/mqtt'},
                     {text: 'Mock Server', link: '/config/mock-server'},
                     {text: 'Mock Popular Services', link: '/config/mock-services'},
                     {text: 'Mock Templates', link: '/config/mock-templates'},

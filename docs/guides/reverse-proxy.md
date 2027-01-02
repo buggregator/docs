@@ -21,8 +21,9 @@ A reverse proxy carries HTTP only. Buggregator has one HTTP port and several pla
 | `9913` | Monolog                                                 | No, publish it directly |
 | `4317`, `4318` | OpenTelemetry over gRPC and HTTP (since server 2.23.0) | No: publish them directly, or send OpenTelemetry over HTTP to `8000` |
 
-Two optional services also have ports of their own and do not go through a reverse proxy either: the
-[HTTP proxy](/config/http-proxy) (`8080`) and the [Xdebug proxy](/config/xdebug) (`9003`).
+Three optional services also have ports of their own and do not go through a reverse proxy either: the
+[HTTP proxy](/config/http-proxy) (`8080`), the [Xdebug proxy](/config/xdebug) (`9003`) and, since server 2.25.0,
+[MQTT](/config/mqtt) (`1883`).
 
 So SDKs that talk HTTP use the new address. Example: a Sentry DSN becomes
 `https://sentry@buggregator.example.com/1`. Mail, dumps and logs still go to the host and port directly, e.g.
