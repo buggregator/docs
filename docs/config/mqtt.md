@@ -181,7 +181,7 @@ The list shows every client. Clients with trouble come first. Open one to see:
 | Reconnects all the time | three or more connections within a minute | usually the same client id in two apps |
 | The broker could not be reached | Buggregator found no broker at `MQTT_UPSTREAM` | start the broker, or correct the address |
 | Gone without a goodbye | the app ended or lost the network, and sent no `DISCONNECT` | look whether the app crashed |
-| The broker closed the connection and gave no reason | MQTT 3.1.1 has no way to say why | look into the log of the broker |
+| The broker closed the connection and gave no reason | MQTT 3.1.1 has no way to say why | look into the log of your broker. The built-in one does this when a packet is over 1 MB, see [Limits](#limits) |
 
 Some tools never say goodbye. `mosquitto_pub` 2.1.4 is one: each run counts as a break, and nothing is wrong.
 
@@ -280,12 +280,14 @@ The built-in broker keeps all it has in memory, so it has limits:
 | retained messages | 10,000, and 64 MB together. One more is passed on, but not retained |
 | a session of an app that is away | one day, 2,000 sessions. Then the app that is away the longest is forgotten |
 | QoS 1 and 2 messages that wait for one app | 8 MB, and 64 MB for all apps. The app misses newer ones |
+| connections at once | 1,000, also in front of your own broker. One more is refused |
 | subscriptions of one app | 1,000. One more is refused |
 | delayed wills | 256 KB for one app, 16 MB for all, one day at most |
 
 A **will** is the message that the broker sends for an app that is gone. With MQTT 5.0 the app can ask the broker to wait
 before sending it. If there is no room for such a will, it is sent at once and not lost. If an app asks for a delay of
-more than a day, it is sent after a day.
+more than a day, it is sent after a day. The delay also ends with the session: an app that asks for no
+`Session Expiry Interval` gets its will sent at once.
 
 An app that reads too slowly misses messages; the others do not wait for it. The log names an app that misses messages, for
 example `mqtt: an app reads too slowly and misses messages`, and one whose retained message or will found no room. It

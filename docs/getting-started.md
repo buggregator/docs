@@ -1,5 +1,5 @@
 ---
-llms_description: "Installation via standalone binary (curl one-liner; all OS: /install), Docker run, Docker Compose, and Kubernetes. Port mapping: 8000 (HTTP/Sentry/Ray/Inspector/XHProf/SMS/HTTP Dumps), 1025 (SMTP), 9912 (VarDumper TCP), 9913 (Monolog TCP), 4317 (OpenTelemetry OTLP/gRPC) and 4318 (OTLP/HTTP), both since server 2.23.0. Configuration via buggregator.yaml, environment variables, or CLI flags. Optional ports: 8080 (HTTP proxy), 9003 (Xdebug proxy, off by default). Mock server under /mock/ on 8000. Binaries for Linux, macOS and Windows (no VarDumper on Windows). Image tags: latest, 2, 2.6, 2.6.0."
+llms_description: "Installation via standalone binary (curl one-liner; all OS: /install), Docker run, Docker Compose, and Kubernetes. Port mapping: 8000 (HTTP/Sentry/Ray/Inspector/XHProf/SMS/HTTP Dumps), 1025 (SMTP), 9912 (VarDumper TCP), 9913 (Monolog TCP), 4317 (OpenTelemetry OTLP/gRPC) and 4318 (OTLP/HTTP), both since server 2.23.0, 1883 (MQTT broker, since 2.25.0). Configuration via buggregator.yaml, environment variables, or CLI flags. Optional ports: 8080 (HTTP proxy), 9003 (Xdebug proxy, off by default). Mock server under /mock/ on 8000. Binaries for Linux, macOS and Windows (no VarDumper on Windows). Image tags: latest, 2, 2.6, 2.6.0."
 ---
 
 # Getting Started

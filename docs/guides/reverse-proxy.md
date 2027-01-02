@@ -21,8 +21,8 @@ A reverse proxy carries HTTP only. Buggregator has one HTTP port and several pla
 | `9913` | Monolog                                                 | No, publish it directly |
 | `4317`, `4318` | OpenTelemetry over gRPC and HTTP (since server 2.23.0) | No: publish them directly, or send OpenTelemetry over HTTP to `8000` |
 
-Three optional services also have ports of their own and do not go through a reverse proxy either: the
-[HTTP proxy](/config/http-proxy) (`8080`), the [Xdebug proxy](/config/xdebug) (`9003`) and, since server 2.25.0,
+Three more services have ports of their own and do not go through a reverse proxy either: the
+[HTTP proxy](/config/http-proxy) (`8080`), the [Xdebug proxy](/config/xdebug) (`9003`, off by default) and, since server 2.25.0,
 [MQTT](/config/mqtt) (`1883`).
 
 So SDKs that talk HTTP use the new address. Example: a Sentry DSN becomes
@@ -203,8 +203,8 @@ services:
   own `Host` (for example `buggregator:8000`) makes the browser's requests arrive under that name. Then list both:
   `ALLOWED_HOSTS=buggregator` and `CORS_ORIGINS=*,https://bugs.example.com` (your public address), since server 2.22.0.
 - The [audit log](/config/sso#audit-log) records the IP that connects to Buggregator. Behind a proxy, that is the proxy's IP.
-- Plain TCP ports (`1025`, `9912`, `9913`, `4317`, `4318`) have no sign-in. Open them only to the machines that send events, for
-  example with a firewall or by binding them to a private address (`"10.0.0.5:1025:1025"`).
+- Plain TCP ports (`1025`, `9912`, `9913`, `4317`, `4318`) have no sign-in, and [MQTT](/config/mqtt#port) (`1883`) asks for a
+  login only when you set one. Open them only to the machines that send events, for example with a firewall or by binding them to a private address (`"10.0.0.5:1025:1025"`).
 
 ## See also
 
