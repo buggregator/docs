@@ -1,6 +1,6 @@
 ---
 description: "See every call your AI agent makes to your MCP servers: arguments, answer, error, time, and why a server did not start."
-llms_description: "MCP debugger (since 2.25.0, module mcp-debug, on by default): records what an AI agent says to YOUR MCP servers; not the same as /config/mcp, Buggregator's own MCP server. Quick way, in a terminal on the agent's machine, not inside an agent session: buggregator mcp attach [claude|codex|cursor|vscode] (-only, -yes, -to, -project), buggregator mcp detach. claude = this folder only, .mcp.json untouched; the others = all folders. Skipped: servers with a browser sign-in, with a key in the address. By hand, HTTP: PUT /api/mcp/servers/<name> {\"url\":\"...\"} or mcp_debug.servers, agent uses http://127.0.0.1:8000/mcp/<name>; program (stdio): buggregator mcp-tap -name files -- <command>. Pages: /mcp-servers (calls), /mcp-servers/timeline, /servers, /tools, /problems, /connect. API: /api/mcp/calls, /api/mcp/calls/{id}, /api/mcp/problems (page: /mcp-servers/problems), /api/mcp/servers/<id>/starts, /api/mcp/wait?server=&tool=&state=failed&since=&timeout= (408 on timeout). MCP tools: mcp_problems (start here), mcp_calls, mcp_call, mcp_servers, mcp_wait. Settings mcp_debug: forward any|public|off, content keep|names, slow_ms 5000, max_calls 20000, max_size_mb 256, trace true, repeat on|off; env MCP_DEBUG_FORWARD, MCP_DEBUG_CONTENT, MCP_DEBUG_REPEAT; MCP_TAP_CONTENT for the tap. Secrets in calls are stored as ***, but the address of a server you add by hand is stored whole, a key in it included (shown as ***). Old HTTP+SSE: calls are recorded, listing tools and calling from the page answer 409 old_sse. Programs are never started by the server (409 program); buggregator mcp repeat <server> <tool> does it in a terminal. Feed event type mcp."
+llms_description: "MCP debugger (since 2.25.0, module mcp-debug, on by default): records what an AI agent says to YOUR MCP servers; not the same as /config/mcp, Buggregator's own MCP server. Quick way, in a terminal on the agent's machine, not inside an agent session: buggregator mcp attach [claude|codex|cursor|vscode|copilot] (-only, -yes, -to, -project), buggregator mcp detach. claude = this folder only, .mcp.json untouched; the others = all folders. Skipped: servers with a browser sign-in, with a key in the address. By hand, HTTP: PUT /api/mcp/servers/<name> {\"url\":\"...\"} or mcp_debug.servers, agent uses http://127.0.0.1:8000/mcp/<name>; program (stdio): buggregator mcp-tap -name files -- <command>. Pages: /mcp-servers (calls), /mcp-servers/timeline, /servers, /tools, /problems, /connect. API: /api/mcp/calls, /api/mcp/calls/{id}, /api/mcp/problems (page: /mcp-servers/problems), /api/mcp/servers/<id>/starts, /api/mcp/wait?server=&tool=&state=failed&since=&timeout= (408 on timeout). MCP tools: mcp_problems (start here), mcp_calls, mcp_call, mcp_servers, mcp_wait. Settings mcp_debug: forward any|public|off, content keep|names, slow_ms 5000, max_calls 20000, max_size_mb 256, trace true, repeat on|off; env MCP_DEBUG_FORWARD, MCP_DEBUG_CONTENT, MCP_DEBUG_REPEAT; MCP_TAP_CONTENT for the tap. Secrets in calls are stored as ***, but the address of a server you add by hand is stored whole, a key in it included (shown as ***). Old HTTP+SSE: calls are recorded, listing tools and calling from the page answer 409 old_sse. Programs are never started by the server (409 program); buggregator mcp repeat <server> <tool> does it in a terminal. Feed event type mcp."
 ---
 
 # MCP Debugger
@@ -38,11 +38,12 @@ Other agents work the same way:
 | `buggregator mcp attach codex` | Codex | `~/.codex/config.toml` | all folders |
 | `buggregator mcp attach cursor` | Cursor | `~/.cursor/mcp.json` | all folders |
 | `buggregator mcp attach vscode` | VS Code | `mcp.json` of your default profile | all folders |
+| `buggregator mcp attach copilot` | GitHub Copilot | `~/.copilot/mcp-config.json`. VS Code reads this file, too | all folders |
 
 `buggregator mcp attach` without a name lists the agents it found on your machine and changes nothing.
 
 Files that belong to a project, such as `.mcp.json` or `.cursor/mcp.json`, stay as they are. With Claude Code the servers
-from `.mcp.json` are connected too: your own settings then stand in front of that file. For Codex, Cursor and VS Code only
+from `.mcp.json` are connected too: your own settings then stand in front of that file. For the other agents only
 the servers from your own settings are connected.
 
 Put everything back when you are done. For Claude Code, run it in the same folder:
@@ -56,6 +57,7 @@ It undoes only what `attach` changed. What you changed yourself since then stays
 Good to know:
 
 - **Run it in your own terminal.** Inside a session of Claude Code `attach claude` refuses and changes nothing.
+- **Your company allows Copilot only certain MCP servers?** Then Copilot may block a changed one, until you run `detach`.
 - **You need the program `buggregator` on the machine of the agent,** also when the server runs in Docker.
   [Install the binary](/install); you do not have to start it as a server.
 - **Buggregator at another address?** Add `-to http://127.0.0.1:9000`, or set `BUGGREGATOR_URL`.
@@ -228,7 +230,7 @@ buggregator mcp repeat files read_file -args '{"path": "README.md"}'
 
 Without `-args` the newest call of that tool is repeated as it was. If it had a secret in its arguments, you have to give
 `-args`: the secret was not stored. The command to start the program comes from your
-settings of Claude Code. For a program you connected in Codex, Cursor or VS Code this does not work.
+settings of Claude Code. For a program you connected in another agent this does not work.
 
 ### In the feed
 

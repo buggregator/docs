@@ -43,7 +43,7 @@ Linux and macOS: the script picks the binary for this OS and CPU, checks its che
 ```bash
 curl -fsSL https://raw.githubusercontent.com/buggregator/server/master/scripts/install.sh | sh
 mkdir -p ~/.local/share/buggregator
-PROXY_ADDR=127.0.0.1:8080 nohup ~/.local/bin/buggregator \
+PROXY_ADDR=127.0.0.1:8080 MQTT_ADDR=127.0.0.1:1883 nohup ~/.local/bin/buggregator \
   -http-addr 127.0.0.1:8000 -smtp-addr 127.0.0.1:1025 \
   -vardumper-addr 127.0.0.1:9912 -monolog-addr 127.0.0.1:9913 \
   -otlp-grpc-addr 127.0.0.1:4317 -otlp-http-addr 127.0.0.1:4318 \
@@ -57,6 +57,7 @@ Windows (PowerShell): the script puts `buggregator.exe` in `%LOCALAPPDATA%\Progr
 irm https://raw.githubusercontent.com/buggregator/server/master/scripts/install.ps1 | iex
 $dir = "$env:LOCALAPPDATA\Programs\buggregator"
 $env:PROXY_ADDR = "127.0.0.1:8080"
+$env:MQTT_ADDR = "127.0.0.1:1883"
 Start-Process -WindowStyle Hidden "$dir\buggregator.exe" -ArgumentList "-http-addr 127.0.0.1:8000 -smtp-addr 127.0.0.1:1025 -monolog-addr 127.0.0.1:9913 -otlp-grpc-addr 127.0.0.1:4317 -otlp-http-addr 127.0.0.1:4318 -db `"$dir\buggregator.db`""
 ```
 
@@ -72,8 +73,8 @@ No `curl`/`sh` or the script fails otherwise: download by hand. URL
 Rules:
 - Every port listens on `127.0.0.1` only: captured data stays on this machine.
 - `-db` keeps events after a restart. Without it, events live in memory.
-- `4317` or `4318` already taken: Buggregator starts without that port and logs `optional server is off`. Move it only if
-  the app sends OpenTelemetry.
+- `4317`, `4318` or `1883` already taken: Buggregator starts without that port and logs `optional server is off`. Move it
+  only if the app sends OpenTelemetry, or if its MQTT should go through Buggregator.
 - `flag provided but not defined: -otlp-grpc-addr`: the server is older than v2.23.0. Leave out both `-otlp-…` flags.
 - Any other port already taken: Buggregator exits at start (code 1), the log says `address already in use`
   (`failed to start HTTP server` for `8000`, `failed to start TCP servers` for the others). Find what holds it
@@ -88,6 +89,7 @@ Rules:
   | `4317` | OpenTelemetry over gRPC | `-otlp-grpc-addr 127.0.0.1:14317` |
   | `4318` | OpenTelemetry over HTTP | `-otlp-http-addr 127.0.0.1:14318` |
   | `8080` | HTTP proxy | `PROXY_ADDR=127.0.0.1:8081` (since v2.24.0 also `-proxy-addr`) |
+  | `1883` | [MQTT](/config/mqtt) broker (since v2.25.0) | `MQTT_ADDR=127.0.0.1:1884` |
 
   Use the new port in step 3 and step 4. Tell the user which port you moved.
 - On Windows the VarDumper module (port `9912`) does not work; everything else does.

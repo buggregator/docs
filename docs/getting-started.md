@@ -1,5 +1,5 @@
 ---
-llms_description: "Installation via standalone binary (curl one-liner; all OS: /install), Docker run, Docker Compose, and Kubernetes. Port mapping: 8000 (HTTP/Sentry/Ray/Inspector/XHProf/SMS/HTTP Dumps), 1025 (SMTP), 9912 (VarDumper TCP), 9913 (Monolog TCP), 4317 (OpenTelemetry OTLP/gRPC) and 4318 (OTLP/HTTP), both since server 2.23.0. Configuration via buggregator.yaml, environment variables, or CLI flags. Optional ports: 8080 (HTTP proxy), 9003 (Xdebug proxy, off by default). Mock server under /mock/ on 8000. Binaries for Linux, macOS and Windows (no VarDumper on Windows). Image tags: latest, 2, 2.6, 2.6.0."
+llms_description: "Installation via standalone binary (curl one-liner; all OS: /install), Docker run, Docker Compose, and Kubernetes. Port mapping: 8000 (HTTP/Sentry/Ray/Inspector/XHProf/SMS/HTTP Dumps), 1025 (SMTP), 9912 (VarDumper TCP), 9913 (Monolog TCP), 4317 (OpenTelemetry OTLP/gRPC) and 4318 (OTLP/HTTP), both since server 2.23.0, 1883 (MQTT broker, since 2.25.0). Configuration via buggregator.yaml, environment variables, or CLI flags. Optional ports: 8080 (HTTP proxy), 9003 (Xdebug proxy, off by default). Mock server under /mock/ on 8000. Binaries for Linux, macOS and Windows (no VarDumper on Windows). Image tags: latest, 2, 2.6, 2.6.0."
 ---
 
 # Getting Started
@@ -84,11 +84,11 @@ All systems, ports, keeping events after a restart: [Install the binary](/instal
 The binary listens on all network interfaces, so other machines on your network can reach it. To keep it local:
 
 ```bash
-HTTP_ADDR=127.0.0.1:8000 SMTP_ADDR=127.0.0.1:1025 MONOLOG_ADDR=127.0.0.1:9913 VAR_DUMPER_ADDR=127.0.0.1:9912 PROXY_ADDR=127.0.0.1:8080 OTLP_GRPC_ADDR=127.0.0.1:4317 OTLP_HTTP_ADDR=127.0.0.1:4318 buggregator
+HTTP_ADDR=127.0.0.1:8000 SMTP_ADDR=127.0.0.1:1025 MONOLOG_ADDR=127.0.0.1:9913 VAR_DUMPER_ADDR=127.0.0.1:9912 PROXY_ADDR=127.0.0.1:8080 OTLP_GRPC_ADDR=127.0.0.1:4317 OTLP_HTTP_ADDR=127.0.0.1:4318 MQTT_ADDR=127.0.0.1:1883 buggregator
 ```
 
 ```powershell
-$env:HTTP_ADDR="127.0.0.1:8000"; $env:SMTP_ADDR="127.0.0.1:1025"; $env:MONOLOG_ADDR="127.0.0.1:9913"; $env:PROXY_ADDR="127.0.0.1:8080"; $env:OTLP_GRPC_ADDR="127.0.0.1:4317"; $env:OTLP_HTTP_ADDR="127.0.0.1:4318"; & "$env:LOCALAPPDATA\Programs\buggregator\buggregator.exe"
+$env:HTTP_ADDR="127.0.0.1:8000"; $env:SMTP_ADDR="127.0.0.1:1025"; $env:MONOLOG_ADDR="127.0.0.1:9913"; $env:PROXY_ADDR="127.0.0.1:8080"; $env:OTLP_GRPC_ADDR="127.0.0.1:4317"; $env:OTLP_HTTP_ADDR="127.0.0.1:4318"; $env:MQTT_ADDR="127.0.0.1:1883"; & "$env:LOCALAPPDATA\Programs\buggregator\buggregator.exe"
 ```
 
 The install scripts print the same line after they finish. The Docker samples below already publish on
@@ -167,6 +167,7 @@ Each port serves a specific module. You only need to expose the ports for the fe
 | **9913** | TCP | [Monolog](./config/monolog.md) | Receives log records via Monolog's `SocketHandler`. |
 | **4317** | gRPC | [OpenTelemetry](./config/opentelemetry.md) | Receives traces, logs and metrics over OTLP/gRPC. Since server 2.23.0. |
 | **4318** | HTTP | [OpenTelemetry](./config/opentelemetry.md) | The same over OTLP/HTTP; port 8000 takes it too. Since server 2.23.0. |
+| **1883** | MQTT | [MQTT](./config/mqtt.md) | An MQTT broker that shows every message. Or passes everything on to your own broker. Since server 2.25.0. |
 | **8080** | HTTP | [HTTP Proxy](./config/http-proxy.md) | Forward proxy that captures request + response pairs. Optional. |
 | **9003** | TCP (DBGp) | [Xdebug Proxy](./config/xdebug.md) | Sits between Xdebug and your IDE. Off by default; listens on `127.0.0.1` unless you change `XDEBUG_PROXY_ADDR`. |
 

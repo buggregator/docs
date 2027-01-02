@@ -86,5 +86,6 @@ See the [server configuration guide](../config/server.md) for all available opti
 | 9913 | Monolog (TCP) |
 | 4317 | OpenTelemetry over gRPC (since 2.23.0) |
 | 4318 | OpenTelemetry over HTTP (since 2.23.0) |
+| 1883 | [MQTT](../config/mqtt.md) broker (since 2.25.0) |
 
 All ports are configurable via environment variables or the config file.

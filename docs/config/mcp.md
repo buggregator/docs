@@ -406,7 +406,7 @@ Calls of agents to the MCP servers you connected to the [MCP debugger](./mcp-deb
 
 ### MQTT
 
-What went between your apps and your [MQTT](./mqtt.md) broker. Read-only. Since server 2.25.0.
+What went between your apps and the [MQTT](./mqtt.md) broker, Buggregator itself or your own. Read-only. Since server 2.25.0.
 
 | Tool | Description |
 |------|-------------|

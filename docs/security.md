@@ -1,5 +1,5 @@
 ---
-llms_description: "Security and data (server 2.11.0): what leaves the machine — server: update check GET api.github.com/repos/buggregator/server/releases/latest at start and every 12h (User-Agent buggregator/<version>; UPDATE_CHECK_ENABLED=false turns it off), Sentry JS source context: server GETs http(s) URLs from JS stack-frame filenames (3 s, 2 MiB, TLS not verified, any host in 2.10.0 and older; since server 2.11.0 loopback/private only by default, sentry.source_fetch / SENTRY_SOURCE_FETCH / --sentry-source-fetch = private|any|off); browser: UI fonts ship with the UI since 2.11.0 (2.10.0 and older load Google Fonts on every open); images and styles inside captured HTML emails and HTML dumps load from their hosts when opened (scripts do not run), no switch; only when you turn them on: SSO provider, webhooks, OpenAPI import, HTTP proxy upstreams, Xdebug IDE. Since server 2.11.0: «Check now» calls releases/latest on click (≤1/min); «Update to X» downloads the release binary, checksums.txt, checksums.txt.sig from GitHub release assets (or the UPDATE_RELEASE_URL mirror), UPDATE_SELF=off. No analytics or usage reporting. Listening: binary on all interfaces (:8000, :1025, :9912, :9913, since 2.23.0 OTLP :4317 and :4318, HTTP proxy :8080 = open forward proxy with HTTPS MITM, no auth); since 2.24.0 MCP at /mcp of :8000 on by default for whoever can open the UI (MCP_ENABLED=false off, MCP_READ_ONLY=true, MCP_AUTH_TOKEN; SSO on = closed without a token); opt-in: MCP on its own port :8001 all interfaces, no auth without MCP_AUTH_TOKEN (MCP_ADDR to bind), METRICS_ADDR; bind with -http-addr/-smtp-addr/-vardumper-addr/-monolog-addr/-otlp-grpc-addr/-otlp-http-addr and PROXY_ADDR=127.0.0.1:8080; Docker: publish as 127.0.0.1:port:port. SSO protects UI and UI APIs only: ingestion, TCP ports, HTTP proxy, /mock/, /api/version, /api/settings, attachment links, /metrics stay open; MCP has its own token. Data: in memory by default (lost on restart), DATABASE_DSN file, attachments STORAGE_MODE; no automatic cleanup by default; since server 2.11.0 retention.max_age / RETENTION_MAX_AGE / --retention-max-age (30m, 24h, 7d) and retention.max_events / RETENTION_MAX_EVENTS / --retention-max-events, default keep all, every minute, favorites kept and not counted, attachments go too; max_age also prunes Sentry logs/metrics (received) and traces/spans (start time), max_events counts event cards only; deleting an event also deletes its Sentry error details; manual clear of events keeps Sentry logs/metrics/traces (use DELETE /api/sentry/all). Versions: semver, minor may change behaviour, pin ghcr.io/buggregator/server:2.11.0 (no v), tags latest, 2, 2.11, 2.11.0; fixes only for the latest release line. Browser access since server 2.22.0: other sites may send events (cors_origins * = ingestion) but /api, WebSocket and /auth answer only the UI, localhost pages and listed origins (403 cross_origin); browser must use an IP, localhost, *.localhost, host.docker.internal or an allowed_hosts/ALLOWED_HOSTS name (403 host_not_allowed); see /config/server#browser-access."
+llms_description: "Security and data (server 2.11.0): what leaves the machine — server: update check GET api.github.com/repos/buggregator/server/releases/latest at start and every 12h (User-Agent buggregator/<version>; UPDATE_CHECK_ENABLED=false turns it off), Sentry JS source context: server GETs http(s) URLs from JS stack-frame filenames (3 s, 2 MiB, TLS not verified, any host in 2.10.0 and older; since server 2.11.0 loopback/private only by default, sentry.source_fetch / SENTRY_SOURCE_FETCH / --sentry-source-fetch = private|any|off); browser: UI fonts ship with the UI since 2.11.0 (2.10.0 and older load Google Fonts on every open); images and styles inside captured HTML emails and HTML dumps load from their hosts when opened (scripts do not run), no switch; only when you turn them on: SSO provider, webhooks, OpenAPI import, HTTP proxy upstreams, Xdebug IDE. Since server 2.11.0: «Check now» calls releases/latest on click (≤1/min); «Update to X» downloads the release binary, checksums.txt, checksums.txt.sig from GitHub release assets (or the UPDATE_RELEASE_URL mirror), UPDATE_SELF=off. No analytics or usage reporting. Listening: binary on all interfaces (:8000, :1025, :9912, :9913, since 2.23.0 OTLP :4317 and :4318, since 2.25.0 MQTT broker :1883 without a login by default (MQTT_USERNAME + MQTT_PASSWORD, MQTT_ADDR=off), HTTP proxy :8080 = open forward proxy with HTTPS MITM, no auth); since 2.24.0 MCP at /mcp of :8000 on by default for whoever can open the UI (MCP_ENABLED=false off, MCP_READ_ONLY=true, MCP_AUTH_TOKEN; SSO on = closed without a token); opt-in: MCP on its own port :8001 all interfaces, no auth without MCP_AUTH_TOKEN (MCP_ADDR to bind), METRICS_ADDR; bind with -http-addr/-smtp-addr/-vardumper-addr/-monolog-addr/-otlp-grpc-addr/-otlp-http-addr and PROXY_ADDR=127.0.0.1:8080, MQTT_ADDR=127.0.0.1:1883 (no flag); Docker: publish as 127.0.0.1:port:port. SSO protects UI and UI APIs only: ingestion, TCP ports, HTTP proxy, /mock/, /api/version, /api/settings, attachment links, /metrics stay open; MCP has its own token. Data: in memory by default (lost on restart), DATABASE_DSN file, attachments STORAGE_MODE; no automatic cleanup by default; since server 2.11.0 retention.max_age / RETENTION_MAX_AGE / --retention-max-age (30m, 24h, 7d) and retention.max_events / RETENTION_MAX_EVENTS / --retention-max-events, default keep all, every minute, favorites kept and not counted, attachments go too; max_age also prunes Sentry logs/metrics (received) and traces/spans (start time), max_events counts event cards only; deleting an event also deletes its Sentry error details; manual clear of events keeps Sentry logs/metrics/traces (use DELETE /api/sentry/all). Versions: semver, minor may change behaviour, pin ghcr.io/buggregator/server:2.11.0 (no v), tags latest, 2, 2.11, 2.11.0; fixes only for the latest release line. Browser access since server 2.22.0: other sites may send events (cors_origins * = ingestion) but /api, WebSocket and /auth answer only the UI, localhost pages and listed origins (403 cross_origin); browser must use an IP, localhost, *.localhost, host.docker.internal or an allowed_hosts/ALLOWED_HOSTS name (403 host_not_allowed); see /config/server#browser-access."
 ---
 
 # Security and data
@@ -64,6 +64,7 @@ download is still checked against the signing key built into Buggregator. See [I
 | [Mock server](/config/mock-server) OpenAPI import from a URL | the URL you enter |
 | [Mocks of popular services](/config/mock-services) (since 2.24.0) | `raw.githubusercontent.com`, for the spec of the service, when you import it |
 | [HTTP proxy](/config/http-proxy) | the hosts your app sends through it |
+| [MQTT](/config/mqtt#own-broker) with `MQTT_UPSTREAM` (since 2.25.0) | your MQTT broker |
 | [Xdebug proxy](/config/xdebug) | your IDE's address |
 
 Nothing else makes outgoing connections.
@@ -82,7 +83,7 @@ open the UI, read your events and send new ones.
 | `9912` | VarDumper | `:9912`, all interfaces |
 | `9913` | Monolog | `:9913`, all interfaces |
 | `4317`, `4318` | OpenTelemetry over gRPC and HTTP (since 2.23.0) | `:4317` and `:4318`, all interfaces |
-| `1883` | [MQTT](/config/mqtt) (since 2.25.0, only when you set `MQTT_UPSTREAM`) | `:1883`, all interfaces |
+| `1883` | [MQTT](/config/mqtt) broker, without a login unless you set one (since 2.25.0) | `:1883`, all interfaces |
 | `8080` | HTTP proxy | `:8080`, all interfaces |
 | `9003` | Xdebug proxy (off by default) | `127.0.0.1:9003` |
 | `8001` | MCP on a port of its own (only with `MCP_ENABLED=true` and `MCP_TRANSPORT=http`) | `:8001`, all interfaces |
@@ -102,6 +103,10 @@ too. A plugin has no access to files, the network or other programs, but it can 
 [open a TCP port](/config/plugin-ports#who-can-connect) and gets what is sent there. For agents only: `MCP_PLUGIN_WRITE=false`. No plugins:
 `PLUGINS_ENABLED=false`.
 
+**MQTT.** Since server 2.25.0 port `1883` opens by itself. Whoever reaches it can send messages to your apps and read theirs.
+A login: `MQTT_USERNAME` and `MQTT_PASSWORD`. No port: `MQTT_ADDR=off`. With `MQTT_UPSTREAM` your own broker checks the
+logins. More: [MQTT › The port is open](/config/mqtt#port).
+
 The HTTP proxy deserves a note. It forwards requests to **any host**, also HTTPS, and asks for no password. On all
 interfaces, it is an open proxy for everyone on your network. You do not use it? Since server 2.24.0 you can
 [turn it off](/config/http-proxy#turn-it-off).
@@ -112,7 +117,7 @@ the HTTPS traffic of a machine that trusts the CA. See [HTTP Proxy › HTTPS cer
 To keep everything on your machine:
 
 ```bash
-PROXY_ADDR=127.0.0.1:8080 ./buggregator \
+PROXY_ADDR=127.0.0.1:8080 MQTT_ADDR=127.0.0.1:1883 ./buggregator \
   -http-addr 127.0.0.1:8000 \
   -smtp-addr 127.0.0.1:1025 \
   -vardumper-addr 127.0.0.1:9912 \
@@ -124,7 +129,7 @@ PROXY_ADDR=127.0.0.1:8080 ./buggregator \
 The two `-otlp-…` flags exist since server 2.23.0. An older server does not start with them: leave them out.
 
 The same with environment variables: `HTTP_ADDR`, `SMTP_ADDR`, `VAR_DUMPER_ADDR`, `MONOLOG_ADDR`, `OTLP_GRPC_ADDR`,
-`OTLP_HTTP_ADDR`, `PROXY_ADDR`.
+`OTLP_HTTP_ADDR`, `PROXY_ADDR`, `MQTT_ADDR`.
 
 ### Docker
 
@@ -151,8 +156,8 @@ so Sentry JS works on every page of your app. `/mcp` is closed to pages of other
 
 [SSO](/config/sso) puts a login in front of the UI and the APIs the UI uses. These stay **open**, also with SSO on:
 
-- event ingestion (Sentry, Ray, Inspector, profiler, SMS, HTTP dumps) and the SMTP, VarDumper, Monolog and
-  OpenTelemetry ports;
+- event ingestion (Sentry, Ray, Inspector, profiler, SMS, HTTP dumps) and the SMTP, VarDumper, Monolog,
+  OpenTelemetry and [MQTT](/config/mqtt#port) ports;
 - the ports of your [plugins](/config/plugin-ports);
 - the HTTP proxy, and its CA certificate at `/api/proxy/ca.crt` (without the key);
 - the mock server under `/mock/`;
