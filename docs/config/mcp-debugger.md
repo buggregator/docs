@@ -165,8 +165,9 @@ Buggregator. Each call of an HTTP server carries a trace id in the headers `trac
 goes on with that id, the tie is **exact**. Without it Buggregator goes by time, and the page marks the tie as a guess.
 
 **Repeat with a change** on the page of a call makes the same call once more, without the agent. A form opens with the
-arguments of the call: change what you want, and the new answer stands above the old one. The call is real, as
-[on the page Tools](#tools); for a program the page gives you a command for the terminal instead.
+arguments of the call: change what you want, and the new answer stands above the old one. Where `***` stands for a hidden
+secret, write the real value first. The call is real, as [on the page Tools](#tools); for a program the page gives you a
+command for the terminal instead.
 
 ### A server that did not start {#did-not-start}
 
@@ -189,8 +190,9 @@ see at once which call took the 9 seconds.
 ![The timeline of one run: one long call, one failed call, and the requests inside the server](/images/mcp-debugger-timeline.webp)
 
 The answers of the model stand between the calls, each with a number. A call says in which answer the model asked for it.
-Where Buggregator can only guess that, the page says so. For this the agent's requests to its model have to go through the
-[HTTP proxy](/config/http-proxy). Without them the page shows the calls alone, and says why.
+Where Buggregator can only guess that, the page says so. This works with Claude Code, when its requests to the model go
+through the [HTTP proxy](/config/http-proxy): calls of other agents do not say which answer they came from. Without the
+answers the page shows the rest, and says why.
 
 ### Problems
 
@@ -275,8 +277,8 @@ A script can read the same as the pages show:
 
 - `GET /api/mcp/problems` lists what is wrong, each with the calls that prove it. `"sure": false` marks a guess. The tool
   `mcp_problems` gives an agent the same.
-- `GET /api/mcp/runs/<id>/timeline` has one group of calls, with the answers of the model between them if the
-  [HTTP proxy](/config/http-proxy) captured them.
+- `GET /api/mcp/runs/<id>/timeline` has one group of calls, with the answers of the model between them, under
+  the same conditions as on the page [Timeline](#timeline).
 
 **Clear** on the page deletes all stored calls, as does `DELETE /api/mcp/calls`. The servers stay.
 
