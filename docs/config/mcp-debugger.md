@@ -1,6 +1,6 @@
 ---
 description: "See every call your AI agent makes to your MCP servers: arguments, answer, error, time, and why a server did not start."
-llms_description: "MCP debugger (since 2.25.0, module mcp-debug, on by default): records what an AI agent says to YOUR MCP servers; not the same as /config/mcp, Buggregator's own MCP server. Quick way, in a terminal on the agent's machine, not inside an agent session: buggregator mcp attach [claude|codex|cursor|vscode] (-only, -yes, -to, -project), buggregator mcp detach. claude = this folder only, .mcp.json untouched; the others = all folders. Skipped: servers with a browser sign-in, with a key in the address. By hand, HTTP: PUT /api/mcp/servers/<name> {\"url\":\"...\"} or mcp_debug.servers, agent uses http://127.0.0.1:8000/mcp/<name>; program (stdio): buggregator mcp-tap -name files -- <command>. Pages: /mcp-servers (calls), /mcp-servers/timeline, /servers, /tools, /connect. API: /api/mcp/calls, /api/mcp/calls/{id}, /api/mcp/problems (API and MCP only, no page), /api/mcp/servers/<id>/starts, /api/mcp/wait?server=&tool=&state=failed&since=&timeout= (408 on timeout). MCP tools: mcp_problems (start here), mcp_calls, mcp_call, mcp_servers, mcp_wait. Settings mcp_debug: forward any|public|off, content keep|names, slow_ms 5000, max_calls 20000, max_size_mb 256, trace true, repeat on|off; env MCP_DEBUG_FORWARD, MCP_DEBUG_CONTENT, MCP_DEBUG_REPEAT; MCP_TAP_CONTENT for the tap. Secrets in calls are stored as ***, but the address of a server you add by hand is stored whole, a key in it included (shown as ***). Old HTTP+SSE: calls are recorded, listing tools and calling from the page answer 409 old_sse. Programs are never started by the server (409 program); buggregator mcp repeat <server> <tool> does it in a terminal. Feed event type mcp."
+llms_description: "MCP debugger (since 2.25.0, module mcp-debug, on by default): records what an AI agent says to YOUR MCP servers; not the same as /config/mcp, Buggregator's own MCP server. Quick way, in a terminal on the agent's machine, not inside an agent session: buggregator mcp attach [claude|codex|cursor|vscode] (-only, -yes, -to, -project), buggregator mcp detach. claude = this folder only, .mcp.json untouched; the others = all folders. Skipped: servers with a browser sign-in, with a key in the address. By hand, HTTP: PUT /api/mcp/servers/<name> {\"url\":\"...\"} or mcp_debug.servers, agent uses http://127.0.0.1:8000/mcp/<name>; program (stdio): buggregator mcp-tap -name files -- <command>. Pages: /mcp-servers (calls), /mcp-servers/timeline, /servers, /tools, /problems, /connect. API: /api/mcp/calls, /api/mcp/calls/{id}, /api/mcp/problems (page: /mcp-servers/problems), /api/mcp/servers/<id>/starts, /api/mcp/wait?server=&tool=&state=failed&since=&timeout= (408 on timeout). MCP tools: mcp_problems (start here), mcp_calls, mcp_call, mcp_servers, mcp_wait. Settings mcp_debug: forward any|public|off, content keep|names, slow_ms 5000, max_calls 20000, max_size_mb 256, trace true, repeat on|off; env MCP_DEBUG_FORWARD, MCP_DEBUG_CONTENT, MCP_DEBUG_REPEAT; MCP_TAP_CONTENT for the tap. Secrets in calls are stored as ***, but the address of a server you add by hand is stored whole, a key in it included (shown as ***). Old HTTP+SSE: calls are recorded, listing tools and calling from the page answer 409 old_sse. Programs are never started by the server (409 program); buggregator mcp repeat <server> <tool> does it in a terminal. Feed event type mcp."
 ---
 
 # MCP Debugger
@@ -184,7 +184,17 @@ see at once which call took the 9 seconds.
 
 ![The timeline of one run: one long call, one failed call, and the requests inside the server](/images/mcp-debugger-timeline.webp)
 
-Requests to the model are not on this page. You can read them over the [API](#api).
+The answers of the model stand between the calls, each with a number. A call says in which answer the model asked for it.
+Where Buggregator can only guess that, the page says so. For this the agent's requests to its model have to go through the
+[HTTP proxy](/config/http-proxy). Without them the page shows the calls alone, and says why.
+
+### Problems
+
+**MCP → Problems** lists what is wrong: servers that did not start, failed calls, slow tools, answers that are too big.
+Each problem says how Buggregator knows, and leads to its proof, for example the failed call. What is certain stands under
+**For sure**, guesses stand under **Looks like it**.
+
+**Hide** takes a problem off the list, for everybody. You can show it again.
 
 ### Tools, and calling one yourself {#tools}
 
@@ -257,12 +267,12 @@ as `since`, for example `since=2027-01-02T10:00:00Z`.
 
 ## Over the API {#api}
 
-Two things have no page. Read them over HTTP:
+A script can read the same as the pages show:
 
 - `GET /api/mcp/problems` lists what is wrong, each with the calls that prove it. `"sure": false` marks a guess. The tool
   `mcp_problems` gives an agent the same.
-- `GET /api/mcp/runs/<id>/timeline` has the requests to the model between the calls. It needs the requests of the agent to
-  its model, captured by the [HTTP proxy](/config/http-proxy).
+- `GET /api/mcp/runs/<id>/timeline` has one group of calls, with the answers of the model between them if the
+  [HTTP proxy](/config/http-proxy) captured them.
 
 **Clear** on the page deletes all stored calls, as does `DELETE /api/mcp/calls`. The servers stay.
 
