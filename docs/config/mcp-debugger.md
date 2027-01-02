@@ -115,6 +115,8 @@ container, `127.0.0.1` is the container itself. On Linux add this to the service
       - host.docker.internal:host-gateway
 ```
 
+There your MCP server must also listen on an address that the container can reach, not on `127.0.0.1` only.
+
 ### A server that is a program {#program}
 
 Put `buggregator mcp-tap` and `--` before its command in the settings of the agent:

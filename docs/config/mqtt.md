@@ -69,6 +69,7 @@ let your app connect to `127.0.0.1:1884`:
 ```
 
 Inside the container, `127.0.0.1` is the container itself. So it cannot be the address of your broker.
+On Linux the broker must also listen on an address that the container can reach, not on `127.0.0.1` only.
 
 ### With the binary
 
@@ -88,8 +89,8 @@ Send a message through Buggregator:
 mosquitto_pub -h 127.0.0.1 -p 1883 -i sensor -t greenhouse/1/climate -m '{"temperature": 21.5}'
 ```
 
-If you gave Buggregator the port `1884`, write `-p 1884`. Else the message goes to the broker directly, and you do not see
-it. With a login, add `-u` and `-P`. Then open **MQTT** (`/mqtt`): the client `sensor` is in the list.
+If you gave Buggregator the port `1884`, write `-p 1884`. With `-p 1883` the message would go to the
+broker directly, and you would not see it. With a login, add `-u` and `-P`. Then open **MQTT** (`/mqtt`): the client `sensor` is in the list.
 
 The page **MQTT → Connect** says whether your broker answers, and has code for PHP, Node.js and Python.
 
