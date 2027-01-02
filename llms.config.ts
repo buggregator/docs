@@ -34,6 +34,8 @@ export const llmsConfig = {
     'JetBrains IDE plugin: https://plugins.jetbrains.com/plugin/26344-buggregator',
     'Supported integrations: Sentry SDK, OpenTelemetry (OTLP: gRPC :4317, HTTP :4318), Symfony VarDumper, Monolog, Spatie Ray, Inspector, SMTP, HTTP dumps, XHProf, SMS',
     'LLM calls (OpenAI, Anthropic, Gemini, Ollama): prompts, answers, tools, tokens, estimated cost; through the HTTP proxy :8080 or gen_ai spans. See /config/llm-inspector.md',
+    'MCP debugger (server 2.25.0+): records the calls of an AI agent to your own MCP servers and why one did not start: `buggregator mcp attach claude` (codex, cursor, vscode), undo with `buggregator mcp detach`. See /config/mcp-debugger.md',
+    'MQTT (server 2.25.0+): set MQTT_UPSTREAM=<your broker>:1883 and point the app at port 1883 of Buggregator: messages, refusals, broken connections. See /config/mqtt.md',
     'Cron monitoring: missed, failed and stuck jobs, through Sentry Crons or a ping URL (/ping/<slug>). See /config/crons.md',
     'Testing API: wait for an event, email or SMS, then assert that there were no errors (/api/events/wait, /api/smtp/messages/wait, /api/sms/messages/wait, /api/assert/no-errors; since server 2.25.0 also /api/traces/find/wait and /api/logs/wait). See /guides/testing.md; conditions, deletes and errors: /api.md',
     'Lua plugins (server 2.24.0+): turn any JSON, XML or TCP message into a card; test runs and linters of any language, webhooks, job results, agent reports. Tasks with texts to copy: /plugins/index.md. AI agents that write a plugin: /plugins/for-agents.md',

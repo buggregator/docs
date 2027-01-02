@@ -362,6 +362,9 @@ The client gets a JSON error, e.g. `{"error": "mock proxy: …"}`, and the call 
 
 Connecting and the TLS handshake time out after 10 seconds each.
 
+**The API breaks off in the middle of its answer.** Since server 2.25.0 the connection to your client breaks off too, so the
+client notices. The captured call is marked as cut off, [as in the HTTP proxy](/config/http-proxy#how-it-works).
+
 ### Where it may connect
 
 `proxy_to` must be an `http` or `https` address without a user name, password, query or fragment.

@@ -97,6 +97,8 @@ modules:
   http-dump: true
   profiler: true
   genai: true                         # LLM calls, since server 2.23.0
+  mcp-debug: true                     # MCP debugger, since server 2.25.0
+  mqtt: true                          # MQTT, since server 2.25.0
   proxy: true                         # HTTP proxy port, a switch since server 2.24.0
 
 # Prices of language models the built-in list lacks (since server 2.23.0),
@@ -300,8 +302,10 @@ opens the UI. Details and a Docker Compose example: [Set the editor on the serve
 | `PROXY_ADDR` | `:8080` | [HTTP proxy](/config/http-proxy) listen address. Also `--proxy-addr`, since server 2.24.0. [Turn it off](/config/http-proxy#turn-it-off) |
 | `OTLP_GRPC_ADDR` | `:4317` | [OpenTelemetry](/config/opentelemetry#ports) over gRPC. `off` = no port. Also `otlp.grpc_addr`, `--otlp-grpc-addr`. Since server 2.23.0 |
 | `OTLP_HTTP_ADDR` | `:4318` | OpenTelemetry over HTTP. `off` = no port. Also `otlp.http_addr`, `--otlp-http-addr`. Since server 2.23.0 |
+| `MQTT_ADDR` | `:1883` | [MQTT](/config/mqtt) listen address, open only with `MQTT_UPSTREAM`. `off` = no port. Also `mqtt.addr`. Since server 2.25.0 |
+| `MQTT_UPSTREAM` | not set | The address of your MQTT broker, e.g. `mosquitto:1883`. Also `mqtt.upstream`. Since server 2.25.0 |
 
-A taken `4317` or `4318` is a warning in the log, and the server starts without that port. A taken
+A taken `4317`, `4318` or `1883` is a warning in the log, and the server starts without that port. A taken
 port of the other rows stops the start.
 
 A [plugin](/config/plugin-ports) can open a port of its own (since server 2.24.0). The plugin file names it, there is no
@@ -443,6 +447,8 @@ Since server 2.11.0. Nothing is deleted unless you set one of these. The cleanup
 every minute; attachments go with their events; events in favorites are never deleted and do not count towards the cap.
 `RETENTION_MAX_AGE` also removes Sentry logs and metrics (by the time they arrived) and traces and spans (by their
 start time); `RETENTION_MAX_EVENTS` counts event cards only and leaves Sentry logs, metrics and traces alone.
+Since server 2.25.0 `RETENTION_MAX_AGE` also removes old [MCP calls](/config/mcp-debugger#what-is-kept) and
+[MQTT messages](/config/mqtt#what-is-kept). Both have limits of their own, too.
 Neither touches the [history of test and linter runs](/config/test-reports#how-long-it-is-kept) (since server 2.25.0): it has caps of its own.
 
 | Variable | Default | Description |

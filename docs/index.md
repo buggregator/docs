@@ -140,6 +140,15 @@ plain text, all addresses, attachments, and raw source. No emails actually sent,
 See every event your backend broadcasts to the browser: channel, event name and data. Optionally pass them on to
 the real Reverb or Pusher server.
 
+### [MCP Debugger](/config/mcp-debugger) — your MCP servers
+
+See every call your AI agent makes to your MCP servers, with its arguments, answer and error, and why a server did not
+start. Since server 2.25.0.
+
+### [MQTT](/config/mqtt) — messages through your broker
+
+See who sent and who got each message, what the broker refused, and why a connection broke. Since server 2.25.0.
+
 ### [CSP Reports](/config/csp) — Content Security Policy
 
 Catch the browser's CSP violation reports and other Reporting API reports while you write your policy.

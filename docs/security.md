@@ -82,6 +82,7 @@ open the UI, read your events and send new ones.
 | `9912` | VarDumper | `:9912`, all interfaces |
 | `9913` | Monolog | `:9913`, all interfaces |
 | `4317`, `4318` | OpenTelemetry over gRPC and HTTP (since 2.23.0) | `:4317` and `:4318`, all interfaces |
+| `1883` | [MQTT](/config/mqtt) (since 2.25.0, only when you set `MQTT_UPSTREAM`) | `:1883`, all interfaces |
 | `8080` | HTTP proxy | `:8080`, all interfaces |
 | `9003` | Xdebug proxy (off by default) | `127.0.0.1:9003` |
 | `8001` | MCP on a port of its own (only with `MCP_ENABLED=true` and `MCP_TRANSPORT=http`) | `:8001`, all interfaces |

@@ -79,6 +79,8 @@ Before v2.23.0, one webhook with `verify_ssl: false` (or without the field) turn
 - `smtp`
 - `sms`
 - `plugin`, a card of a [plugin](/config/plugins), since 2.24.0
+- `mcp`, a failed call or start in the [MCP debugger](/config/mcp-debugger), since 2.25.0
+- `mqtt`, a client in [MQTT](/config/mqtt), since 2.25.0
 - `*` (all events)
 
 ### Webhook Payload
