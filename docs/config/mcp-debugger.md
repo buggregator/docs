@@ -164,6 +164,10 @@ queries, logs. For that your server needs [Sentry](/config/sentry) or [OpenTelem
 Buggregator. Each call of an HTTP server carries a trace id in the headers `traceparent` and `sentry-trace`. If your server
 goes on with that id, the tie is **exact**. Without it Buggregator goes by time, and the page marks the tie as a guess.
 
+**Repeat with a change** on the page of a call makes the same call once more, without the agent. A form opens with the
+arguments of the call: change what you want, and the new answer stands above the old one. The call is real, as
+[on the page Tools](#tools); for a program the page gives you a command for the terminal instead.
+
 ### A server that did not start {#did-not-start}
 
 An agent often says only that a server failed. **MCP → Servers** shows the reason: the exit code and what the program
