@@ -17,6 +17,10 @@ An older server? See [Before 2.24.0](#before-2-24-0).
 
 You want to see what your agent says to *other* MCP servers? That is the [MCP Debugger](/config/mcp-debugger).
 
+The page has the line ready, with the address of your server: open a section, for example **Sentry**, press
+the book icon (**How to connect**) at the top and scroll down to **Connect an agent**. In a section with no events the
+**How to connect** button is in the middle. The home page with no events shows it too.
+
 Since server 2.25.0 the log has the command too, right after the start:
 
 ```
@@ -26,10 +30,6 @@ level=INFO msg="connect an AI agent over MCP" command="claude mcp add --transpor
 
 In a container the server does not know which port you published. If it is not `8000`, put yours into the address. With a
 [token](#token) set, the command has a place for it, never the token itself.
-
-The page has the line ready, with the address of your server: open a section, for example **Sentry**, press
-the book icon (**How to connect**) at the top and scroll down to **Connect an agent**. In a section with no events the
-**How to connect** button is in the middle. The home page with no events shows it too.
 
 ### Claude Code
 

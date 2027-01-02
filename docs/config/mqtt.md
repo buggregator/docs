@@ -53,8 +53,22 @@ allow_anonymous true
 
 Apps in the same Compose network connect to `buggregator:1883`. Apps on your machine connect to `127.0.0.1:1883`.
 
-The broker runs on your machine, not in Docker? Write `MQTT_UPSTREAM: host.docker.internal:1883`. Inside the container,
-`127.0.0.1` is the container itself.
+**The broker runs on your machine, not in Docker?** Then it has port `1883` already. Publish another one for Buggregator, and
+let your app connect to `127.0.0.1:1884`:
+
+```yaml
+  buggregator:
+    image: ghcr.io/buggregator/server:latest
+    ports:
+      - 127.0.0.1:8000:8000
+      - 127.0.0.1:1884:1883
+    environment:
+      MQTT_UPSTREAM: host.docker.internal:1883
+    extra_hosts:
+      - host.docker.internal:host-gateway   # needed on Linux
+```
+
+Inside the container, `127.0.0.1` is the container itself. So it cannot be the address of your broker.
 
 ### With the binary
 
@@ -74,7 +88,8 @@ Send a message through Buggregator:
 mosquitto_pub -h 127.0.0.1 -p 1883 -i sensor -t greenhouse/1/climate -m '{"temperature": 21.5}'
 ```
 
-With a login, add `-u` and `-P`. Then open **MQTT** (`/mqtt`): the client `sensor` is in the list.
+If you gave Buggregator the port `1884`, write `-p 1884`. Else the message goes to the broker directly, and you do not see
+it. With a login, add `-u` and `-P`. Then open **MQTT** (`/mqtt`): the client `sensor` is in the list.
 
 The page **MQTT → Connect** says whether your broker answers, and has code for PHP, Node.js and Python.
 
@@ -145,13 +160,13 @@ It has three tools for this. All of them only read.
 ## What is kept
 
 - **Passwords of logins are not stored.**
-- **Contents of messages are stored as they were sent,** also a field `password` inside them. Only the tool `mqtt_messages`
-  hides such fields from an agent. Do not send real data of customers through a Buggregator that others can open.
+- **Contents of messages are stored as they were sent,** also a field `password` inside them. The pages and the API
+  show them. The three tools for agents hide such fields. Do not send real data of customers through a Buggregator that others can open.
 - Of one message up to 256 KB is stored. Your apps still get all of it.
 - 1,000 messages of each topic stay, and 128 MB of all together. The oldest go first.
 - [`retention.max_age`](/config/server#retention) deletes old messages and connections, too.
 
-Delete everything that is stored with `DELETE /api/mqtt/messages`. Connected clients stay connected.
+**Clear** on the page deletes everything that is stored, as does `DELETE /api/mqtt/messages`. Connected clients stay connected.
 
 ## Settings
 

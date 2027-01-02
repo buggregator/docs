@@ -1,6 +1,6 @@
 ---
 description: "See every call your AI agent makes to your MCP servers: arguments, answer, error, time, and why a server did not start."
-llms_description: "MCP debugger (since 2.25.0, module mcp-debug, on by default): records what an AI agent says to YOUR MCP servers; not the same as /config/mcp, Buggregator's own MCP server. Quick way, in a terminal on the agent's machine, not inside an agent session: buggregator mcp attach [claude|codex|cursor|vscode] (-only, -yes, -to, -project), buggregator mcp detach. claude = this folder only, .mcp.json untouched; the others = all folders. Skipped: servers with a browser sign-in, with a key in the address. By hand, HTTP: PUT /api/mcp/servers/<name> {\"url\":\"...\"} or mcp_debug.servers, agent uses http://127.0.0.1:8000/mcp/<name>; program (stdio): buggregator mcp-tap -name files -- <command>. Pages: /mcp-servers (calls), /mcp-servers/timeline, /servers, /tools, /connect. API: /api/mcp/calls, /api/mcp/calls/{id}, /api/mcp/problems (API and MCP only, no page), /api/mcp/servers/<id>/starts, /api/mcp/wait?server=&tool=&state=failed&since=&timeout= (408 on timeout). MCP tools: mcp_problems (start here), mcp_calls, mcp_call, mcp_servers, mcp_wait. Settings mcp_debug: forward any|public|off, content keep|names, slow_ms 5000, max_calls 20000, max_size_mb 256, trace true, repeat on|off; env MCP_DEBUG_FORWARD, MCP_DEBUG_CONTENT, MCP_DEBUG_REPEAT; MCP_TAP_CONTENT for the tap. Secrets stored as ***. Old HTTP+SSE: calls are recorded, listing tools and calling from the page answer 409 old_sse. Programs are never started by the server (409 program); buggregator mcp repeat <server> <tool> does it in a terminal. Feed event type mcp."
+llms_description: "MCP debugger (since 2.25.0, module mcp-debug, on by default): records what an AI agent says to YOUR MCP servers; not the same as /config/mcp, Buggregator's own MCP server. Quick way, in a terminal on the agent's machine, not inside an agent session: buggregator mcp attach [claude|codex|cursor|vscode] (-only, -yes, -to, -project), buggregator mcp detach. claude = this folder only, .mcp.json untouched; the others = all folders. Skipped: servers with a browser sign-in, with a key in the address. By hand, HTTP: PUT /api/mcp/servers/<name> {\"url\":\"...\"} or mcp_debug.servers, agent uses http://127.0.0.1:8000/mcp/<name>; program (stdio): buggregator mcp-tap -name files -- <command>. Pages: /mcp-servers (calls), /mcp-servers/timeline, /servers, /tools, /connect. API: /api/mcp/calls, /api/mcp/calls/{id}, /api/mcp/problems (API and MCP only, no page), /api/mcp/servers/<id>/starts, /api/mcp/wait?server=&tool=&state=failed&since=&timeout= (408 on timeout). MCP tools: mcp_problems (start here), mcp_calls, mcp_call, mcp_servers, mcp_wait. Settings mcp_debug: forward any|public|off, content keep|names, slow_ms 5000, max_calls 20000, max_size_mb 256, trace true, repeat on|off; env MCP_DEBUG_FORWARD, MCP_DEBUG_CONTENT, MCP_DEBUG_REPEAT; MCP_TAP_CONTENT for the tap. Secrets in calls are stored as ***, but the address of a server you add by hand is stored whole, a key in it included (shown as ***). Old HTTP+SSE: calls are recorded, listing tools and calling from the page answer 409 old_sse. Programs are never started by the server (409 program); buggregator mcp repeat <server> <tool> does it in a terminal. Feed event type mcp."
 ---
 
 # MCP Debugger
@@ -45,7 +45,7 @@ Files that belong to a project, such as `.mcp.json` or `.cursor/mcp.json`, stay 
 from `.mcp.json` are connected too: your own settings then stand in front of that file. For Codex, Cursor and VS Code only
 the servers from your own settings are connected.
 
-Put everything back when you are done:
+Put everything back when you are done. For Claude Code, run it in the same folder:
 
 ```bash
 buggregator mcp detach
@@ -55,10 +55,11 @@ It undoes only what `attach` changed. What you changed yourself since then stays
 
 Good to know:
 
-- **Run it in your own terminal.** Inside a session of Claude Code `attach` refuses and changes nothing.
+- **Run it in your own terminal.** Inside a session of Claude Code `attach claude` refuses and changes nothing.
 - **You need the program `buggregator` on the machine of the agent,** also when the server runs in Docker.
   [Install the binary](/install); you do not have to start it as a server.
 - **Buggregator at another address?** Add `-to http://127.0.0.1:9000`, or set `BUGGREGATOR_URL`.
+- **[Sign-in](/config/sso) is on?** Put your token into `BUGGREGATOR_TOKEN`; `buggregator mcp repeat` needs it, too.
 - **Only some servers?** Add `-only shop,files`.
 - While Claude Code is attached, `claude mcp list` prints `Conflicting scopes` for servers from `.mcp.json`. That is
   expected: the same name is now in two places. It is gone after `detach`.
@@ -107,7 +108,12 @@ Then give your agent the address of Buggregator instead of the old one:
 Start the agent again. Leave the headers with your keys as they are: Buggregator passes them on.
 
 If Buggregator runs in Docker and your MCP server on your machine, write `http://host.docker.internal:3000/mcp`. Inside the
-container, `127.0.0.1` is the container itself.
+container, `127.0.0.1` is the container itself. On Linux add this to the service `buggregator`, too:
+
+```yaml
+    extra_hosts:
+      - host.docker.internal:host-gateway
+```
 
 ### A server that is a program {#program}
 
@@ -186,7 +192,7 @@ Requests to the model are not on this page. You can read them over the [API](#ap
 - how often agents called it, and how often it failed;
 - about how many tokens its description costs the model. A long description that nobody uses still costs.
 
-For a server with an address, **Ask again** reads the list from the server. No agent is needed.
+For a server with an address, **Ask the server** (later **Ask again**) reads the list from the server. No agent is needed.
 
 You can call a tool from the page, too. Fill in the form, or write JSON, and press **Call**. **The call is real:** the
 server does the work, as for an agent. If the server does not say that a tool is safe, you have to confirm first.
@@ -202,7 +208,8 @@ Turn this off for everybody with `MCP_DEBUG_REPEAT=off`.
 buggregator mcp repeat files read_file -args '{"path": "README.md"}'
 ```
 
-Without `-args` the newest call of that tool is repeated as it was. The command to start the program comes from your
+Without `-args` the newest call of that tool is repeated as it was. If it had a secret in its arguments, you have to give
+`-args`: the secret was not stored. The command to start the program comes from your
 settings of Claude Code. For a program you connected in Codex, Cursor or VS Code this does not work.
 
 ### In the feed
@@ -255,17 +262,20 @@ Two things have no page. Read them over HTTP:
 - `GET /api/mcp/runs/<id>/timeline` has the requests to the model between the calls. It needs the requests of the agent to
   its model, captured by the [HTTP proxy](/config/http-proxy).
 
-Delete all stored calls with `DELETE /api/mcp/calls`. The servers stay.
+**Clear** on the page deletes all stored calls, as does `DELETE /api/mcp/calls`. The servers stay.
 
 ## What is kept
 
-**Secrets are hidden before anything is stored.** In their place stands `***`.
+**Secrets in calls are hidden before they are stored.** In their place stands `***`.
 
 | What | Hidden? |
 |------|---------|
-| `Authorization`, cookies, keys in an address, fields such as `token`, `password`, `secret`, `api_key` | Yes |
+| `Authorization`, cookies, fields such as `token`, `password`, `secret`, `api_key` | Yes |
 | Keys inside plain text | Only with a known beginning, such as `sk-` or `ghp_` |
+| A key in the address of a server you add yourself, such as `?api_key=…` | **No.** The pages and the API show `***`, but the database has the whole address: Buggregator needs it to reach the server |
 | Names, addresses, mail in answers | No. Buggregator cannot recognize them |
+
+So do not pass on the database file when a server has a key in its address. A key in a header is safer.
 
 If the answers hold data of real people, keep only names, times and sizes. Set `MCP_DEBUG_CONTENT=names`, or `content: names`
 for one server. For a program, set `MCP_TAP_CONTENT=names` or add `-content names` to `mcp-tap`: then the contents do not
