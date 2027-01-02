@@ -302,8 +302,9 @@ opens the UI. Details and a Docker Compose example: [Set the editor on the serve
 | `PROXY_ADDR` | `:8080` | [HTTP proxy](/config/http-proxy) listen address. Also `--proxy-addr`, since server 2.24.0. [Turn it off](/config/http-proxy#turn-it-off) |
 | `OTLP_GRPC_ADDR` | `:4317` | [OpenTelemetry](/config/opentelemetry#ports) over gRPC. `off` = no port. Also `otlp.grpc_addr`, `--otlp-grpc-addr`. Since server 2.23.0 |
 | `OTLP_HTTP_ADDR` | `:4318` | OpenTelemetry over HTTP. `off` = no port. Also `otlp.http_addr`, `--otlp-http-addr`. Since server 2.23.0 |
-| `MQTT_ADDR` | `:1883` | [MQTT](/config/mqtt) listen address, open only with `MQTT_UPSTREAM`. `off` = no port. Also `mqtt.addr`. Since server 2.25.0 |
-| `MQTT_UPSTREAM` | not set | The address of your MQTT broker, e.g. `mosquitto:1883`. Also `mqtt.upstream`. Since server 2.25.0 |
+| `MQTT_ADDR` | `:1883` | [MQTT](/config/mqtt) listen address, open to your network. `127.0.0.1:1883` = this machine only, `off` = no port. Also `mqtt.addr`. Since server 2.25.0 |
+| `MQTT_UPSTREAM` | not set | The address of your own MQTT broker, e.g. `mosquitto:1883`. Not set: Buggregator is the broker. Also `mqtt.upstream`. Since server 2.25.0 |
+| `MQTT_USERNAME`, `MQTT_PASSWORD` | not set | The login that apps must give to the built-in broker. Not set: no login. Also `mqtt.username`, `mqtt.password`. Since server 2.25.0 |
 
 A taken `4317`, `4318` or `1883` is a warning in the log, and the server starts without that port. A taken
 port of the other rows stops the start.

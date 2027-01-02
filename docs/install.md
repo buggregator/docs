@@ -186,7 +186,7 @@ and each integration page has its own (for example [Sentry](/config/sentry) or [
 | `9913` | Monolog | `-monolog-addr` or `MONOLOG_ADDR` |
 | `4317` | OpenTelemetry over gRPC (since 2.23.0) | `-otlp-grpc-addr` or `OTLP_GRPC_ADDR` |
 | `4318` | OpenTelemetry over HTTP (since 2.23.0) | `-otlp-http-addr` or `OTLP_HTTP_ADDR` |
-| `1883` | [MQTT](/config/mqtt) (since 2.25.0), only with `MQTT_UPSTREAM` set | `MQTT_ADDR` |
+| `1883` | [MQTT](/config/mqtt) broker (since 2.25.0) | `MQTT_ADDR` |
 | `8080` | HTTP proxy | `PROXY_ADDR` or, since 2.24.0, `-proxy-addr` |
 
 If a port is already taken, Buggregator stops at start. The log names the port and says `address already in use`:
@@ -198,7 +198,8 @@ Buggregator's SMTP elsewhere:
 ```
 
 Ports `4317`, `4318` and `1883` are the exception. If another program holds one, Buggregator logs a warning, leaves that port off
-and starts. The value `off` turns one off: `-otlp-grpc-addr off`. More: [OpenTelemetry → Ports](/config/opentelemetry#ports).
+and starts. The value `off` turns one off: `-otlp-grpc-addr off`, `MQTT_ADDR=off`. More: [OpenTelemetry → Ports](/config/opentelemetry#ports),
+[MQTT → The port is open](/config/mqtt#port).
 
 ## Listen only on this machine
 
@@ -206,7 +207,7 @@ By default every port listens on all network interfaces (`:8000`). Other machine
 the UI and your captured data. To keep it on your machine only:
 
 ```bash
-./buggregator \
+MQTT_ADDR=127.0.0.1:1883 ./buggregator \
   -http-addr 127.0.0.1:8000 \
   -smtp-addr 127.0.0.1:1025 \
   -vardumper-addr 127.0.0.1:9912 \
@@ -216,6 +217,7 @@ the UI and your captured data. To keep it on your machine only:
 ```
 
 The two `-otlp-…` flags exist since server 2.23.0. An older server does not start with them: leave them out.
+Port `1883` has no flag, only the variable `MQTT_ADDR` (since server 2.25.0).
 
 For the HTTP proxy, put `PROXY_ADDR=127.0.0.1:8080` in front. Since server 2.24.0 there is also a flag,
 `-proxy-addr 127.0.0.1:8080`, and the proxy [can be turned off](/config/http-proxy#turn-it-off).

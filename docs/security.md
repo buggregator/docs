@@ -64,6 +64,7 @@ download is still checked against the signing key built into Buggregator. See [I
 | [Mock server](/config/mock-server) OpenAPI import from a URL | the URL you enter |
 | [Mocks of popular services](/config/mock-services) (since 2.24.0) | `raw.githubusercontent.com`, for the spec of the service, when you import it |
 | [HTTP proxy](/config/http-proxy) | the hosts your app sends through it |
+| [MQTT](/config/mqtt#own-broker) with `MQTT_UPSTREAM` (since 2.25.0) | your MQTT broker |
 | [Xdebug proxy](/config/xdebug) | your IDE's address |
 
 Nothing else makes outgoing connections.
@@ -82,7 +83,7 @@ open the UI, read your events and send new ones.
 | `9912` | VarDumper | `:9912`, all interfaces |
 | `9913` | Monolog | `:9913`, all interfaces |
 | `4317`, `4318` | OpenTelemetry over gRPC and HTTP (since 2.23.0) | `:4317` and `:4318`, all interfaces |
-| `1883` | [MQTT](/config/mqtt) (since 2.25.0, only when you set `MQTT_UPSTREAM`) | `:1883`, all interfaces |
+| `1883` | [MQTT](/config/mqtt) broker, without a login unless you set one (since 2.25.0) | `:1883`, all interfaces |
 | `8080` | HTTP proxy | `:8080`, all interfaces |
 | `9003` | Xdebug proxy (off by default) | `127.0.0.1:9003` |
 | `8001` | MCP on a port of its own (only with `MCP_ENABLED=true` and `MCP_TRANSPORT=http`) | `:8001`, all interfaces |
@@ -102,6 +103,10 @@ too. A plugin has no access to files, the network or other programs, but it can 
 [open a TCP port](/config/plugin-ports#who-can-connect) and gets what is sent there. For agents only: `MCP_PLUGIN_WRITE=false`. No plugins:
 `PLUGINS_ENABLED=false`.
 
+**MQTT.** Since server 2.25.0 port `1883` opens by itself. Whoever reaches it can send messages to your apps and read theirs.
+A login: `MQTT_USERNAME` and `MQTT_PASSWORD`. No port: `MQTT_ADDR=off`. With `MQTT_UPSTREAM` your own broker checks the
+logins. More: [MQTT › The port is open](/config/mqtt#port).
+
 The HTTP proxy deserves a note. It forwards requests to **any host**, also HTTPS, and asks for no password. On all
 interfaces, it is an open proxy for everyone on your network. You do not use it? Since server 2.24.0 you can
 [turn it off](/config/http-proxy#turn-it-off).
@@ -112,7 +117,7 @@ the HTTPS traffic of a machine that trusts the CA. See [HTTP Proxy › HTTPS cer
 To keep everything on your machine:
 
 ```bash
-PROXY_ADDR=127.0.0.1:8080 ./buggregator \
+PROXY_ADDR=127.0.0.1:8080 MQTT_ADDR=127.0.0.1:1883 ./buggregator \
   -http-addr 127.0.0.1:8000 \
   -smtp-addr 127.0.0.1:1025 \
   -vardumper-addr 127.0.0.1:9912 \
@@ -124,7 +129,7 @@ PROXY_ADDR=127.0.0.1:8080 ./buggregator \
 The two `-otlp-…` flags exist since server 2.23.0. An older server does not start with them: leave them out.
 
 The same with environment variables: `HTTP_ADDR`, `SMTP_ADDR`, `VAR_DUMPER_ADDR`, `MONOLOG_ADDR`, `OTLP_GRPC_ADDR`,
-`OTLP_HTTP_ADDR`, `PROXY_ADDR`.
+`OTLP_HTTP_ADDR`, `PROXY_ADDR`, `MQTT_ADDR`.
 
 ### Docker
 
@@ -151,8 +156,8 @@ so Sentry JS works on every page of your app. `/mcp` is closed to pages of other
 
 [SSO](/config/sso) puts a login in front of the UI and the APIs the UI uses. These stay **open**, also with SSO on:
 
-- event ingestion (Sentry, Ray, Inspector, profiler, SMS, HTTP dumps) and the SMTP, VarDumper, Monolog and
-  OpenTelemetry ports;
+- event ingestion (Sentry, Ray, Inspector, profiler, SMS, HTTP dumps) and the SMTP, VarDumper, Monolog,
+  OpenTelemetry and [MQTT](/config/mqtt#port) ports;
 - the ports of your [plugins](/config/plugin-ports);
 - the HTTP proxy, and its CA certificate at `/api/proxy/ca.crt` (without the key);
 - the mock server under `/mock/`;

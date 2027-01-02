@@ -1,30 +1,97 @@
 ---
-description: "Put Buggregator between your apps and your MQTT broker: see messages, refusals, and why a connection broke."
-llms_description: "MQTT (since 2.25.0, module mqtt): Buggregator stands between apps and YOUR broker, it is no broker itself. MQTT_UPSTREAM=mosquitto:1883 (or mqtt://host:port; default port 1883) opens port 1883 of Buggregator; the app changes only the address, its own login goes on to the broker. Without an upstream the port stays closed. MQTT_ADDR (default :1883, off = no port); yaml mqtt: addr, upstream, project, max_messages 1000 per topic, max_size_mb 128 together (0 = no limit). MQTT 3.1.1 and 5.0 over plain TCP; mqtts://, ws://, wss:// to the broker are refused, the port stays closed (log: mqtt.upstream cannot be used). Broker on the host from Docker: host.docker.internal:1883. Pages /mqtt (clients, subscriptions, refusals, why a connection broke, packets), /mqtt/topics (tree, difference, chart), /mqtt/connect. Feed: one card per client, type mqtt; messages are no events. API: GET /api/mqtt/status (listening, upstream.state, why_not: off|port_taken|bad_upstream), /api/mqtt/clients, /api/mqtt/topics, DELETE /api/mqtt/messages. MCP tools, read-only: mqtt_messages (start here when a message did not arrive), mqtt_connections, mqtt_topics. Login passwords are not stored; message contents ARE stored as sent."
+description: "An MQTT broker that shows every message, every refusal, and why a connection broke. Or put it in front of your own broker."
+llms_description: "MQTT (since 2.25.0, module mqtt): Buggregator IS an MQTT broker, no other is needed: point the app at 127.0.0.1:1883 (Docker: publish -p 1883:1883; from a container host.docker.internal:1883). Port 1883 opens by default on all interfaces WITHOUT a login: MQTT_ADDR=127.0.0.1:1883 = this machine only, MQTT_ADDR=:1884 = another port, MQTT_ADDR=off = no port; MQTT_USERNAME + MQTT_PASSWORD = login of the built-in broker. Port taken: a WARN in the log, the rest of Buggregator runs. State of the built-in broker is in memory: retained messages, sessions and subscriptions are gone after a restart. To keep YOUR broker: MQTT_UPSTREAM=mosquitto:1883 (or mqtt://host:port; default port 1883), every packet is passed on, the app changes only the address, its own login goes on to the broker. yaml mqtt: addr, upstream, username, password, project, max_messages 1000 per topic, max_size_mb 128 together (0 = no limit). MQTT 3.1, 3.1.1 and 5.0 over plain TCP; mqtts://, ws://, wss:// to the broker are refused, the port stays closed (log: mqtt.upstream cannot be used). Broker on the host from Docker: host.docker.internal:1883. Pages /mqtt (clients, subscriptions, refusals, why a connection broke, packets), /mqtt/topics (tree, difference, chart), /mqtt/connect. Feed: one card per client, type mqtt; messages are no events. API: GET /api/mqtt/status (way: broker|proxy|none, listening, password, open_to_network, upstream.state, why_not: off|port_taken|bad_upstream), /api/mqtt/clients, /api/mqtt/topics, DELETE /api/mqtt/messages. MCP tools, read-only: mqtt_messages (start here when a message did not arrive), mqtt_connections, mqtt_topics. Login passwords are not stored; message contents ARE stored as sent."
 ---
 
 # MQTT
 
 A sensor publishes a message, and the other app never gets it. Was it sent? Did the broker refuse it? Was anybody
-listening? Put Buggregator between your apps and your MQTT broker, and you see every message, every refusal and the
-reason for every lost connection.
+listening? Let your apps talk through Buggregator, and you see every message, every refusal and the reason for every lost
+connection.
 
 Example: an app publishes prices to `shop/admin/prices`, and nobody receives them. The page says: «This client may not
 write to shop/admin/prices. Not authorized». The rights on the broker are wrong, the code is fine.
 
 ![A client whose messages the broker refused, with its connection, its subscriptions and the breaks](/images/mqtt-connections.webp)
 
-Available since server `2.25.0`. Buggregator is not a broker: you need your own, for example Mosquitto or EMQX.
+Available since server `2.25.0`. Buggregator is an MQTT broker itself, so you need no other. You already have one, for
+example Mosquitto or EMQX? Then [put Buggregator in front of it](#own-broker).
 
-## Turn it on
+## Connect your app {#connect}
 
-Two steps:
+Start Buggregator and give your app the address `127.0.0.1:1883`. There is nothing to turn on.
+
+In Docker, publish the port:
+
+```bash
+docker run --pull always \
+  -p 127.0.0.1:8000:8000 \
+  -p 127.0.0.1:1883:1883 \
+  ghcr.io/buggregator/server:latest
+```
+
+| Where your app runs | Address of the broker |
+|---------------------|-----------------------|
+| on the same machine | `127.0.0.1:1883` |
+| in the same Docker Compose network | `buggregator:1883`, the name of the service |
+| in a container, Buggregator runs on the machine itself | `host.docker.internal:1883`. On Linux add `extra_hosts: ["host.docker.internal:host-gateway"]` to the app, and do not limit the port to `127.0.0.1` |
+
+Try it. Listen in one terminal, send in another:
+
+```bash
+mosquitto_sub -h 127.0.0.1 -i worker -t 'greenhouse/#' -v
+```
+
+```bash
+mosquitto_pub -h 127.0.0.1 -i sensor -t greenhouse/1/climate -m '{"temperature": 21.5}'
+```
+
+The first terminal prints the message. Open **MQTT** (`/mqtt`): the clients `worker` and `sensor` are in the list.
+
+The broker knows MQTT 3.1, 3.1.1 and 5.0, QoS 0 to 2, retained messages, wills and sessions. Every app may send to every
+topic and listen to every topic.
+
+**After a restart it starts empty.** Retained messages, subscriptions, sessions and messages that wait for an app are gone.
+Apps have to connect and subscribe again.
+
+## The port is open {#port}
+
+**Since server 2.25.0 port `1883` opens by itself, on all network interfaces, and asks for no login.** Whoever reaches your
+machine can send messages and read those of your apps. In Docker that is so only when you publish the port. Change it with
+variables:
+
+| You want | Set |
+|----------|-----|
+| only this machine may connect | `MQTT_ADDR=127.0.0.1:1883`. In Docker publish `127.0.0.1:1883:1883` instead |
+| a login | `MQTT_USERNAME=app` and `MQTT_PASSWORD=secret` |
+| another port | `MQTT_ADDR=:1884` |
+| no port | `MQTT_ADDR=off` |
+
+An app with a wrong login, or with none, is refused, and the page shows it. The login is for the built-in broker only. In
+front of your own broker, that broker checks the logins.
+
+### The port is taken {#port-taken}
+
+Another program may have port `1883` already, often Mosquitto. Buggregator starts all the same, without MQTT. The log says:
+
+```
+level=WARN msg="optional server is off: it could not start" name=mqtt addr=:1883 err="mqtt: listen tcp :1883: bind:
+address already in use; this port is new since v2.25.0: set MQTT_ADDR to another one, like :1884, or MQTT_ADDR=off for none"
+```
+
+The page **MQTT** says it too. Your apps then talk to the other program, and Buggregator does not see them.
+
+Docker is different: it does not start the container when the published port is taken. Publish another one, for example
+`-p 127.0.0.1:1884:1883`.
+
+## Keep your own broker {#own-broker}
+
+Set `MQTT_UPSTREAM` to the address of your broker. Buggregator then is no broker: it stands between your apps and yours and
+passes everything on.
 
 1. Tell Buggregator where your broker is, with `MQTT_UPSTREAM`.
 2. Give your app the address of Buggregator instead of the broker's. Nothing else changes in the app. Its login stays the
    one of the broker.
-
-Without `MQTT_UPSTREAM` the port `1883` stays closed.
 
 ### With Docker Compose
 
@@ -90,7 +157,8 @@ mosquitto_pub -h 127.0.0.1 -p 1883 -i sensor -t greenhouse/1/climate -m '{"tempe
 ```
 
 If you gave Buggregator the port `1884`, write `-p 1884`. With `-p 1883` the message would go to the
-broker directly, and you would not see it. With a login, add `-u` and `-P`. Then open **MQTT** (`/mqtt`): the client `sensor` is in the list.
+broker directly, and you would not see it. With a login, add `-u` and `-P`. Then open **MQTT** (`/mqtt`): the client `sensor`
+is in the list.
 
 The page **MQTT → Connect** says whether your broker answers, and has code for PHP, Node.js and Python.
 
@@ -175,7 +243,9 @@ It has three tools for this. All of them only read.
 # buggregator.yaml
 mqtt:
   addr: ":1883"             # or MQTT_ADDR; "off": no port
-  upstream: mosquitto:1883  # or MQTT_UPSTREAM: your broker
+  upstream: ""              # or MQTT_UPSTREAM: your broker, like mosquitto:1883; empty: Buggregator is the broker
+  username: ""              # or MQTT_USERNAME: what apps must give to the built-in broker; empty: no login
+  password: ""              # or MQTT_PASSWORD
   project: default          # the project for the clients
   max_messages: 1000        # of one topic
   max_size_mb: 128          # of all together; 0 = no limit
@@ -189,16 +259,34 @@ Turn MQTT off with `mqtt: false` under `modules`.
 
 | `why_not` | Why | What to do |
 |-----------|-----|------------|
-| `port_taken` | another program has the port, often your broker. The rest of Buggregator works | choose another port with `MQTT_ADDR` |
+| `port_taken` | another program has the port, often your broker. The rest of Buggregator works | choose another port with `MQTT_ADDR`, see [The port is taken](#port-taken) |
 | `bad_upstream` | the address of the broker cannot be used. The log has the reason | see [Limits](#limits) |
 | `upstream_is_buggregator` | `MQTT_UPSTREAM` names the port of Buggregator itself | name your broker there |
 | `not_allowed` | the system does not let Buggregator open the port | choose another port with `MQTT_ADDR` |
 | `off` | `MQTT_ADDR` is `off` | remove the setting |
-| `null`, and `upstream` is `null` | no broker is set | set `MQTT_UPSTREAM` |
 
 ## Limits
 
-- **The connection to the broker is not encrypted.** Addresses with `mqtts://`, `ws://` and `wss://` are refused: the port
+- **The connection to your own broker is not encrypted.** Addresses with `mqtts://`, `ws://` and `wss://` are refused: the port
   stays closed, and the log says `mqtts:// is not supported, only mqtt://`. Use `host:port` or `mqtt://host:port`.
-- Apps connect over plain TCP as well, with MQTT 3.1.1 or 5.0. Use it in development only.
-- A client that talks to the broker directly is not seen.
+- Apps connect over plain TCP as well, with MQTT 3.1, 3.1.1 or 5.0. Use it in development only.
+- A client that talks to your own broker directly is not seen.
+
+The built-in broker keeps all it has in memory, so it has limits:
+
+| What | Limit |
+|------|-------|
+| one packet | 1 MB. A bigger one ends the connection |
+| retained messages | 10,000, and 64 MB together. One more is passed on, but not retained |
+| a session of an app that is away | one day, 2,000 sessions. Then the app that is away the longest is forgotten |
+| QoS 1 and 2 messages that wait for one app | 8 MB, and 64 MB for all apps. The app misses newer ones |
+| subscriptions of one app | 1,000. One more is refused |
+| delayed wills | 256 KB for one app, 16 MB for all, one day at most |
+
+A **will** is the message that the broker sends for an app that is gone. With MQTT 5.0 the app can ask the broker to wait
+before sending it. If there is no room for such a will, it is sent at once and not lost. If an app asks for a delay of
+more than a day, it is sent after a day.
+
+An app that reads too slowly misses messages; the others do not wait for it. The log names an app that misses messages, for
+example `mqtt: an app reads too slowly and misses messages`, and one whose retained message or will found no room. It
+writes at most one such line in ten seconds.

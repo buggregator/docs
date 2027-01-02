@@ -145,9 +145,10 @@ the real Reverb or Pusher server.
 See every call your AI agent makes to your MCP servers, with its arguments, answer and error, and why a server did not
 start. Since server 2.25.0.
 
-### [MQTT](/config/mqtt) — messages through your broker
+### [MQTT](/config/mqtt) — a broker that shows every message
 
-See who sent and who got each message, what the broker refused, and why a connection broke. Since server 2.25.0.
+Point your app at port `1883`, or put Buggregator in front of your own broker. See who sent and who got each message, what
+was refused, and why a connection broke. Since server 2.25.0.
 
 ### [CSP Reports](/config/csp) — Content Security Policy
 
